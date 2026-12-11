@@ -37,7 +37,7 @@
 |---|---|
 | `cols`, `rows` | портрет (`width ≤ height`): `cols = short`, `rows = long`; альбом: наоборот |
 | `gap` | карточек ≤ 20 → 12; ≤ 30 → 10; иначе 8 |
-| `cardW` | `floor(min((W − (cols−1)·gap)/cols, ((H − (rows−1)·gap)/rows) / 1.25, 120))`, не меньше 0 |
+| `cardW` | наибольшее целое ≤ 120, при котором `cols·cardW + (cols−1)·gap ≤ W` и `rows·cardH + (rows−1)·gap ≤ H`; не меньше 0 |
 | `cardH` | `floor(cardW · 1.25)` |
 
 ## CardSet (набор картинок, данные)
