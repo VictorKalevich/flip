@@ -50,6 +50,17 @@ describe.each(files)('$name', ({ css }) => {
   });
 });
 
+describe('спокойное несовпадение (фича 003)', () => {
+  const app = files[1]!.css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('у несовпавшей пары нет анимации движения — только рамка', () => {
+    const missRules = [...app.matchAll(/([^{}]*\.mcard--miss[^{}]*)\{([^}]*)\}/g)].map((m) => m[2]!);
+    expect(missRules.length).toBeGreaterThan(0);
+    for (const body of missRules) expect(body).not.toMatch(/animation\s*:\s*(?!none)/);
+    expect(app).not.toMatch(/@keyframes\s+mcard-shake/);
+  });
+});
+
 describe('шкалы токенов', () => {
   const theme = files[0]!.css;
   const root = theme.slice(theme.indexOf(':root'), theme.indexOf('@media'));
