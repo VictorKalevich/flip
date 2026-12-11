@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COLOR_IDS,
+  type ColorId,
+  type ColorRound,
+  MEMORIZE_MS,
+  RECALL_MS,
+  STRIP_LENGTH,
+  check,
+  newRound,
+  placeColor,
+  scoreRound,
+  tapSlot,
+  tick,
+  timeLeft,
+  verdict,
+} from './colorMemory';
+import { mulberry32 } from './rng';
+
+const T0 = 1_000_000;
+const SAMPLE: ColorId[] = ['red', 'orange', 'yellow', 'green', 'lightblue', 'blue', 'purple', 'pink', 'brown', 'black'];
+
+/** Раунд в фазе расстановки с известным примером. */
+function recall(answer: (ColorId | null)[] = Array(10).fill(null), active: number | null = 0): ColorRound {
+  return { sample: SAMPLE, answer, active, phase: 'recall', phaseStartedAt: T0 };
+}
+
+describe('палитра', () => {
+  it('12 разных цветов в порядке показа', () => {
+    expect(COLOR_IDS).toEqual(['red', 'orange', 'yellow', 'green', 'lightblue', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray']);
+    expect(STRIP_LENGTH).toBe(10);
+    expect(MEMORIZE_MS).toBe(10_000);
+    expect(RECALL_MS).toBe(60_000);
+  });
+});
+
+describe('newRound', () => {
+  it('показ: 10 разных цветов из палитры, ответ пуст, выбрана первая ячейка (FR-002)', () => {
+    const r = newRound(mulberry32(1), T0);
+    expect(r.phase).toBe('memorize');
+    expect(r.phaseStartedAt).toBe(T0);
+    expect(r.sample).toHaveLength(10);
+    expect(new Set(r.sample).size).toBe(10);
+    for (const c of r.sample) expect(COLOR_IDS).toContain(c);
+    expect(r.answer).toEqual(Array(10).fill(null));
+    expect(r.active).toBe(0);
+  });
+
+  it('пример случайный', () => {
+    expect(newRound(mulberry32(1), T0).sample).not.toEqual(newRound(mulberry32(2), T0).sample);
+  });
+});
+
+describe('tick и timeLeft (FR-003, FR-008, FR-011)', () => {
+  const r = newRound(mulberry32(3), T0);
+
+  it('до 10 с — показ, тот же объект', () => {
+    expect(tick(r, T0 + MEMORIZE_MS - 1)).toBe(r);
+    expect(timeLeft(r, T0 + 2500)).toBe(7500);
+  });
+
+  it('через 10 с — расстановка, отсчёт от конца показа', () => {
+    const next = tick(r, T0 + MEMORIZE_MS + 400);
+    expect(next.phase).toBe('recall');
+    expect(next.phaseStartedAt).toBe(T0 + MEMORIZE_MS);
+    expect(timeLeft(next, T0 + MEMORIZE_MS + 400)).toBe(RECALL_MS - 400);
+  });
+
+  it('через 70 с — результат, даже если тиков между ними не было', () => {
+    const next = tick(r, T0 + MEMORIZE_MS + RECALL_MS + 5);
+    expect(next.phase).toBe('result');
+    expect(timeLeft(next, T0 + 10 ** 9)).toBe(0);
+  });
+
+  it('конец минуты сохраняет текущую расстановку', () => {
+    const filled = placeColor(recall(), 'red');
+    expect(tick(filled, T0 + RECALL_MS).answer[0]).toBe('red');
+    expect(tick(filled, T0 + RECALL_MS).phase).toBe('result');
+  });
+
+  it('время не уходит в минус, результат не меняется', () => {
+    expect(timeLeft(r, T0 + 10 ** 9)).toBe(0);
+    const done = check(recall());
+    expect(tick(done, T0 + 10 ** 9)).toBe(done);
+  });
+});
+
+describe('placeColor (FR-004, FR-006)', () => {
+  it('ставит цвет в выбранную ячейку и выбирает следующую пустую', () => {
+    const r = placeColor(recall(), 'blue');
+    expect(r.answer[0]).toBe('blue');
+    expect(r.active).toBe(1);
+  });
+
+  it('следующая пустая ищется по кругу', () => {
+    const answer: (ColorId | null)[] = [null, 'red', ...Array(7).fill(null), 'gray'];
+    answer[2] = 'pink';
+    const r = placeColor(recall(answer, 9), 'blue');
+    expect(r.answer[9]).toBe('blue');
+    expect(r.active).toBe(0);
+  });
+
+  it('пустых не осталось — ни одна ячейка не выбрана; палитра тогда ничего не делает', () => {
+    const answer = [...SAMPLE.slice(0, 9), null];
+    const full = placeColor(recall(answer, 9), 'white');
+    expect(full.active).toBeNull();
+    expect(placeColor(full, 'gray')).toBe(full);
+  });
+
+  it('уже использованный цвет переносится', () => {
+    const r1 = placeColor(recall(), 'green');
+    const r2 = placeColor(tapSlot(r1, 4), 'green');
+    expect(r2.answer[0]).toBeNull();
+    expect(r2.answer[4]).toBe('green');
+    expect(r2.answer.filter((c) => c === 'green')).toHaveLength(1);
+    expect(r2.active).toBe(5);
+  });
+
+  it('вне расстановки ничего не меняет', () => {
+    const m = newRound(mulberry32(1), T0);
+    expect(placeColor(m, 'red')).toBe(m);
+    const done = check(recall());
+    expect(placeColor(done, 'red')).toBe(done);
+  });
+});
+
+describe('tapSlot (FR-005)', () => {
+  it('выбирает ячейку', () => {
+    expect(tapSlot(recall(), 6).active).toBe(6);
+  });
+
+  it('повторное нажатие на выбранную заполненную ячейку очищает её', () => {
+    const r = tapSlot(placeColor(recall(), 'red'), 0);
+    expect(r.active).toBe(0);
+    const cleared = tapSlot(r, 0);
+    expect(cleared.answer[0]).toBeNull();
+    expect(cleared.active).toBe(0);
+  });
+
+  it('нажатие на выбранную пустую ячейку ничего не меняет', () => {
+    const r = recall();
+    expect(tapSlot(r, 0)).toBe(r);
+  });
+
+  it('неверный индекс и чужая фаза — без изменений', () => {
+    const r = recall();
+    expect(tapSlot(r, -1)).toBe(r);
+    expect(tapSlot(r, 10)).toBe(r);
+    expect(tapSlot(r, 2.5)).toBe(r);
+    const m = newRound(mulberry32(1), T0);
+    expect(tapSlot(m, 3)).toBe(m);
+  });
+});
+
+describe('check, scoreRound, verdict (FR-007, FR-009)', () => {
+  it('«Проверить» завершает расстановку', () => {
+    expect(check(recall()).phase).toBe('result');
+    const m = newRound(mulberry32(1), T0);
+    expect(check(m)).toBe(m);
+  });
+
+  it('считает совпадения по позициям, пустые — ошибки', () => {
+    const answer: (ColorId | null)[] = [...SAMPLE];
+    answer[1] = 'yellow';
+    answer[2] = 'orange';
+    answer[9] = null;
+    const { marks, correct } = scoreRound(recall(answer));
+    expect(marks).toEqual([true, false, false, true, true, true, true, true, true, false]);
+    expect(correct).toBe(7);
+    expect(scoreRound(recall([...SAMPLE])).correct).toBe(10);
+    expect(scoreRound(recall()).correct).toBe(0);
+  });
+
+  it('оценка', () => {
+    expect([10, 9, 7, 6, 4, 3, 0].map(verdict)).toEqual(['perfect', 'great', 'great', 'good', 'good', 'try', 'try']);
+  });
+});
+
+describe('случайные действия', () => {
+  it('цвет не повторяется, выбранная ячейка в пределах полоски', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const rng = mulberry32(seed);
+      let r = tick(newRound(rng, T0), T0 + MEMORIZE_MS);
+      for (let step = 0; step < 200; step++) {
+        r = rng() < 0.6 ? placeColor(r, COLOR_IDS[Math.floor(rng() * 12)]!) : tapSlot(r, Math.floor(rng() * 10));
+        const used = r.answer.filter((c) => c !== null);
+        expect(new Set(used).size).toBe(used.length);
+        expect(r.answer).toHaveLength(10);
+        if (r.active !== null) expect(r.active >= 0 && r.active < 10).toBe(true);
+      }
+    }
+  });
+});
