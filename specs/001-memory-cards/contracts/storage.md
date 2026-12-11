@@ -6,12 +6,14 @@
 ## `flip:v1:settings`
 
 ```json
-{ "lang": "ru", "sound": true, "cardSet": "animals" }
+{ "lang": "ru", "sound": true, "cardSet": "animals", "memorizeSeconds": 10 }
 ```
 
 - `lang`: `"ru" | "en"`
 - `sound`: `true | false`
 - `cardSet`: `"animals" | "food" | "transport" | "nature" | "play"`
+- `memorizeSeconds` (фича 004): `5 | 10 | 15 | 20 | 30` — время на запоминание в режиме «Цвета». Нет поля (данные
+  до фичи 004) или неверное значение — `10`.
 
 Неизвестные поля игнорируются. Неверное поле заменяется значением по умолчанию (`data-model.md`, Settings).
 
