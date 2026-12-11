@@ -97,7 +97,7 @@ src/
     ├── App.tsx                     # экран: home | cards; состояние настроек, прогресса и партии
     ├── useElementSize.ts           # ResizeObserver
     ├── screens/HomeScreen.tsx · CardsScreen.tsx
-    └── components/                 # TopBar, Icons, Segmented, Switch, SetPicker, ModeTile, Board, MemoryCard,
+    └── components/                 # TopBar, Icons, Controls (Segmented, Switch, SetPicker), ModeTile, Board, MemoryCard,
                                     # Celebration, Balloons
 ```
 
