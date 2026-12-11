@@ -518,28 +518,14 @@ p {
   animation: mcard-pop 380ms var(--ease-spring) calc(var(--dur-flip) * 0.6) both;
 }
 
+/* Несовпадение — без движения: игра спокойная (фича 003). */
 .mcard--miss .mcard__face {
   border: 2px solid var(--danger);
-}
-
-.mcard--miss {
-  animation: mcard-shake 320ms var(--ease-out) var(--dur-flip) both;
 }
 
 @keyframes mcard-pop {
   50% {
     transform: scale(1.08);
-  }
-}
-
-@keyframes mcard-shake {
-  20%,
-  60% {
-    transform: translateX(-4%);
-  }
-  40%,
-  80% {
-    transform: translateX(4%);
   }
 }
 
@@ -868,7 +854,7 @@ p {
   pointer-events: none;
 }
 
-/* Уменьшение движения: без вращения, «пружины», встряхивания и шариков (design.md «Движение»). */
+/* Уменьшение движения: без вращения, «пружины» и шариков (design.md «Движение»). */
 @media (prefers-reduced-motion: reduce) {
   .mcard__inner,
   .mcard[data-state='up'] .mcard__inner,
@@ -897,7 +883,6 @@ p {
   }
 
   .mcard[data-state='matched'],
-  .mcard--miss,
   .celebration__card {
     animation: none;
   }
