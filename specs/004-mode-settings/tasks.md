@@ -27,4 +27,4 @@ description: "Task list for 004-mode-settings"
 ## Phase 3: Polish
 
 - [X] T009 Скриншоты (обе темы, SE), README, версия 0.3.0
-- [ ] T010 Слияние в `main`, push, проверка деплоя, удаление ветки
+- [X] T010 Слияние в `main`, push, проверка деплоя, удаление ветки
