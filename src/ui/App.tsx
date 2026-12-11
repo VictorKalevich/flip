@@ -3,17 +3,17 @@ import { type CardSetId, cardSetById } from '../domain/cardSets';
 import { gridForLevel, pairsForGrid } from '../domain/levels';
 import { type MemoryGame, isWon, newGame } from '../domain/memoryGame';
 import { completeLevel } from '../domain/progress';
-import { mulberry32 } from '../domain/rng';
 import type { Settings } from '../domain/settings';
 import { strings } from '../i18n/i18n';
 import { setReloadAllowed } from '../pwa/registerUpdates';
 import { loadProgress, loadSettings, saveProgress, saveSettings } from '../storage/local';
+import { rng } from './random';
 import { CardsScreen, type CardsSession } from './screens/CardsScreen';
+import { ColorsScreen } from './screens/ColorsScreen';
 import { HomeScreen } from './screens/HomeScreen';
 
-type Screen = 'home' | 'cards';
+type Screen = 'home' | 'cards' | 'colors';
 
-const rng = mulberry32(crypto.getRandomValues(new Uint32Array(1))[0]!);
 let sessionCount = 0;
 
 function deal(level: number, cardSet: CardSetId): CardsSession {
@@ -88,12 +88,18 @@ export function App() {
     );
   }
 
+  if (screen === 'colors') {
+    // Раунд не сохраняется: при каждом входе — новый (spec 002, Edge Cases).
+    return <ColorsScreen s={s} soundOn={settings.sound} onMenu={() => setScreen('home')} />;
+  }
+
   return (
     <HomeScreen
       s={s}
       settings={settings}
       progress={progress}
       onPlayCards={openCards}
+      onPlayColors={() => setScreen('colors')}
       onResetProgress={resetProgress}
       onSettingsChange={changeSettings}
     />

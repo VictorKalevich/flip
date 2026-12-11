@@ -1,4 +1,5 @@
 import type { CardSetId } from '../domain/cardSets';
+import type { ColorId, Verdict } from '../domain/colorMemory';
 
 /** Русское склонение по числу: 1 карточка, 2 карточки, 5 карточек. */
 function plural(n: number, one: string, few: string, many: string): string {
@@ -46,6 +47,47 @@ export const ru = {
   nextLevel: 'Следующий уровень',
   toMenu: 'В меню',
   version: (version: string, build: string) => `Версия ${version} (${build})`,
+
+  modeColors: 'Цвета',
+  modeColorsText: 'Запомни полоску из 10 цветов',
+  modeColorsBadge: '10 цветов · 1 минута',
+  colorsTitle: 'Цвета',
+  colorsMemorize: (time: string) => `Запомни цвета · ${time}`,
+  colorsRecall: (time: string) => `Расставь цвета · ${time}`,
+  colorsResult: 'Результат',
+  announceMemorize: 'Запомни цвета полоски сверху вниз',
+  announceRecall: 'Пример скрыт. Расставь цвета по порядку',
+  check: 'Проверить',
+  playAgain: 'Ещё раз',
+  score: (correct: number, total: number) => `${correct} из ${total}`,
+  verdicts: {
+    perfect: 'Идеально!',
+    great: 'Отлично!',
+    good: 'Неплохо!',
+    try: 'Попробуй ещё',
+  } satisfies Record<Verdict, string>,
+  yourAnswer: 'Твой ответ',
+  sampleColumn: 'Пример',
+  colorNames: {
+    red: 'красный',
+    orange: 'оранжевый',
+    yellow: 'жёлтый',
+    green: 'зелёный',
+    lightblue: 'голубой',
+    blue: 'синий',
+    purple: 'фиолетовый',
+    pink: 'розовый',
+    brown: 'коричневый',
+    black: 'чёрный',
+    white: 'белый',
+    gray: 'серый',
+  } satisfies Record<ColorId, string>,
+  slotFilled: (n: number, color: string) => `Ячейка ${n}: ${color}`,
+  slotEmpty: (n: number) => `Ячейка ${n}, пусто`,
+  colorUsed: (color: string) => `${color}, уже в полоске`,
+  resultRow: (n: number, yours: string, sample: string, ok: boolean) =>
+    ok ? `${n}: ${yours} — верно` : `${n}: ${yours} — неверно, в примере ${sample}`,
+  empty: 'пусто',
 };
 
 export type Strings = typeof ru;
@@ -84,4 +126,44 @@ export const en: Strings = {
   nextLevel: 'Next level',
   toMenu: 'Menu',
   version: (version, build) => `Version ${version} (${build})`,
+
+  modeColors: 'Colors',
+  modeColorsText: 'Remember a strip of 10 colors',
+  modeColorsBadge: '10 colors · 1 minute',
+  colorsTitle: 'Colors',
+  colorsMemorize: (time) => `Memorize · ${time}`,
+  colorsRecall: (time) => `Put them back · ${time}`,
+  colorsResult: 'Result',
+  announceMemorize: 'Memorize the colors from top to bottom',
+  announceRecall: 'The sample is hidden. Put the colors in order',
+  check: 'Check',
+  playAgain: 'Play again',
+  score: (correct, total) => `${correct} of ${total}`,
+  verdicts: {
+    perfect: 'Perfect!',
+    great: 'Great!',
+    good: 'Not bad!',
+    try: 'Try again',
+  },
+  yourAnswer: 'Your answer',
+  sampleColumn: 'Sample',
+  colorNames: {
+    red: 'red',
+    orange: 'orange',
+    yellow: 'yellow',
+    green: 'green',
+    lightblue: 'light blue',
+    blue: 'blue',
+    purple: 'purple',
+    pink: 'pink',
+    brown: 'brown',
+    black: 'black',
+    white: 'white',
+    gray: 'gray',
+  },
+  slotFilled: (n, color) => `Slot ${n}: ${color}`,
+  slotEmpty: (n) => `Slot ${n}, empty`,
+  colorUsed: (color) => `${color}, already used`,
+  resultRow: (n, yours, sample, ok) => (ok ? `${n}: ${yours}, correct` : `${n}: ${yours}, wrong, the sample had ${sample}`),
+  empty: 'empty',
 };
