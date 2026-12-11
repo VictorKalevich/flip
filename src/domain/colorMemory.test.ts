@@ -3,10 +3,13 @@ import {
   COLOR_IDS,
   type ColorId,
   type ColorRound,
+  DEFAULT_MEMORIZE_SECONDS,
   MEMORIZE_MS,
+  MEMORIZE_OPTIONS,
   RECALL_MS,
   STRIP_LENGTH,
   check,
+  isMemorizeSeconds,
   newRound,
   placeColor,
   scoreRound,
@@ -22,7 +25,7 @@ const SAMPLE: ColorId[] = ['red', 'orange', 'yellow', 'green', 'lightblue', 'blu
 
 /** Раунд в фазе расстановки с известным примером. */
 function recall(answer: (ColorId | null)[] = Array(10).fill(null), active: number | null = 0): ColorRound {
-  return { sample: SAMPLE, answer, active, phase: 'recall', phaseStartedAt: T0 };
+  return { sample: SAMPLE, answer, active, phase: 'recall', phaseStartedAt: T0, memorizeMs: MEMORIZE_MS };
 }
 
 describe('палитра', () => {
@@ -31,6 +34,36 @@ describe('палитра', () => {
     expect(STRIP_LENGTH).toBe(10);
     expect(MEMORIZE_MS).toBe(10_000);
     expect(RECALL_MS).toBe(60_000);
+  });
+});
+
+describe('время запоминания (фича 004)', () => {
+  it('варианты 5–30 с, по умолчанию 10', () => {
+    expect(MEMORIZE_OPTIONS).toEqual([5, 10, 15, 20, 30]);
+    expect(DEFAULT_MEMORIZE_SECONDS).toBe(10);
+    expect(isMemorizeSeconds(30)).toBe(true);
+    expect([0, 3, 31, 60, 12.5, '10', null].some(isMemorizeSeconds)).toBe(false);
+  });
+
+  it('раунд показывает пример выбранное время', () => {
+    const r = newRound(mulberry32(1), T0, 30);
+    expect(r.memorizeMs).toBe(30_000);
+    expect(timeLeft(r, T0)).toBe(30_000);
+    expect(tick(r, T0 + 29_999)).toBe(r);
+    const next = tick(r, T0 + 30_000);
+    expect(next.phase).toBe('recall');
+    expect(next.phaseStartedAt).toBe(T0 + 30_000);
+    expect(tick(r, T0 + 30_000 + RECALL_MS).phase).toBe('result');
+  });
+
+  it('5 секунд', () => {
+    const r = newRound(mulberry32(1), T0, 5);
+    expect(tick(r, T0 + 4999)).toBe(r);
+    expect(tick(r, T0 + 5000).phase).toBe('recall');
+  });
+
+  it('неверное время — 10 с', () => {
+    expect(newRound(mulberry32(1), T0, 45 as never).memorizeMs).toBe(10_000);
   });
 });
 

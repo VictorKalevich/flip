@@ -402,6 +402,53 @@ p {
   color: var(--muted);
 }
 
+/* Экран режима (фича 004) */
+.screen--mode {
+  padding-top: var(--safe-top);
+}
+
+.section--games {
+  gap: var(--space-s);
+}
+
+.mode-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  text-align: center;
+}
+
+.mode-hero__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-xl);
+  background: var(--primarySoft);
+  color: var(--primary);
+}
+
+.mode-hero__icon .icon {
+  width: 40px;
+  height: 40px;
+}
+
+.mode-hero__text {
+  max-width: 340px;
+  font-size: var(--text-l);
+  color: var(--muted);
+}
+
+.mode-hero .badge {
+  align-self: center;
+}
+
+.mode-actions {
+  margin-top: auto;
+}
+
 /* Шапка экрана игры */
 .topbar {
   display: grid;
