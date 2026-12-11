@@ -49,6 +49,33 @@ export function CardsIcon({ className = 'icon' }: IconProps) {
   );
 }
 
+/** Значок режима «Цвета»: полоска из трёх цветов. */
+export function ColorsIcon({ className = 'icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <rect x="6" y="3" width="12" height="5.2" rx="1.6" fill="currentColor" />
+      <rect x="6" y="9.4" width="12" height="5.2" rx="1.6" fill="currentColor" fillOpacity="0.6" />
+      <rect x="6" y="15.8" width="12" height="5.2" rx="1.6" fill="currentColor" fillOpacity="0.3" />
+    </svg>
+  );
+}
+
+export function Check({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className} strokeWidth={2.6}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+export function Cross({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className} strokeWidth={2.6}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    </svg>
+  );
+}
+
 export function Trophy({ className = 'icon' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>

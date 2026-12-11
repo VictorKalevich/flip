@@ -4,7 +4,7 @@ import type { Progress } from '../../domain/progress';
 import type { Lang, Settings } from '../../domain/settings';
 import { LANG_NAMES, type Strings } from '../../i18n/i18n';
 import { SetPicker, Segmented, Switch } from '../components/Controls';
-import { CardsIcon } from '../components/Icons';
+import { CardsIcon, ColorsIcon } from '../components/Icons';
 import { ModeTile } from '../components/ModeTile';
 
 interface HomeScreenProps {
@@ -12,6 +12,7 @@ interface HomeScreenProps {
   settings: Settings;
   progress: Progress;
   onPlayCards: () => void;
+  onPlayColors: () => void;
   onResetProgress: () => void;
   onSettingsChange: (patch: Partial<Settings>) => void;
 }
@@ -19,7 +20,15 @@ interface HomeScreenProps {
 const LANGS: Lang[] = ['ru', 'en'];
 
 /** Главный экран: режимы и настройки (design.md «Главный»). */
-export function HomeScreen({ s, settings, progress, onPlayCards, onResetProgress, onSettingsChange }: HomeScreenProps) {
+export function HomeScreen({
+  s,
+  settings,
+  progress,
+  onPlayCards,
+  onPlayColors,
+  onResetProgress,
+  onSettingsChange,
+}: HomeScreenProps) {
   const grid = gridForLevel(progress.level);
   return (
     <main className="screen">
@@ -41,6 +50,16 @@ export function HomeScreen({ s, settings, progress, onPlayCards, onResetProgress
             {s.resetProgress}
           </button>
         )}
+      </section>
+
+      <section className="section">
+        <ModeTile
+          icon={<ColorsIcon />}
+          title={s.modeColors}
+          text={s.modeColorsText}
+          badge={s.modeColorsBadge}
+          onClick={onPlayColors}
+        />
       </section>
 
       <section className="section" aria-labelledby="settings-title">
