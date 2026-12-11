@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// Конституция IV: контраст текста ≥ 4.5:1, графики ≥ 3:1 в обеих темах — пары из docs/design/design.md «Цвета».
+const css = readFileSync(join(__dirname, 'theme.css'), 'utf8');
+
+function tokens(block: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]!] = m[2]!;
+  return out;
+}
+
+// Блок тёмной темы — последний в theme.css.
+const darkStart = css.indexOf('@media (prefers-color-scheme: dark)');
+const light = tokens(css.slice(0, darkStart));
+const dark = tokens(css.slice(darkStart));
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const THEME_TOKENS = ['bg', 'surface', 'ink', 'muted', 'line', 'track', 'primary', 'primaryInk', 'primarySoft',
+  'primaryText', 'cardBack', 'cardBackMark', 'success', 'successSoft', 'successEdge', 'danger', 'dangerSoft', 'gold'];
+
+const TEXT_PAIRS: Array<[string, string]> = [
+  ['ink', 'bg'],
+  ['ink', 'surface'],
+  ['ink', 'primarySoft'],
+  ['ink', 'successSoft'],
+  ['muted', 'bg'],
+  ['muted', 'surface'],
+  ['primaryInk', 'primary'],
+  ['primaryText', 'bg'],
+  ['primaryText', 'surface'],
+  ['primaryText', 'primarySoft'],
+  ['success', 'successSoft'],
+  ['success', 'surface'],
+  ['danger', 'dangerSoft'],
+  ['danger', 'surface'],
+];
+
+const GRAPHIC_PAIRS: Array<[string, string]> = [
+  ['primary', 'bg'],
+  ['primary', 'surface'],
+  ['primary', 'track'],
+  ['cardBack', 'bg'],
+  ['successEdge', 'surface'],
+  ['successEdge', 'bg'],
+  ['danger', 'bg'],
+];
+
+describe.each([
+  ['light', light],
+  ['dark', dark],
+] as const)('%s theme', (_name, theme) => {
+  it('defines every color token', () => {
+    for (const t of THEME_TOKENS) expect(theme[t], t).toMatch(/^#[0-9a-fA-F]{6}$/);
+  });
+
+  it.each(TEXT_PAIRS)('text %s on %s ≥ 4.5:1', (fg, bg) => {
+    expect(contrast(theme[fg]!, theme[bg]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(GRAPHIC_PAIRS)('graphic %s on %s ≥ 3:1', (fg, bg) => {
+    expect(contrast(theme[fg]!, theme[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+});
