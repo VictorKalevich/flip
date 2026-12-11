@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dev-dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+.env*
+!.env.example
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
