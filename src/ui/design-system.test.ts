@@ -1,0 +1,93 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// Конституция IV: стили собираются только из токенов дизайн-системы (docs/design/design.md).
+// Отступы, радиусы и размеры текста — только `var(--space-*)` и раскладочные токены, `var(--radius-*)`,
+// `var(--text-*)`; цвета — только токены темы.
+
+const files = ['theme.css', 'app.css'].map((f) => ({ name: f, css: readFileSync(join(__dirname, f), 'utf8') }));
+
+/** Объявления `свойство: значение` вне определений токенов `--*`, без комментариев. */
+function declarations(css: string): Array<{ prop: string; value: string }> {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out: Array<{ prop: string; value: string }> = [];
+  for (const m of body.matchAll(/(^|[;{\s])([a-z-]+)\s*:\s*([^;{}]+);/g)) {
+    const prop = m[2]!;
+    if (prop.startsWith('--')) continue;
+    out.push({ prop, value: m[3]!.trim() });
+  }
+  return out;
+}
+
+const SPACING = /^(padding|margin|gap|row-gap|column-gap|inset)(-(top|right|bottom|left|inline|block)(-(start|end))?)?$/;
+
+describe.each(files)('$name', ({ css }) => {
+  const decls = declarations(css);
+
+  it('отступы — только из токенов', () => {
+    const bad = decls.filter((d) => SPACING.test(d.prop) && /\d*\.?\d+px/.test(d.value));
+    expect(bad).toEqual([]);
+  });
+
+  it('радиусы — только --radius-*', () => {
+    const bad = decls.filter(
+      (d) => d.prop === 'border-radius' && !/^(0|var\(--radius-[\w-]+\)(\s+(var\(--radius-[\w-]+\)|0))*)$/.test(d.value),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('размеры текста — только --text-*', () => {
+    const bad = decls.filter((d) => d.prop === 'font-size' && !/^var\(--text-[\w-]+\)$/.test(d.value));
+    expect(bad).toEqual([]);
+  });
+
+  it('цвета — только токены темы', () => {
+    const colorProps =
+      /^(color|background|background-color|background-image|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|fill|stroke|box-shadow)$/;
+    const bad = decls.filter((d) => colorProps.test(d.prop) && /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(d.value));
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('шкалы токенов', () => {
+  const theme = files[0]!.css;
+  const root = theme.slice(theme.indexOf(':root'), theme.indexOf('@media'));
+
+  it.each([
+    ['--space-3xs', '2px'],
+    ['--space-2xs', '4px'],
+    ['--space-xs', '8px'],
+    ['--space-s', '12px'],
+    ['--space-m', '16px'],
+    ['--space-l', '20px'],
+    ['--space-xl', '24px'],
+    ['--space-2xl', '32px'],
+    ['--space-3xl', '48px'],
+    ['--text-xs', '12px'],
+    ['--text-s', '13px'],
+    ['--text-m', '15px'],
+    ['--text-l', '17px'],
+    ['--text-xl', '22px'],
+    ['--text-2xl', '28px'],
+    ['--text-3xl', '34px'],
+    ['--radius-s', '8px'],
+    ['--radius-m', '12px'],
+    ['--radius-l', '16px'],
+    ['--radius-xl', '22px'],
+    ['--radius-pill', '999px'],
+    ['--radius-round', '50%'],
+    ['--tap-min', '44px'],
+    ['--control-h', '50px'],
+    ['--row-h', '52px'],
+    ['--topbar-h', '56px'],
+    ['--switch-w', '51px'],
+    ['--switch-h', '31px'],
+    ['--content-max', '560px'],
+    ['--dur-tap', '120ms'],
+    ['--dur-ui', '220ms'],
+    ['--dur-flip', '420ms'],
+  ])('%s: %s', (name, value) => {
+    expect(root).toMatch(new RegExp(`${name}:\\s*${value};`));
+  });
+});

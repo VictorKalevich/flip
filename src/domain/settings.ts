@@ -1,0 +1,36 @@
+import { type CardSetId, isCardSetId } from './cardSets';
+
+export type Lang = 'ru' | 'en';
+
+export interface Settings {
+  lang: Lang;
+  sound: boolean;
+  cardSet: CardSetId;
+}
+
+/** Язык по умолчанию — по языку системы (FR-016). */
+export function detectLang(systemLang: string | undefined): Lang {
+  return systemLang?.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+}
+
+export function defaultSettings(systemLang: string | undefined): Settings {
+  return { lang: detectLang(systemLang), sound: true, cardSet: 'animals' };
+}
+
+/** Разбор сохранённых настроек (contracts/storage.md): неверное поле — умолчание только для него. */
+export function parseSettings(raw: string | null, systemLang: string | undefined): Settings {
+  const defaults = defaultSettings(systemLang);
+  let data: unknown;
+  try {
+    data = JSON.parse(raw ?? '');
+  } catch {
+    return defaults;
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return defaults;
+  const { lang, sound, cardSet } = data as Record<string, unknown>;
+  return {
+    lang: lang === 'ru' || lang === 'en' ? lang : defaults.lang,
+    sound: typeof sound === 'boolean' ? sound : defaults.sound,
+    cardSet: isCardSetId(cardSet) ? cardSet : defaults.cardSet,
+  };
+}
