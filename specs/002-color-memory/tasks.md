@@ -33,7 +33,7 @@ description: "Task list for 002-color-memory"
 ## Phase 3: Polish
 
 - [X] T009 Скриншоты 390×844 и 375×667 в обеих темах; README
-- [ ] T010 Слияние в `main`, push, проверка деплоя, удаление ветки
+- [X] T010 Слияние в `main`, push, проверка деплоя, удаление ветки
 
 ## Dependencies
 

@@ -114,7 +114,7 @@ description: "Task list for 001-memory-cards"
 
 - [X] T031 README: возможности, установка, разработка
 - [X] T032 Прогон quickstart: `npm test`, `npm run build`, `preview` — в `dist/sw.js` есть все файлы сборки
-- [ ] T033 Слияние в `main`, push, проверка деплоя на GitHub Pages, удаление ветки (CLAUDE.md)
+- [X] T033 Слияние в `main`, push, проверка деплоя на GitHub Pages, удаление ветки (CLAUDE.md)
 
 ## Dependencies & Execution Order
 
