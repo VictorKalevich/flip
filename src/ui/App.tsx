@@ -8,11 +8,13 @@ import { strings } from '../i18n/i18n';
 import { setReloadAllowed } from '../pwa/registerUpdates';
 import { loadProgress, loadSettings, saveProgress, saveSettings } from '../storage/local';
 import { rng } from './random';
+import { CardsModeScreen } from './screens/CardsModeScreen';
 import { CardsScreen, type CardsSession } from './screens/CardsScreen';
+import { ColorsModeScreen } from './screens/ColorsModeScreen';
 import { ColorsScreen } from './screens/ColorsScreen';
 import { HomeScreen } from './screens/HomeScreen';
 
-type Screen = 'home' | 'cards' | 'colors';
+type Screen = 'home' | 'cards-mode' | 'cards' | 'colors-mode' | 'colors';
 
 let sessionCount = 0;
 
@@ -34,8 +36,8 @@ export function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    // Новая версия перезагружает страницу только на главном экране — партия не прерывается (FR-019).
-    setReloadAllowed(screen === 'home');
+    // Новая версия перезагружает страницу только вне игры — партия не прерывается (001 FR-019, 004).
+    setReloadAllowed(screen !== 'cards' && screen !== 'colors');
   }, [screen]);
 
   const changeSettings = (patch: Partial<Settings>) => {
@@ -49,10 +51,11 @@ export function App() {
     setScreen('cards');
   };
 
-  const openCards = () => {
-    // Начатое поле продолжается, если не изменились уровень и набор картинок (FR-013).
-    const resumable =
-      session && session.level === progress.level && session.cardSet === settings.cardSet && !isWon(session.game);
+  // Начатое поле продолжается, если не изменились уровень и набор картинок (001 FR-013).
+  const resumable =
+    !!session && session.level === progress.level && session.cardSet === settings.cardSet && !isWon(session.game);
+
+  const playCards = () => {
     if (resumable) setScreen('cards');
     else startLevel(progress.level);
   };
@@ -83,14 +86,50 @@ export function App() {
         onWin={onWin}
         onRestart={() => startLevel(session.level)}
         onNext={() => startLevel(progress.level)}
+        onBack={() => setScreen('cards-mode')}
         onMenu={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'cards-mode') {
+    return (
+      <CardsModeScreen
+        s={s}
+        cardSet={settings.cardSet}
+        progress={progress}
+        resumable={resumable}
+        onCardSetChange={(cardSet) => changeSettings({ cardSet })}
+        onResetProgress={resetProgress}
+        onPlay={playCards}
+        onBack={() => setScreen('home')}
       />
     );
   }
 
   if (screen === 'colors') {
     // Раунд не сохраняется: при каждом входе — новый (spec 002, Edge Cases).
-    return <ColorsScreen s={s} soundOn={settings.sound} onMenu={() => setScreen('home')} />;
+    return (
+      <ColorsScreen
+        s={s}
+        soundOn={settings.sound}
+        memorizeSeconds={settings.memorizeSeconds}
+        onBack={() => setScreen('colors-mode')}
+        onMenu={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'colors-mode') {
+    return (
+      <ColorsModeScreen
+        s={s}
+        memorizeSeconds={settings.memorizeSeconds}
+        onMemorizeChange={(memorizeSeconds) => changeSettings({ memorizeSeconds })}
+        onStart={() => setScreen('colors')}
+        onBack={() => setScreen('home')}
+      />
+    );
   }
 
   return (
@@ -98,9 +137,8 @@ export function App() {
       s={s}
       settings={settings}
       progress={progress}
-      onPlayCards={openCards}
-      onPlayColors={() => setScreen('colors')}
-      onResetProgress={resetProgress}
+      onOpenCards={() => setScreen('cards-mode')}
+      onOpenColors={() => setScreen('colors-mode')}
       onSettingsChange={changeSettings}
     />
   );

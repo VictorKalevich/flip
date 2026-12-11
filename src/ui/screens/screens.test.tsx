@@ -4,55 +4,107 @@ import { CARD_SETS } from '../../domain/cardSets';
 import { MEMORIZE_MS, check, newRound, placeColor, tick } from '../../domain/colorMemory';
 import { flip, newGame } from '../../domain/memoryGame';
 import { mulberry32 } from '../../domain/rng';
+import type { Settings } from '../../domain/settings';
 import { en, ru } from '../../i18n/strings';
 import { Celebration } from '../components/Celebration';
 import { MemoryCard } from '../components/MemoryCard';
+import { CardsModeScreen } from './CardsModeScreen';
+import { ColorsModeScreen } from './ColorsModeScreen';
 import { ColorsScreen } from './ColorsScreen';
 import { HomeScreen } from './HomeScreen';
 
 const noop = () => undefined;
 
-describe('HomeScreen', () => {
+const SETTINGS: Settings = { lang: 'ru', sound: true, cardSet: 'food', memorizeSeconds: 30 };
+
+describe('HomeScreen (004 FR-001)', () => {
   const render = (level: number, s = ru) =>
     renderToStaticMarkup(
       <HomeScreen
         s={s}
-        settings={{ lang: s === ru ? 'ru' : 'en', sound: true, cardSet: 'food' }}
+        settings={{ ...SETTINGS, lang: s === ru ? 'ru' : 'en' }}
         progress={{ level }}
-        onPlayCards={noop}
-        onPlayColors={noop}
-        onResetProgress={noop}
+        onOpenCards={noop}
+        onOpenColors={noop}
         onSettingsChange={noop}
       />,
     );
 
-  it('плитка «Карточки» с уровнем и числом карточек, настройки (FR-001)', () => {
+  it('сверху глобальные настройки — язык и звук, ниже игры', () => {
     const html = render(3);
-    expect(html).toContain('Карточки');
-    expect(html).toContain('Уровень 3 · 24 карточки');
-    expect(html).toContain('Начать с 1-го уровня');
-    for (const label of ['Язык', 'Звук', 'Картинки', 'Русский', 'English']) expect(html).toContain(label);
+    for (const label of ['Язык', 'Звук', 'Русский', 'English']) expect(html).toContain(label);
     expect(html).toContain('role="switch" class="switch" aria-checked="true"');
-    expect(html.match(/class="set-tile"/g)).toHaveLength(CARD_SETS.length);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>(<span[^>]*>.*?<\/span>)*<span class="set-tile__name">Вкусное/);
+    expect(html.indexOf('Настройки')).toBeLessThan(html.indexOf('Игры'));
+    expect(html.indexOf('Звук')).toBeLessThan(html.indexOf('mode-tile'));
   });
 
-  it('плитка режима «Цвета» (002 FR-001)', () => {
-    const html = render(1);
-    expect(html).toContain('Цвета');
-    expect(html).toContain('Запомни полоску из 10 цветов');
+  it('настроек режимов на главном нет', () => {
+    const html = render(3);
+    expect(html).not.toContain('set-tile');
+    expect(html).not.toContain('Картинки');
+    expect(html).not.toContain('Начать с 1-го уровня');
+    expect(html).not.toContain('Время на запоминание');
+  });
+
+  it('плитки режимов с уровнем и временем запоминания (004 FR-008)', () => {
+    const html = render(3);
     expect(html.match(/class="panel mode-tile"/g)).toHaveLength(2);
-  });
-
-  it('на уровне 1 нет кнопки сброса прогресса', () => {
-    expect(render(1)).not.toContain('Начать с 1-го уровня');
+    expect(html).toContain('Уровень 3 · 24 карточки');
+    expect(html).toContain('Показ 30 с · ответ 1 мин');
   });
 
   it('английский интерфейс', () => {
     const html = render(1, en);
     expect(html).toContain('Level 1 · 16 cards');
-    expect(html).toContain('Settings');
+    expect(html).toContain('Games');
     expect(html).not.toContain('Настройки');
+  });
+});
+
+describe('CardsModeScreen (004 FR-003)', () => {
+  const render = (level: number, resumable: boolean) =>
+    renderToStaticMarkup(
+      <CardsModeScreen
+        s={ru}
+        cardSet="food"
+        progress={{ level }}
+        resumable={resumable}
+        onCardSetChange={noop}
+        onResetProgress={noop}
+        onPlay={noop}
+        onBack={noop}
+      />,
+    );
+
+  it('уровень, выбор картинок, «Играть»', () => {
+    const html = render(3, false);
+    expect(html).toContain('Уровень 3 · 24 карточки');
+    expect(html).toContain('Настройки режима');
+    expect(html.match(/class="set-tile"/g)).toHaveLength(CARD_SETS.length);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>(<span[^>]*>.*?<\/span>)*<span class="set-tile__name">Вкусное/);
+    expect(html).toContain('Начать с 1-го уровня');
+    expect(html).toContain('>Играть<');
+    expect(html).toContain('aria-label="В меню"');
+  });
+
+  it('начатое поле — «Продолжить»; на уровне 1 нет сброса', () => {
+    const html = render(1, true);
+    expect(html).toContain('>Продолжить<');
+    expect(html).not.toContain('Начать с 1-го уровня');
+  });
+});
+
+describe('ColorsModeScreen (004 FR-005)', () => {
+  it('время на запоминание 5–30 с, выбранное отмечено, «Начать»', () => {
+    const html = renderToStaticMarkup(
+      <ColorsModeScreen s={ru} memorizeSeconds={30} onMemorizeChange={noop} onStart={noop} onBack={noop} />,
+    );
+    expect(html).toContain('Время на запоминание');
+    expect(html.match(/class="segmented__item"/g)).toHaveLength(5);
+    for (const n of [5, 10, 15, 20, 30]) expect(html).toContain(`>${n} с<`);
+    expect(html).toContain('aria-pressed="true">30 с<');
+    expect(html).not.toContain('>60 с<');
+    expect(html).toContain('>Начать<');
   });
 });
 
@@ -81,7 +133,7 @@ describe('ColorsScreen (002)', () => {
   const T0 = 5_000_000;
   const round = newRound(mulberry32(4), T0);
   const render = (r = round, now = T0 + 2000) =>
-    renderToStaticMarkup(<ColorsScreen s={ru} soundOn={false} onMenu={noop} initialRound={r} initialNow={now} />);
+    renderToStaticMarkup(<ColorsScreen s={ru} soundOn={false} memorizeSeconds={10} onBack={noop} onMenu={noop} initialRound={r} initialNow={now} />);
 
   it('показ: пример с номерами, неактивная палитра, отсчёт', () => {
     const html = render();

@@ -4,7 +4,7 @@ import {
   COLOR_IDS,
   type ColorId,
   type ColorRound,
-  MEMORIZE_MS,
+  type MemorizeSeconds,
   RECALL_MS,
   STRIP_LENGTH,
   check,
@@ -25,6 +25,9 @@ import { rng } from '../random';
 interface ColorsScreenProps {
   s: Strings;
   soundOn: boolean;
+  memorizeSeconds: MemorizeSeconds;
+  /** «‹» — на экран режима, раунд прекращается; «В меню» в результате — на главный (фича 004). */
+  onBack: () => void;
   onMenu: () => void;
   /** Начальный раунд и время — для тестов отрисовки; в приложении — новый раунд «сейчас». */
   initialRound?: ColorRound;
@@ -41,8 +44,8 @@ function clock(ms: number): string {
 }
 
 /** Режим «Цвета» (design.md «Режим „Цвета“»). Правила и фазы — src/domain/colorMemory.ts. */
-export function ColorsScreen({ s, soundOn, onMenu, initialRound, initialNow }: ColorsScreenProps) {
-  const [round, setRound] = useState(() => initialRound ?? newRound(rng, Date.now()));
+export function ColorsScreen({ s, soundOn, memorizeSeconds, onBack, onMenu, initialRound, initialNow }: ColorsScreenProps) {
+  const [round, setRound] = useState(() => initialRound ?? newRound(rng, Date.now(), memorizeSeconds));
   const [now, setNow] = useState(() => initialNow ?? Date.now());
   const [announce, setAnnounce] = useState({ text: '', n: 0 });
   const say = useCallback((text: string) => setAnnounce((a) => ({ text, n: a.n + 1 })), []);
@@ -82,12 +85,12 @@ export function ColorsScreen({ s, soundOn, onMenu, initialRound, initialNow }: C
   };
   const again = () => {
     const t = Date.now();
-    setRound(newRound(rng, t));
+    setRound(newRound(rng, t, memorizeSeconds));
     setNow(t);
   };
 
   const left = timeLeft(round, now);
-  const duration = round.phase === 'memorize' ? MEMORIZE_MS : RECALL_MS;
+  const duration = round.phase === 'memorize' ? round.memorizeMs : RECALL_MS;
   const subtitle =
     round.phase === 'memorize'
       ? s.colorsMemorize(clock(left))
@@ -101,7 +104,7 @@ export function ColorsScreen({ s, soundOn, onMenu, initialRound, initialNow }: C
         title={s.colorsTitle}
         subtitle={subtitle}
         left={
-          <button type="button" className="icon-btn" aria-label={s.back} onClick={onMenu}>
+          <button type="button" className="icon-btn" aria-label={s.back} onClick={onBack}>
             <ChevronLeft />
           </button>
         }

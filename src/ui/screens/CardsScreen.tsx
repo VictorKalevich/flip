@@ -25,11 +25,13 @@ interface CardsScreenProps {
   onWin: (level: number) => void;
   onRestart: () => void;
   onNext: () => void;
+  /** «‹» — на экран режима; «В меню» в поздравлении — на главный (фича 004). */
+  onBack: () => void;
   onMenu: () => void;
 }
 
 /** Экран игры «Карточки» (design.md «Игра „Карточки“»). Правила — src/domain/memoryGame.ts. */
-export function CardsScreen({ session, s, soundOn, onGameChange, onWin, onRestart, onNext, onMenu }: CardsScreenProps) {
+export function CardsScreen({ session, s, soundOn, onGameChange, onWin, onRestart, onNext, onBack, onMenu }: CardsScreenProps) {
   const { level, game } = session;
   const grid = gridForLevel(level);
   const nextGrid = gridForLevel(level + 1);
@@ -74,7 +76,7 @@ export function CardsScreen({ session, s, soundOn, onGameChange, onWin, onRestar
         title={s.levelTitle(level)}
         subtitle={s.gameStats(game.moves, game.pairsFound, game.totalPairs)}
         left={
-          <button type="button" className="icon-btn" aria-label={s.back} onClick={onMenu}>
+          <button type="button" className="icon-btn" aria-label={s.back} onClick={onBack}>
             <ChevronLeft />
           </button>
         }

@@ -21,8 +21,17 @@ export const COLOR_IDS = [
 export type ColorId = (typeof COLOR_IDS)[number];
 
 export const STRIP_LENGTH = 10;
-export const MEMORIZE_MS = 10_000;
 export const RECALL_MS = 60_000;
+
+/** Время на запоминание, выбираемое на экране режима (фича 004): максимум 30 с. */
+export const MEMORIZE_OPTIONS = [5, 10, 15, 20, 30] as const;
+export type MemorizeSeconds = (typeof MEMORIZE_OPTIONS)[number];
+export const DEFAULT_MEMORIZE_SECONDS: MemorizeSeconds = 10;
+export const MEMORIZE_MS = DEFAULT_MEMORIZE_SECONDS * 1000;
+
+export function isMemorizeSeconds(value: unknown): value is MemorizeSeconds {
+  return (MEMORIZE_OPTIONS as readonly unknown[]).includes(value);
+}
 
 export type ColorPhase = 'memorize' | 'recall' | 'result';
 
@@ -33,25 +42,28 @@ export interface ColorRound {
   active: number | null;
   phase: ColorPhase;
   phaseStartedAt: number;
+  memorizeMs: number;
 }
 
 export type Verdict = 'perfect' | 'great' | 'good' | 'try';
 
-export function newRound(rng: Rng, now: number): ColorRound {
+export function newRound(rng: Rng, now: number, memorizeSeconds: MemorizeSeconds = DEFAULT_MEMORIZE_SECONDS): ColorRound {
+  const seconds = isMemorizeSeconds(memorizeSeconds) ? memorizeSeconds : DEFAULT_MEMORIZE_SECONDS;
   return {
     sample: sample(COLOR_IDS, STRIP_LENGTH, rng),
     answer: Array<ColorId | null>(STRIP_LENGTH).fill(null),
     active: 0,
     phase: 'memorize',
     phaseStartedAt: now,
+    memorizeMs: seconds * 1000,
   };
 }
 
 /** Переводит фазы по прошедшему времени — и через несколько сразу, если приложение было свёрнуто. */
 export function tick(round: ColorRound, now: number): ColorRound {
   let r = round;
-  if (r.phase === 'memorize' && now - r.phaseStartedAt >= MEMORIZE_MS) {
-    r = { ...r, phase: 'recall', phaseStartedAt: r.phaseStartedAt + MEMORIZE_MS };
+  if (r.phase === 'memorize' && now - r.phaseStartedAt >= r.memorizeMs) {
+    r = { ...r, phase: 'recall', phaseStartedAt: r.phaseStartedAt + r.memorizeMs };
   }
   if (r.phase === 'recall' && now - r.phaseStartedAt >= RECALL_MS) {
     r = { ...r, phase: 'result', phaseStartedAt: r.phaseStartedAt + RECALL_MS, active: null };
@@ -60,7 +72,7 @@ export function tick(round: ColorRound, now: number): ColorRound {
 }
 
 export function timeLeft(round: ColorRound, now: number): number {
-  const duration = round.phase === 'memorize' ? MEMORIZE_MS : round.phase === 'recall' ? RECALL_MS : 0;
+  const duration = round.phase === 'memorize' ? round.memorizeMs : round.phase === 'recall' ? RECALL_MS : 0;
   return Math.max(0, duration - (now - round.phaseStartedAt));
 }
 
