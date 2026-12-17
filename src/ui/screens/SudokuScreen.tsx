@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type SoundName, playSound } from '../../audio/sound';
 import {
   type SudokuGame,
@@ -69,10 +69,7 @@ interface SudokuScreenProps {
   onSave: (game: SudokuGame) => void;
   /** Решено или показан ответ. */
   onFinish: (game: SudokuGame) => void;
-  /** Своё окно после решения — у задания дня. */
-  result?: (game: SudokuGame) => ReactNode;
-  /** Нет — новой игры не бывает, как в задании дня. */
-  onNewGame?: () => void;
+  onNewGame: () => void;
   onBack: () => void;
   onMenu: () => void;
 }
@@ -87,7 +84,6 @@ export function SudokuScreen({
   checkOn,
   onSave,
   onFinish,
-  result,
   onNewGame,
   onBack,
   onMenu,
@@ -389,11 +385,9 @@ export function SudokuScreen({
               <button type="button" className="btn" onClick={onMenu}>
                 {s.toMenu}
               </button>
-              {onNewGame && (
-                <button type="button" className="btn btn--primary" onClick={onNewGame}>
-                  {s.newGame}
-                </button>
-              )}
+              <button type="button" className="btn btn--primary" onClick={onNewGame}>
+                {s.newGame}
+              </button>
             </div>
           ) : (
             <div className="sudoku-controls">
@@ -429,10 +423,7 @@ export function SudokuScreen({
         {announce.text}
         {announce.n % 2 ? ' ' : ''}
       </p>
-      {showResult &&
-        (result?.(game) ?? (
-          <SudokuResult game={game} best={previousBest} s={s} onNewGame={onNewGame ?? onMenu} onMenu={onMenu} />
-        ))}
+      {showResult && <SudokuResult game={game} best={previousBest} s={s} onNewGame={onNewGame} onMenu={onMenu} />}
     </main>
   );
 }

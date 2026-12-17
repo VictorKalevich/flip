@@ -15,7 +15,11 @@ export interface Backup {
   entries: Entries;
 }
 
-export const backupName = (day: string): string => `flip-${day}.json`;
+const twoDigits = (n: number) => String(n).padStart(2, '0');
+
+/** Дата — по часам телефона. */
+export const backupName = (date: Date): string =>
+  `flip-${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}.json`;
 
 /** created — дата и время по ISO. Значение, которое не разбирается, в копию не попадает. */
 export function createBackup(entries: Entries, created: string): string {

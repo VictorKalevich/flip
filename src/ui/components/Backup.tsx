@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { backupName, createBackup, parseBackup } from '../../domain/backup';
-import { localDate } from '../../domain/daily';
 import type { Strings } from '../../i18n/i18n';
 import { readAll, replaceAll } from '../../storage/local';
 import { shareFile } from '../shareFile';
@@ -11,7 +10,7 @@ export function Backup({ s }: { s: Strings }) {
 
   const save = () => {
     const now = new Date();
-    void shareFile(backupName(localDate(now)), createBackup(readAll(), now.toISOString()));
+    void shareFile(backupName(now), createBackup(readAll(), now.toISOString()));
   };
 
   const restore = async (file: File) => {

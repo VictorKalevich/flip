@@ -56,17 +56,6 @@ export function Restart({ className = 'icon' }: IconProps) {
   );
 }
 
-/** Значок «Задания дня»: лист календаря. */
-export function DailyIcon({ className = 'icon' }: IconProps) {
-  return (
-    <svg {...base} className={className} strokeWidth={2}>
-      <path d="M3.5 9.5V7.5a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2z" fill="currentColor" fillOpacity="0.25" stroke="none" />
-      <rect x="3.5" y="4.5" width="17" height="16" rx="3" />
-      <path d="M3.5 9.5h17M8 2.5v4M16 2.5v4M8.5 15l2.5 2.3 4.5-4.6" />
-    </svg>
-  );
-}
-
 /** Значок режима «Судоку»: сетка 3×3 с заполненными клетками. */
 export function SudokuIcon({ className = 'icon' }: IconProps) {
   return (

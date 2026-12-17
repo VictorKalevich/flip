@@ -22,7 +22,6 @@ import { CardsModeScreen } from './screens/CardsModeScreen';
 import { CardsScreen } from './screens/CardsScreen';
 import { ColorsModeScreen } from './screens/ColorsModeScreen';
 import { ColorsScreen } from './screens/ColorsScreen';
-import { DailyScreen } from './screens/DailyScreen';
 import { EquationsModeScreen } from './screens/EquationsModeScreen';
 import { EquationsScreen } from './screens/EquationsScreen';
 import { HomeScreen, type UnfinishedGame } from './screens/HomeScreen';
@@ -34,13 +33,12 @@ import { levelDetails } from './levelDetails';
 import { useTheme } from './themeMode';
 import { useCards } from './useCards';
 import { useColors } from './useColors';
-import { useDaily } from './useDaily';
 import { useEquations } from './useEquations';
 
 type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
-type Screen = 'home' | 'settings' | 'daily' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
+type Screen = 'home' | 'settings' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
 
-const GAME_SCREENS: readonly Screen[] = ['daily', 'sudoku', 'sudoku-search', 'cards', 'colors', 'equations'];
+const GAME_SCREENS: readonly Screen[] = ['sudoku', 'sudoku-search', 'cards', 'colors', 'equations'];
 /** Столько судоку подбирается сразу по нажатию; дольше — на экране подбора. */
 const QUICK_SEARCH_MS = 150;
 
@@ -88,7 +86,6 @@ export function App() {
 
   const colors = useColors(settings, changeSettings);
   const equations = useEquations(settings);
-  const daily = useDaily(() => setScreen('daily'));
 
   const { sudokuLevel } = settings;
   const savedSudoku = sudokuGames[sudokuLevel] ?? null;
@@ -158,21 +155,6 @@ export function App() {
         canKeepAwake={canKeepAwake}
         onSettingsChange={changeSettings}
         onBack={() => setScreen('home')}
-      />
-    );
-  }
-
-  if (screen === 'daily' && daily.openDay) {
-    return (
-      <DailyScreen
-        s={s}
-        settings={settings}
-        day={daily.openDay}
-        start={daily.start}
-        streak={daily.streak}
-        onProgress={daily.progress}
-        onDone={daily.complete}
-        onExit={() => setScreen('home')}
       />
     );
   }
@@ -323,9 +305,7 @@ export function App() {
       progress={cards.progress}
       sudokuBest={sudokuStats[sudokuLevel].bestSeconds}
       unfinished={unfinished}
-      daily={daily.tile}
       onResume={resumeLast}
-      onOpenDaily={daily.open}
       onOpenSettings={() => setScreen('settings')}
       onOpenSudoku={() => setScreen('sudoku-mode')}
       onOpenCards={() => setScreen('cards-mode')}

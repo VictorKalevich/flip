@@ -44,7 +44,8 @@ describe('резервная копия (017)', () => {
     expect(parseBackup(text)).toBeNull();
   });
 
-  it('имя файла — с датой', () => {
-    expect(backupName('2026-12-18')).toBe('flip-2026-12-18.json');
+  it('имя файла — с датой телефона, а не UTC', () => {
+    expect(backupName(new Date(2026, 0, 5, 0, 1))).toBe('flip-2026-01-05.json');
+    expect(backupName(new Date(2026, 11, 31, 23, 59))).toBe('flip-2026-12-31.json');
   });
 });

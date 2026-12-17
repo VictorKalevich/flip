@@ -1,6 +1,5 @@
 import { type Entries, STORAGE_PREFIX } from '../domain/backup';
 import { type CardsField, parseField, serializeField } from '../domain/cardsField';
-import { type DailyState, parseDaily, serializeDaily } from '../domain/daily';
 import { type EquationStats, parseEquationStats } from '../domain/equationStats';
 import { type Progress, parseProgress, serializeProgress } from '../domain/progress';
 import { type RecentGames, parseRecentGames } from '../domain/recentGames';
@@ -20,7 +19,6 @@ const COLORS_RESULTS_KEY = 'flip:v1:colors-results';
 const EQUATION_STATS_KEY = 'flip:v1:equations-stats';
 const SUDOKU_GAMES_KEY = 'flip:v1:sudoku-games';
 const SUDOKU_STATS_KEY = 'flip:v1:sudoku-stats';
-const DAILY_KEY = 'flip:v1:daily';
 const RECENT_GAMES_KEY = 'flip:v1:recent-games';
 
 function read(key: string): string | null {
@@ -89,7 +87,5 @@ export const loadSudokuGames = (): SudokuGames => parseGames(read(SUDOKU_GAMES_K
 export const saveSudokuGames = (games: SudokuGames): void => write(SUDOKU_GAMES_KEY, serializeGames(games));
 export const loadSudokuStats = (): SudokuStats => parseStats(read(SUDOKU_STATS_KEY));
 export const saveSudokuStats = (stats: SudokuStats): void => write(SUDOKU_STATS_KEY, stats);
-export const loadDaily = (): DailyState => parseDaily(read(DAILY_KEY));
-export const saveDaily = (state: DailyState): void => write(DAILY_KEY, serializeDaily(state));
 export const loadRecentGames = (): RecentGames => parseRecentGames(read(RECENT_GAMES_KEY));
 export const saveRecentGames = (recent: RecentGames): void => write(RECENT_GAMES_KEY, recent);

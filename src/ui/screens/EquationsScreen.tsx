@@ -12,7 +12,6 @@ import {
   toggleAnswer,
 } from '../../domain/equationGame';
 import { type EquationType, answersOf } from '../../domain/equations';
-import type { Rng } from '../../domain/rng';
 import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
 import { EquationSteps } from '../components/EquationSteps';
@@ -34,14 +33,12 @@ interface EquationsScreenProps {
   onSolved: (type: EquationType, seconds: number | null) => void;
   onBack: () => void;
   onMenu: () => void;
-  /** Задание дня: серия одна, в итоге — эта строка, задачи — из своей случайности. */
-  once?: { note: string; random: Rng };
-  /** Начальное состояние — задание дня; иначе новая игра. */
+  /** Начальное состояние — для тестов отрисовки; в приложении — новая игра. */
   initialGame?: EquationGame;
 }
 
 /** Игра «Уравнения» (design.md «Игра „Уравнения“»). Правила — src/domain/equationGame.ts. */
-export function EquationsScreen({ s, soundOn, options, timed, onSolved, onBack, onMenu, once, initialGame }: EquationsScreenProps) {
+export function EquationsScreen({ s, soundOn, options, timed, onSolved, onBack, onMenu, initialGame }: EquationsScreenProps) {
   const [game, setGame] = useState(() => initialGame ?? newEquationGame(options, rng));
   const [explained, setExplained] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -81,14 +78,7 @@ export function EquationsScreen({ s, soundOn, options, timed, onSolved, onBack, 
         }
       />
       {finished ? (
-        <SeriesSummary
-          views={seriesViews(game)}
-          timed={timed}
-          note={once?.note}
-          s={s}
-          onAgain={once ? undefined : again}
-          onMenu={onMenu}
-        />
+        <SeriesSummary views={seriesViews(game)} timed={timed} s={s} onAgain={again} onMenu={onMenu} />
       ) : (
         <>
           <div className="panel equation-card">
@@ -136,7 +126,7 @@ export function EquationsScreen({ s, soundOn, options, timed, onSolved, onBack, 
               onClick={() => {
                 if (!revealed) reveal();
                 else if (last) setFinished(true);
-                else change(nextEquation(game, options, once?.random ?? rng));
+                else change(nextEquation(game, options, rng));
               }}
             >
               {revealed ? (last ? s.summary : s.nextEquation) : s.showAnswer}
