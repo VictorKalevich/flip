@@ -1,6 +1,13 @@
 import { type CSSProperties, useState } from 'react';
 import { playSound } from '../../audio/sound';
-import { type EquationGame, type EquationOptions, newEquationGame, nextEquation, toggleAnswer } from '../../domain/equationGame';
+import {
+  type EquationGame,
+  type EquationOptions,
+  newEquationGame,
+  nextEquation,
+  previousEquation,
+  toggleAnswer,
+} from '../../domain/equationGame';
 import { answerTokens, equationTokens } from '../../domain/equations';
 import { textLength } from '../../domain/mathExpr';
 import type { Strings } from '../../i18n/i18n';
@@ -51,8 +58,21 @@ export function EquationsScreen({ s, soundOn, options, onBack, initialGame }: Eq
               </span>
             ))}
         </div>
+        {game.past.length > 0 && (
+          <button
+            type="button"
+            className="badge badge--action equation-card__previous"
+            onClick={() => change(previousEquation(game))}
+          >
+            {s.previousEquation}
+          </button>
+        )}
         {game.revealed && (
-          <button type="button" className="badge badge--action" onClick={() => change(toggleAnswer(game))}>
+          <button
+            type="button"
+            className="badge badge--action equation-card__hide"
+            onClick={() => change(toggleAnswer(game))}
+          >
             {s.hideAnswer}
           </button>
         )}

@@ -71,13 +71,24 @@ describe('картинка карточки (фича 006)', () => {
   });
 });
 
-describe('«Скрыть ответ» поверх карточки уравнения (фича 007)', () => {
+describe('плашки поверх карточки уравнения (фичи 007, 008)', () => {
   const app = files[1]!.css.replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (selector: string) => app.split(`\n${selector} {`)[1]?.split('}')[0] ?? '';
 
   it('не занимает места — появление ничего не сдвигает', () => {
     expect(rule('.equation-card')).toMatch(/position: relative;/);
     expect(rule('.equation-card .badge--action')).toMatch(/position: absolute;/);
+  });
+
+  it('«Предыдущая задача» — слева, «Скрыть ответ» — справа', () => {
+    expect(rule('.equation-card__previous')).toMatch(/left: var\(--space-s\);/);
+    expect(rule('.equation-card__hide')).toMatch(/right: var\(--space-s\);/);
+  });
+
+  it('на узкой карточке (экран 320) плашки компактнее, чтобы не налезать друг на друга (008 SC-003)', () => {
+    expect(app).toMatch(
+      /@container \(max-width: 300px\) \{\s*\.equation-card \.badge--action \{\s*padding: 0 var\(--space-xs\);\s*font-size: var\(--text-xs\);/,
+    );
   });
 
   it('зона нажатия — до 44 pt, хотя бейдж 28', () => {

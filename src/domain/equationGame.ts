@@ -2,7 +2,8 @@ import { type Equation, type EquationLevel, type EquationType, equationTokens, g
 import { plainText } from './mathExpr';
 import { type Rng, pick } from './rng';
 
-// Ход игры «Уравнения» (specs/007-mental-equations/data-model.md, EquationGame).
+// Ход игры «Уравнения» (specs/007-mental-equations/data-model.md, EquationGame; предыдущие задачи —
+// specs/008-previous-equation/plan.md).
 
 export interface EquationOptions {
   /** Отмеченные типы; для игры нужен хотя бы один. */
@@ -10,15 +11,25 @@ export interface EquationOptions {
   equationLevel: EquationLevel;
 }
 
-export interface EquationGame {
+/** Задача в том виде, в каком её видит или оставил игрок. */
+export interface EquationView {
   equation: Equation;
   /** Номер уравнения с начала игры. */
   number: number;
   revealed: boolean;
-  /** Ключи последних уравнений, включая текущее. */
-  recent: readonly string[];
 }
 
+export interface EquationGame extends EquationView {
+  /** Ключи последних уравнений, включая последнее созданное. */
+  recent: readonly string[];
+  /** Задачи, к которым можно вернуться, по порядку. */
+  past: readonly EquationView[];
+  /** После возврата — задачи впереди, до последней созданной. */
+  future: readonly EquationView[];
+}
+
+/** На столько задач можно вернуться от последней (008 FR-001). */
+const HISTORY_LIMIT = 3;
 /** Среди стольких последних уравнений нет повторов (FR-007). */
 export const RECENT_LIMIT = 10;
 /** Больше попыток не нужно: у каждого типа не меньше 20 разных уравнений. */
@@ -41,16 +52,34 @@ function choose(
   return { equation, recent: [...recent, equationKey(equation)].slice(-RECENT_LIMIT) };
 }
 
+const currentView = ({ equation, number, revealed }: EquationGame): EquationView => ({ equation, number, revealed });
+
 export const newEquationGame = (options: EquationOptions, rng: Rng): EquationGame => ({
   ...choose(options, null, [], rng),
   number: 1,
   revealed: false,
+  past: [],
+  future: [],
 });
 
-export const nextEquation = (game: EquationGame, options: EquationOptions, rng: Rng): EquationGame => ({
-  ...choose(options, game.equation.type, game.recent, rng),
-  number: game.number + 1,
-  revealed: false,
-});
+/** После возврата назад — следующая из уже показанных, иначе новая. */
+export function nextEquation(game: EquationGame, options: EquationOptions, rng: Rng): EquationGame {
+  const past = [...game.past, currentView(game)].slice(-HISTORY_LIMIT);
+  const [following, ...future] = game.future;
+  if (following) return { ...game, ...following, past, future };
+  return {
+    ...choose(options, game.equation.type, game.recent, rng),
+    number: game.number + 1,
+    revealed: false,
+    past,
+    future: [],
+  };
+}
+
+export function previousEquation(game: EquationGame): EquationGame {
+  const previous = game.past[game.past.length - 1];
+  if (!previous) return game;
+  return { ...game, ...previous, past: game.past.slice(0, -1), future: [currentView(game), ...game.future] };
+}
 
 export const toggleAnswer = (game: EquationGame): EquationGame => ({ ...game, revealed: !game.revealed });

@@ -1089,8 +1089,23 @@ p {
 .equation-card .badge--action {
   position: absolute;
   top: var(--space-s);
-  right: var(--space-s);
   animation: fade-in var(--dur-ui) var(--ease-out) backwards;
+}
+
+.equation-card__previous {
+  left: var(--space-s);
+}
+
+.equation-card__hide {
+  right: var(--space-s);
+}
+
+/* Экран 320 (увеличенный интерфейс iPhone SE): две плашки в ряд. */
+@container (max-width: 300px) {
+  .equation-card .badge--action {
+    padding: 0 var(--space-xs);
+    font-size: var(--text-xs);
+  }
 }
 
 .balloons-layer {

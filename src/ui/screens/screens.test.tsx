@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CARD_SETS } from '../../domain/cardSets';
 import { MEMORIZE_MS, check, newRound, placeColor, tapSlot, tick } from '../../domain/colorMemory';
-import { type EquationGame, newEquationGame, toggleAnswer } from '../../domain/equationGame';
+import { type EquationGame, newEquationGame, nextEquation, previousEquation, toggleAnswer } from '../../domain/equationGame';
 import { EQUATION_EXAMPLES, EQUATION_TYPES, type Equation } from '../../domain/equations';
 import { X, log, num, plus, pow, ratio, root, times, tokens } from '../../domain/mathExpr';
 import { flip, newGame } from '../../domain/memoryGame';
@@ -321,9 +321,26 @@ describe('EquationsScreen (007)', () => {
     expect(html.match(/class="btn/g)).toHaveLength(1);
     expect(html).toContain('class="btn btn--primary">Следующее<');
     expect(html).not.toContain('Показать ответ');
-    expect(html).toContain('class="badge badge--action">Скрыть ответ<');
+    expect(html).toContain('class="badge badge--action equation-card__hide">Скрыть ответ<');
     expect(html.indexOf('Скрыть ответ')).toBeLessThan(html.indexOf('color-actions'));
     expect(render(toggleAnswer(game), en)).toContain('Hide answer');
+  });
+
+  it('«Предыдущая задача» — бейдж слева, только когда есть куда вернуться (008 FR-002)', () => {
+    const badge = 'class="badge badge--action equation-card__previous">Предыдущая задача<';
+    expect(render(toggleAnswer(game))).not.toContain('Предыдущая задача');
+
+    const second = nextEquation(toggleAnswer(game), SETTINGS, mulberry32(2));
+    expect(render(second)).toContain(badge);
+    expect(render(second)).not.toContain('Скрыть ответ');
+    expect(render(toggleAnswer(second))).toContain(badge);
+    expect(render(toggleAnswer(second))).toContain('Скрыть ответ');
+    expect(render(second, en)).toContain('>Previous problem<');
+
+    const back = render(previousEquation(second));
+    expect(back).toContain('Средние · № 5');
+    expect(back).toContain('икс 2 равно 3');
+    expect(back).not.toContain('Предыдущая задача');
   });
 
   it('VoiceOver объявляет уравнение и ответ, но не появление «Скрыть ответ»', () => {
