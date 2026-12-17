@@ -1,3 +1,4 @@
+import { type Entries, STORAGE_PREFIX } from '../domain/backup';
 import { type CardsField, parseField, serializeField } from '../domain/cardsField';
 import { type DailyState, parseDaily, serializeDaily } from '../domain/daily';
 import { type EquationStats, parseEquationStats } from '../domain/equationStats';
@@ -35,6 +36,38 @@ function write(key: string, value: unknown): void {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // хранилище недоступно — настройки действуют до закрытия приложения
+  }
+}
+
+const ownKeys = (): string[] => Object.keys(localStorage).filter((key) => key.startsWith(STORAGE_PREFIX));
+
+/** Всё, что хранит приложение, — для резервной копии. */
+export function readAll(): Entries {
+  try {
+    return Object.fromEntries(ownKeys().map((key) => [key, localStorage.getItem(key) ?? 'null']));
+  } catch {
+    return {};
+  }
+}
+
+function rewrite(entries: Entries): void {
+  for (const key of ownKeys()) localStorage.removeItem(key);
+  for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+}
+
+/** Заменяет всё; не вышло (нет места) — возвращает прежнее и false. */
+export function replaceAll(entries: Entries): boolean {
+  const previous = readAll();
+  try {
+    rewrite(entries);
+    return true;
+  } catch {
+    try {
+      rewrite(previous);
+    } catch {
+      // хранилище недоступно и для прежних данных
+    }
+    return false;
   }
 }
 

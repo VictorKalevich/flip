@@ -1,5 +1,6 @@
 import { type Lang, type Settings, THEMES } from '../../domain/settings';
 import { LANG_NAMES, type Strings } from '../../i18n/i18n';
+import { Backup } from '../components/Backup';
 import { Segmented, Switch } from '../components/Controls';
 import { ChevronLeft } from '../components/Icons';
 import { TopBar } from '../components/TopBar';
@@ -18,7 +19,7 @@ const LANGS: Lang[] = ['ru', 'en'];
 /** Общие настройки всех игр (design.md «Настройки», фича 011). */
 export function SettingsScreen({ s, settings, canKeepAwake, onSettingsChange, onBack }: SettingsScreenProps) {
   return (
-    <main className="screen screen--mode">
+    <main className="screen screen--mode screen--settings">
       <TopBar
         title={s.settings}
         left={
@@ -74,6 +75,7 @@ export function SettingsScreen({ s, settings, canKeepAwake, onSettingsChange, on
           />
         </div>
       </div>
+      <Backup s={s} />
     </main>
   );
 }
