@@ -131,6 +131,7 @@ export const ru = {
   showAnswer: 'Показать ответ',
   hideAnswer: 'Скрыть ответ',
   nextEquation: 'Следующее',
+  previousEquation: 'Предыдущая задача',
   /** Слова для чтения формул в VoiceOver (spokenMath.ts). */
   math: {
     x: 'икс',
@@ -269,6 +270,7 @@ export const en: Strings = {
   showAnswer: 'Show answer',
   hideAnswer: 'Hide answer',
   nextEquation: 'Next',
+  previousEquation: 'Previous problem',
   math: {
     x: 'x',
     equals: 'equals',

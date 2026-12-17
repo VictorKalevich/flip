@@ -40,6 +40,8 @@ answerTokens(roots: readonly Fraction[]): Token[][]               // [«x = 5»]
 
 ## EquationGame (`src/domain/equationGame.ts`, только в памяти экрана)
 
+> Предыдущие задачи (`past`, `future`, `previousEquation`) — фича [008](../008-previous-equation/plan.md).
+
 | Поле | Тип | Правило |
 |---|---|---|
 | `equation` | `Equation` | текущее |
