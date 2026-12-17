@@ -32,6 +32,7 @@ import { SudokuSearchScreen } from './screens/SudokuSearchScreen';
 import { levelDetails } from './levelDetails';
 import { useTheme } from './themeMode';
 import { useCards } from './useCards';
+import { useColors } from './useColors';
 
 type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
 type Screen = 'home' | 'settings' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
@@ -81,6 +82,8 @@ export function App() {
     remember('cards');
     setScreen('cards');
   });
+
+  const colors = useColors(settings, changeSettings);
 
   const { sudokuLevel } = settings;
   const savedSudoku = sudokuGames[sudokuLevel] ?? null;
@@ -244,6 +247,7 @@ export function App() {
         s={s}
         soundOn={settings.sound}
         options={settings}
+        onResult={colors.finish}
         onBack={() => setScreen('colors-mode')}
         onMenu={() => setScreen('home')}
       />
@@ -255,6 +259,7 @@ export function App() {
       <ColorsModeScreen
         s={s}
         settings={settings}
+        results={colors.results}
         onSettingsChange={changeSettings}
         onStart={() => setScreen('colors')}
         onBack={() => setScreen('home')}

@@ -3,13 +3,17 @@ import { playSound } from '../../audio/sound';
 import {
   type ColorId,
   type ColorRound,
-  RECALL_MS,
   type RoundOptions,
   check,
+  finishMemorize,
+  isUsed,
   newRound,
+  phaseMs,
   placeColor,
+  repeatRound,
   scoreRound,
   tapSlot,
+  target,
   tick,
   timeLeft,
   verdict,
@@ -17,6 +21,7 @@ import {
 import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
 import { Balloons } from '../components/Balloons';
+import { ColorsResultHead, type RoundOutcome } from '../components/ColorsResultHead';
 import { Check, ChevronLeft, Cross } from '../components/Icons';
 import { TopBar } from '../components/TopBar';
 import { rng } from '../random';
@@ -25,6 +30,8 @@ interface ColorsScreenProps {
   s: Strings;
   soundOn: boolean;
   options: RoundOptions;
+  /** Раунд закончен; повтор той же полоски сюда не попадает (013 FR-006). */
+  onResult: (correct: number) => RoundOutcome;
   /** «‹» — на экран режима, раунд прекращается; «В меню» в результате — на главный (фича 004). */
   onBack: () => void;
   onMenu: () => void;
@@ -38,9 +45,10 @@ const TICK_MS = 250;
 const MAX_COLUMN = 10;
 
 /** Режим «Цвета» (design.md «Режим „Цвета“»). Правила и фазы — src/domain/colorMemory.ts. */
-export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound, initialNow }: ColorsScreenProps) {
+export function ColorsScreen({ s, soundOn, options, onResult, onBack, onMenu, initialRound, initialNow }: ColorsScreenProps) {
   const [round, setRound] = useState(() => initialRound ?? newRound(rng, Date.now(), options));
   const [now, setNow] = useState(() => initialNow ?? Date.now());
+  const [outcome, setOutcome] = useState<RoundOutcome | null>(null);
   const [announce, setAnnounce] = useState({ text: '', n: 0 });
   const say = useCallback((text: string) => setAnnounce((a) => ({ text, n: a.n + 1 })), []);
 
@@ -66,34 +74,42 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
     if (phaseRef.current === round.phase) return;
     phaseRef.current = round.phase;
     if (round.phase === 'memorize') say(s.announceMemorize);
-    if (round.phase === 'recall') say(s.announceRecall);
+    if (round.phase === 'recall') say(round.reverse ? s.announceRecallReversed : s.announceRecall);
     if (round.phase === 'result') {
       const v = verdict(correct, total);
       say(`${s.score(correct, total)}. ${s.verdicts[v]}`);
       if (soundOn) playSound(v === 'perfect' ? 'win' : v === 'try' ? 'miss' : 'match');
+      if (!round.practice) setOutcome(onResult(correct));
     }
-  }, [round.phase, correct, total, s, soundOn, say]);
+  }, [round.phase, round.reverse, round.practice, correct, total, s, soundOn, say, onResult]);
 
   const swatch = (color: ColorId) =>
     ({ '--swatch': `var(--swatch-${round.uniqueColors ? 'unique-' : ''}${color})` }) as CSSProperties;
 
   const recall = round.phase === 'recall';
   const place = (color: ColorId) => {
-    if (!recall || round.active === null || round.answer.includes(color)) return;
+    if (!recall || round.active === null || isUsed(round, color)) return;
     setRound((r) => placeColor(r, color));
     if (soundOn) playSound('flip');
   };
-  const again = () => {
+  const start = (begin: (now: number) => ColorRound) => {
     const t = Date.now();
-    setRound(newRound(rng, t, options));
+    setRound(begin(t));
+    setNow(t);
+    setOutcome(null);
+  };
+  const ready = () => {
+    const t = Date.now();
+    setRound((r) => finishMemorize(r, t));
     setNow(t);
   };
 
   const left = timeLeft(round, now);
-  const time = clock(Math.ceil(left / 1000));
-  const duration = round.phase === 'memorize' ? round.memorizeMs : RECALL_MS;
-  const subtitle =
-    round.phase === 'memorize' ? s.colorsMemorize(time) : recall ? s.colorsRecall(time) : s.colorsResult;
+  const duration = phaseMs(round);
+  const task = { memorize: s.colorsMemorize, recall: round.reverse ? s.colorsRecallReversed : s.colorsRecall, result: s.colorsResult };
+  const timed = round.phase !== 'result' && left !== null;
+  const subtitle = timed ? s.withTime(task[round.phase], clock(Math.ceil(left / 1000))) : task[round.phase];
+  const expected = target(round);
 
   return (
     <main className="screen screen--game">
@@ -106,24 +122,23 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
           </button>
         }
       />
-      <div className={round.phase === 'result' ? 'timer timer--hidden' : 'timer'} aria-hidden>
-        <div className="timer__fill" style={{ '--progress': left / duration } as CSSProperties} />
-      </div>
+      {round.phase !== 'result' && (
+        <div className={timed ? 'timer' : 'timer timer--hidden'} aria-hidden>
+          <div className="timer__fill" style={{ '--progress': timed && duration ? left / duration : 0 } as CSSProperties} />
+        </div>
+      )}
 
       {round.phase === 'result' ? (
         <div className="color-body color-body--result">
-          <div className="result-head">
-            <p className="result-head__score">{s.score(correct, total)}</p>
-            <p className="result-head__verdict">{s.verdicts[verdict(correct, total)]}</p>
-          </div>
+          <ColorsResultHead correct={correct} total={total} practice={round.practice} outcome={outcome} s={s} />
           <div className="slot slot--result" aria-hidden>
             <span />
             <span className="result-legend">{s.yourAnswer}</span>
             <span />
-            <span className="result-legend">{s.sampleColumn}</span>
+            <span className="result-legend">{round.reverse ? s.sampleReversed : s.sampleColumn}</span>
           </div>
           <ol className="strip strip--result" style={rows(total)}>
-            {round.sample.map((color, i) => {
+            {expected.map((color, i) => {
               const mine = round.answer[i] ?? null;
               const ok = marks[i] === true;
               return (
@@ -179,7 +194,7 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
           </div>
           <div className={recall ? 'palette tray' : 'palette tray palette--inactive'}>
             {round.palette.map((color) => {
-              const used = round.answer.includes(color);
+              const used = isUsed(round, color);
               return (
                 <button
                   key={color}
@@ -198,25 +213,37 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
         </div>
       )}
 
-      <div className={round.phase === 'memorize' ? 'color-actions color-actions--hidden' : 'color-actions'}>
-        {round.phase === 'result' ? (
-          <>
-            <button type="button" className="btn" onClick={onMenu}>
-              {s.toMenu}
-            </button>
-            <button type="button" className="btn btn--primary" onClick={again}>
-              {s.playAgain}
-            </button>
-          </>
-        ) : (
+      {round.phase === 'result' && correct < total && (
+        <button type="button" className="btn btn--ghost" onClick={() => start((t) => repeatRound(round, t))}>
+          {s.repeatStrip}
+        </button>
+      )}
+      <div className="color-actions">
+        {round.phase === 'memorize' && (
+          <button key="ready" type="button" className="btn btn--primary" onClick={ready}>
+            {s.done}
+          </button>
+        )}
+        {recall && (
           <button
+            key="check"
             type="button"
             className="btn btn--primary"
-            disabled={!recall}
+            disabled={round.answer.every((color) => color === null)}
             onClick={() => setRound((r) => check(r))}
           >
             {s.check}
           </button>
+        )}
+        {round.phase === 'result' && (
+          <>
+            <button type="button" className="btn" onClick={onMenu}>
+              {s.toMenu}
+            </button>
+            <button type="button" className="btn btn--primary" onClick={() => start((t) => newRound(rng, t, options))}>
+              {s.playAgain}
+            </button>
+          </>
         )}
       </div>
 

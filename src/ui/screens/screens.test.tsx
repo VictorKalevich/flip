@@ -25,6 +25,7 @@ import { addPlayed, addResult, emptyStats } from '../../domain/sudokuStats';
 import { en, ru } from '../../i18n/strings';
 import { CardsResult } from '../components/CardsResult';
 import { Celebration } from '../components/Celebration';
+import { ColorsResultHead, type RoundOutcome } from '../components/ColorsResultHead';
 import { MathView } from '../components/MathView';
 import { MemoryCard } from '../components/MemoryCard';
 import { SudokuResult } from '../components/SudokuResult';
@@ -54,6 +55,10 @@ const SETTINGS: Settings = {
   colorCount: 10,
   extraColors: true,
   uniqueColors: true,
+  recallSeconds: 60,
+  reverseColors: false,
+  repeatColors: false,
+  autoColorCount: false,
   equationLevel: 'medium',
   equationTypes: EQUATION_TYPES,
   sudokuLevel: 'hard',
@@ -110,6 +115,8 @@ describe('HomeScreen (004 FR-001)', () => {
     expect(html.match(/class="panel mode-tile"/g)).toHaveLength(4);
     expect(html).toContain('Уровень 3 · 24 карточки');
     expect(html).toContain('Показ 30 с · ответ 1 мин');
+    expect(render(3, ru, { recallSeconds: 30 })).toContain('Показ 30 с · ответ 30 с');
+    expect(render(3, ru, { recallSeconds: 0 })).toContain('Показ 30 с · ответ не спеша');
     expect(html).toContain('Запомни полоску из 10 цветов');
     expect(render(3, en, { colorCount: 14 })).toContain('Remember a strip of 14 colors');
   });
@@ -321,8 +328,10 @@ describe('CardsResult (012 US2, US4)', () => {
 });
 
 describe('ColorsModeScreen (004 FR-005, 005 FR-001)', () => {
-  const render = (settings = SETTINGS, s = ru) =>
-    renderToStaticMarkup(<ColorsModeScreen s={s} settings={settings} onSettingsChange={noop} onStart={noop} onBack={noop} />);
+  const render = (settings = SETTINGS, s = ru, results = NO_RESULTS) =>
+    renderToStaticMarkup(
+      <ColorsModeScreen s={s} settings={settings} results={results} onSettingsChange={noop} onStart={noop} onBack={noop} />,
+    );
 
   it('время на запоминание 5–30 с, выбранное отмечено, «Начать»', () => {
     const html = render();
@@ -339,7 +348,35 @@ describe('ColorsModeScreen (004 FR-005, 005 FR-001)', () => {
     for (const n of [6, 8, 10, 14]) expect(html).toContain(`aria-pressed="false">${n}<`);
     expect(html).toContain('aria-pressed="true">12<');
     expect(html).toContain('Запомни полоску из 12 цветов');
-    expect(html.match(/class="segmented__item"/g)).toHaveLength(10);
+    expect(html.match(/class="segmented__item"/g)).toHaveLength(14);
+  });
+
+  it('время на ответ, изначально минута (013 FR-003)', () => {
+    const html = render();
+    expect(html).toContain('Время на ответ');
+    expect(html).toContain('aria-pressed="true">1 мин<');
+    for (const label of ['30 с', '2 мин', 'Любое']) expect(html).toContain(`>${label}<`);
+    expect(render({ ...SETTINGS, recallSeconds: 0 })).toContain('aria-pressed="true">Любое<');
+  });
+
+  it('автоматическая сложность и задания — изначально выключены (013 FR-004, FR-005)', () => {
+    const html = render();
+    for (const id of ['auto-count', 'reverse-colors', 'repeat-colors'])
+      expect(html).toMatch(new RegExp(`aria-checked="false" aria-labelledby="${id}-label"`));
+    expect(html).toContain('Всё верно — цветов больше');
+    expect(html).toContain('расставь их по порядку');
+    const reversed = render({ ...SETTINGS, reverseColors: true });
+    expect(reversed).toContain('расставь их в обратном порядке');
+    expect(reversed).toMatch(/aria-checked="true" aria-labelledby="reverse-colors-label"/);
+  });
+
+  it('статистика этих настроек (013 US2)', () => {
+    const values = (html: string) => [...html.matchAll(/class="stats__value">([^<]*)</g)].map((m) => m[1]);
+    const html = render(SETTINGS, ru, [7, 10, 9].reduce((all, n) => addTo(all, n, 'more'), NO_RESULTS));
+    expect(html).toContain('Статистика: эти настройки');
+    expect(values(html)).toEqual(['3', '10', '8,7']);
+    expect(html).toContain('Последние: 9, 10, 7');
+    expect(values(render())).toEqual(['0', '—', '—']);
   });
 
   it('переключатели «Лишние цвета» и «Использовать уникальные цвета»', () => {
@@ -381,7 +418,18 @@ describe('ColorsScreen (002)', () => {
   const T0 = 5_000_000;
   const round = newRound(mulberry32(4), T0);
   const render = (r = round, now = T0 + 2000) =>
-    renderToStaticMarkup(<ColorsScreen s={ru} soundOn={false} options={SETTINGS} onBack={noop} onMenu={noop} initialRound={r} initialNow={now} />);
+    renderToStaticMarkup(
+      <ColorsScreen
+        s={ru}
+        soundOn={false}
+        options={SETTINGS}
+        onResult={() => ({ best: null, next: null })}
+        onBack={noop}
+        onMenu={noop}
+        initialRound={r}
+        initialNow={now}
+      />,
+    );
 
   it('показ: пример с номерами, неактивная палитра, отсчёт', () => {
     const html = render();
@@ -390,7 +438,41 @@ describe('ColorsScreen (002)', () => {
     expect(html).toContain(`aria-label="1: ${ru.colorNames[round.sample[0]!]}"`);
     expect(html).toContain('palette tray palette--inactive');
     expect(html.match(/class="swatch-btn"/g)).toHaveLength(12);
-    expect(html).toContain('color-actions color-actions--hidden');
+    expect(html).toContain('class="btn btn--primary">Готово<');
+  });
+
+  it('«Проверить» на месте «Готово» — доступна, когда стоит хотя бы один цвет (013 FR-001)', () => {
+    const r = tick(round, T0 + MEMORIZE_MS);
+    expect(render(r)).toContain('class="btn btn--primary" disabled="">Проверить<');
+    expect(render(placeColor(r, 'red'))).toContain('class="btn btn--primary">Проверить<');
+  });
+
+  it('любое время на ответ — без отсчёта и полосы (013 US3)', () => {
+    const r = tick(newRound(mulberry32(4), T0, { recallSeconds: 0 }), T0 + MEMORIZE_MS);
+    const html = render(r, T0 + MEMORIZE_MS + 18_000);
+    expect(html).toContain('class="topbar__subtitle">Расставь цвета<');
+    expect(html).toContain('class="timer timer--hidden"');
+  });
+
+  it('обратный порядок назван и в расстановке, и в результате (013 US5)', () => {
+    const r = tick(newRound(mulberry32(4), T0, { reverseColors: true }), T0 + MEMORIZE_MS);
+    expect(render(r, T0 + MEMORIZE_MS + 18_000)).toContain('Расставь с конца · 0:42');
+    const first = r.sample[r.sample.length - 1]!;
+    const html = render(check(placeColor(r, first)), T0 + MEMORIZE_MS + 30_000);
+    expect(html).toContain('Пример с конца');
+    expect(html).toContain(`1: ${ru.colorNames[first]} — верно`);
+  });
+
+  it('цвета повторяются — поставленный остаётся в палитре (013 US5)', () => {
+    const r = tick(newRound(mulberry32(4), T0, { repeatColors: true }), T0 + MEMORIZE_MS);
+    expect(render(placeColor(r, r.sample[0]!), T0 + MEMORIZE_MS)).not.toContain('data-used="true"');
+  });
+
+  it('есть ошибки — можно повторить полоску; всё верно — кнопки нет (013 US6)', () => {
+    const r = tick(round, T0 + MEMORIZE_MS);
+    expect(render(check(r))).toContain('class="btn btn--ghost">Повторить эту полоску<');
+    const all = round.sample.reduce(placeColor, r);
+    expect(render(check(all))).not.toContain('Повторить эту полоску');
   });
 
   it('расстановка: пустые ячейки, первая выбрана, пример скрыт', () => {
@@ -454,6 +536,29 @@ describe('ColorsScreen (002)', () => {
     let all = tick(round, T0 + MEMORIZE_MS);
     for (const c of round.sample) all = placeColor(all, c);
     expect(render(check(all), T0 + MEMORIZE_MS + 30_000)).toContain('balloons-layer');
+  });
+});
+
+describe('ColorsResultHead (013 US2, US4, US6)', () => {
+  const note = (correct: number, total: number, outcome: RoundOutcome | null, practice = false) => {
+    const html = renderToStaticMarkup(<ColorsResultHead correct={correct} total={total} practice={practice} outcome={outcome} s={ru} />);
+    expect(html).toContain(`>${correct} из ${total}<`);
+    return /result-head__note">([^<]*)</.exec(html)?.[1];
+  };
+
+  it('первый раз — без сравнения, лучше прежнего, не лучше', () => {
+    expect(note(7, 10, { best: null, next: null })).toBe('');
+    expect(note(9, 10, { best: 7, next: null })).toBe('Лучший результат! Было 7');
+    expect(note(7, 10, { best: 9, next: null })).toBe('Лучший результат: 9 из 10');
+  });
+
+  it('автоматическая сложность — что дальше', () => {
+    expect(note(10, 10, { best: 9, next: 12 })).toBe('Лучший результат! Было 9 · Дальше — 12 цветов');
+    expect(note(2, 8, { best: null, next: 6 })).toBe('Дальше — 6 цветов');
+  });
+
+  it('повтор не засчитывается', () => {
+    expect(note(9, 10, null, true)).toBe('Повтор не засчитывается');
   });
 });
 

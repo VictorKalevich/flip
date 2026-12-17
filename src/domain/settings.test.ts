@@ -32,6 +32,10 @@ describe('defaultSettings', () => {
       colorCount: 10,
       extraColors: true,
       uniqueColors: true,
+      recallSeconds: 60,
+      reverseColors: false,
+      repeatColors: false,
+      autoColorCount: false,
       equationLevel: 'easy',
       equationTypes: ALL_TYPES,
       sudokuLevel: 'easy',
@@ -92,6 +96,17 @@ describe('parseSettings', () => {
     ['"yes"', false],
   ])('«Не гасить экран» %s → %s (011 FR-004)', (saved, expected) => {
     expect(parseSettings(`{"keepAwake":${saved}}`, 'ru').keepAwake).toBe(expected);
+  });
+
+  it('время ответа и задания «Цветов» (013)', () => {
+    const saved = { recallSeconds: 0, reverseColors: true, repeatColors: true, autoColorCount: true };
+    expect(parseSettings(JSON.stringify(saved), 'ru')).toMatchObject(saved);
+    expect(parseSettings('{"recallSeconds":45,"reverseColors":1,"repeatColors":"yes","autoColorCount":null}', 'ru')).toMatchObject({
+      recallSeconds: 60,
+      reverseColors: false,
+      repeatColors: false,
+      autoColorCount: false,
+    });
   });
 
   it('пары или тройки и лимит ходов (012 FR-005, FR-006)', () => {

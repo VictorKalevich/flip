@@ -2,9 +2,11 @@ import { type CardSetId, isCardSetId } from './cardSets';
 import {
   DEFAULT_COLOR_COUNT,
   DEFAULT_MEMORIZE_SECONDS,
+  DEFAULT_RECALL_SECONDS,
   type RoundOptions,
   isColorCount,
   isMemorizeSeconds,
+  isRecallSeconds,
 } from './colorMemory';
 import type { EquationOptions } from './equationGame';
 import { EQUATION_LEVELS, EQUATION_TYPES } from './equations';
@@ -29,6 +31,8 @@ export interface Settings extends RoundOptions, EquationOptions {
   cardSet: CardSetId;
   matchKind: MatchKind;
   moveLimit: boolean;
+  /** Режим «Цвета»: количество цветов меняется по результату (фича 013). */
+  autoColorCount: boolean;
   /** Режим «Судоку» — на экране режима (фича 009). */
   sudokuLevel: SudokuLevel;
 }
@@ -57,6 +61,10 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     colorCount: DEFAULT_COLOR_COUNT,
     extraColors: true,
     uniqueColors: true,
+    recallSeconds: DEFAULT_RECALL_SECONDS,
+    reverseColors: false,
+    repeatColors: false,
+    autoColorCount: false,
     equationLevel: 'easy',
     equationTypes: EQUATION_TYPES,
     sudokuLevel: 'easy',
@@ -94,6 +102,10 @@ const READERS: { [K in keyof Settings]: Read<Settings[K]> } = {
   colorCount: when(isColorCount),
   extraColors: flag,
   uniqueColors: flag,
+  recallSeconds: when(isRecallSeconds),
+  reverseColors: flag,
+  repeatColors: flag,
+  autoColorCount: flag,
   equationLevel: oneOf(EQUATION_LEVELS),
   equationTypes: someOf(EQUATION_TYPES),
   sudokuLevel: oneOf(SUDOKU_LEVELS),
