@@ -26,6 +26,8 @@
   --gold: #f5b800;
   --thumb: #ffffff;
   --segmentOn: #ffffff;
+  --tray: #c3bbe6;
+  --trayLine: #1c1830;
 
   --balloon-1: #ff6b6b;
   --balloon-2: #ffb020;
@@ -34,7 +36,19 @@
   --balloon-5: #a47bff;
   --balloon-6: #ff7ac6;
 
-  /* Палитра режима «Цвета» — одинакова в обеих темах */
+  /* Цвета режима «Цвета» — одинаковы в обеих темах: уникальные (фича 005) и прежние */
+  --swatch-unique-red: #f5000f;
+  --swatch-unique-orange: #f58f00;
+  --swatch-unique-yellow: #ffee00;
+  --swatch-unique-green: #007a2f;
+  --swatch-unique-turquoise: #00d3c7;
+  --swatch-unique-blue: #0e66ff;
+  --swatch-unique-purple: #94038c;
+  --swatch-unique-pink: #ff82de;
+  --swatch-unique-brown: #704814;
+  --swatch-unique-black: #000000;
+  --swatch-unique-white: #ffffff;
+  --swatch-unique-gray: #8b8b8b;
   --swatch-red: #e53935;
   --swatch-orange: #fb8c00;
   --swatch-yellow: #fdd835;
@@ -133,6 +147,8 @@
     --gold: #ffcc33;
     --thumb: #ffffff;
     --segmentOn: #45405a;
+    --tray: #7b70ad;
+    --trayLine: #13111b;
 
     --shadow: none;
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);

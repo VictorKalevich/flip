@@ -266,6 +266,7 @@ p {
   justify-content: space-between;
   gap: var(--space-s);
   min-height: var(--row-h);
+  padding: var(--space-2xs) 0;
 }
 
 .row + .row {
@@ -777,9 +778,17 @@ p {
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
 }
 
-.slot__color--empty {
-  background: var(--track);
-  box-shadow: none;
+/* Фон цветов: «рябь» из дуг — видно, где цвета нет (фича 005) */
+.tray {
+  background-color: var(--tray);
+  background-image: radial-gradient(
+    circle at 50% 100%,
+    transparent 7px,
+    var(--trayLine) 7.5px,
+    var(--trayLine) 8px,
+    transparent 8.5px
+  );
+  background-size: 16px 8px;
 }
 
 .slot[aria-pressed='true'] .slot__color {
@@ -809,10 +818,19 @@ p {
 .palette {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-l);
   min-height: 0;
   transition: opacity var(--dur-ui) var(--ease-out);
+}
+
+/* Альбомная ориентация телефона: в 6 рядов цвета ниже 44 pt не помещаются. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .palette {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .palette--inactive {
@@ -820,48 +838,21 @@ p {
 }
 
 .swatch-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: var(--tap-min);
   border-radius: var(--radius-m);
   background: var(--swatch);
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
-  transition:
-    transform var(--dur-tap) var(--ease-out),
-    opacity var(--dur-ui) var(--ease-out);
+  transition: transform var(--dur-tap) var(--ease-out);
 }
 
 .swatch-btn:active {
   transform: scale(0.94);
 }
 
-.swatch-btn[data-used='true']::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-m);
-  background: var(--bg);
-  opacity: 0.6;
-}
-
-.swatch-btn__used {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-round);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-segment);
-}
-
-.swatch-btn__used .icon {
-  width: 18px;
-  height: 18px;
+.swatch-btn[data-used='true'] {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
 }
 
 .result-head {
