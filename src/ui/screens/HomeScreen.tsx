@@ -3,7 +3,7 @@ import type { Progress } from '../../domain/progress';
 import type { Lang, Settings } from '../../domain/settings';
 import { LANG_NAMES, type Strings } from '../../i18n/i18n';
 import { Segmented, Switch } from '../components/Controls';
-import { CardsIcon, ColorsIcon } from '../components/Icons';
+import { CardsIcon, ColorsIcon, EquationsIcon } from '../components/Icons';
 import { ModeTile } from '../components/ModeTile';
 
 interface HomeScreenProps {
@@ -12,13 +12,22 @@ interface HomeScreenProps {
   progress: Progress;
   onOpenCards: () => void;
   onOpenColors: () => void;
+  onOpenEquations: () => void;
   onSettingsChange: (patch: Partial<Settings>) => void;
 }
 
 const LANGS: Lang[] = ['ru', 'en'];
 
 /** Главный экран: глобальные настройки и список игр (design.md «Главный», фича 004). */
-export function HomeScreen({ s, settings, progress, onOpenCards, onOpenColors, onSettingsChange }: HomeScreenProps) {
+export function HomeScreen({
+  s,
+  settings,
+  progress,
+  onOpenCards,
+  onOpenColors,
+  onOpenEquations,
+  onSettingsChange,
+}: HomeScreenProps) {
   const grid = gridForLevel(progress.level);
   return (
     <main className="screen">
@@ -69,6 +78,13 @@ export function HomeScreen({ s, settings, progress, onOpenCards, onOpenColors, o
           text={s.modeColorsText(settings.colorCount)}
           badge={s.modeColorsBadge(settings.memorizeSeconds)}
           onClick={onOpenColors}
+        />
+        <ModeTile
+          icon={<EquationsIcon />}
+          title={s.modeEquations}
+          text={s.modeEquationsText}
+          badge={s.modeEquationsBadge(s.equationLevels[settings.equationLevel])}
+          onClick={onOpenEquations}
         />
       </section>
 

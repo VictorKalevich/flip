@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_SET_IDS } from '../domain/cardSets';
+import { EQUATION_LEVELS, EQUATION_TYPES, answerTokens } from '../domain/equations';
+import { type Expr, X, log, num, plus, pow, ratio, root, times, tokens } from '../domain/mathExpr';
 import { LANG_NAMES, strings } from './i18n';
+import { spokenMath } from './spokenMath';
 import { en, ru } from './strings';
 
 /** Все строки словаря; функции вызываются с примерами чисел и строк. */
@@ -34,6 +37,13 @@ describe('словари (Конституция V)', () => {
     for (const dict of [ru, en]) expect(Object.keys(dict.sets).sort()).toEqual([...CARD_SET_IDS].sort());
   });
 
+  it('есть названия всех типов и уровней уравнений', () => {
+    for (const dict of [ru, en]) {
+      expect(Object.keys(dict.equationTypeNames)).toEqual([...EQUATION_TYPES]);
+      expect(Object.keys(dict.equationLevels)).toEqual([...EQUATION_LEVELS]);
+    }
+  });
+
   it('strings() выбирает словарь по языку', () => {
     expect(strings('ru')).toBe(ru);
     expect(strings('en')).toBe(en);
@@ -41,6 +51,42 @@ describe('словари (Конституция V)', () => {
 
   it('названия языков — на своём языке', () => {
     expect(LANG_NAMES).toEqual({ ru: 'Русский', en: 'English' });
+  });
+});
+
+describe('формулы словами для VoiceOver (007 FR-010)', () => {
+  it.each<[Expr, string, string]>([
+    [plus(times(3, X), -5), '3 икс минус 5', '3 x minus 5'],
+    [num(-5), 'минус 5', 'minus 5'],
+    [times(2, plus(X, 1)), '2 открыть скобку икс плюс 1 закрыть скобку', '2 open parenthesis x plus 1 close parenthesis'],
+    [pow(X, num(2)), 'икс в квадрате', 'x squared'],
+    [pow(X, num(3)), 'икс в кубе', 'x cubed'],
+    [pow(num(2), X), '2 в степени икс', '2 to the power of x'],
+    [pow(X, ratio(num(3), num(2))), 'икс в степени 3 делить на 2', 'x to the power of 3 over 2'],
+    [
+      pow(num(2), plus(X, 1)),
+      '2 в степени открыть скобку икс плюс 1 закрыть скобку',
+      '2 to the power of open parenthesis x plus 1 close parenthesis',
+    ],
+    [times(5, pow(num(2), X)), '5 умножить на 2 в степени икс', '5 times 2 to the power of x'],
+    [log(num(2), X), 'логарифм по основанию 2 от икс', 'log base 2 of x'],
+    [root(2, X), 'корень из икс', 'square root of x'],
+    [
+      root(3, plus(X, 7)),
+      'кубический корень из открыть скобку икс плюс 7 закрыть скобку',
+      'cube root of open parenthesis x plus 7 close parenthesis',
+    ],
+  ])('%j', (expr, russian, english) => {
+    expect(spokenMath(tokens(expr), ru)).toBe(russian);
+    expect(spokenMath(tokens(expr), en)).toBe(english);
+  });
+
+  it('ответ', () => {
+    const spoken = (roots: Array<[number, number]>) =>
+      answerTokens(roots.map(([n, d]) => ({ n, d }))).map((t) => spokenMath(t, ru));
+    expect(spoken([[5, 1]])).toEqual(['икс равно 5']);
+    expect(spoken([[-7, 1], [7, 1]])).toEqual(['икс равно плюс-минус 7']);
+    expect(spoken([[-1, 2], [3, 1]])).toEqual(['икс 1 равно минус 1 делить на 2', 'икс 2 равно 3']);
   });
 });
 

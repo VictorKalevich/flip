@@ -12,9 +12,11 @@ import { CardsModeScreen } from './screens/CardsModeScreen';
 import { CardsScreen, type CardsSession } from './screens/CardsScreen';
 import { ColorsModeScreen } from './screens/ColorsModeScreen';
 import { ColorsScreen } from './screens/ColorsScreen';
+import { EquationsModeScreen } from './screens/EquationsModeScreen';
+import { EquationsScreen } from './screens/EquationsScreen';
 import { HomeScreen } from './screens/HomeScreen';
 
-type Screen = 'home' | 'cards-mode' | 'cards' | 'colors-mode' | 'colors';
+type Screen = 'home' | 'cards-mode' | 'cards' | 'colors-mode' | 'colors' | 'equations-mode' | 'equations';
 
 let sessionCount = 0;
 
@@ -37,7 +39,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
     // Новая версия перезагружает страницу только вне игры — партия не прерывается (001 FR-019, 004).
-    setReloadAllowed(screen !== 'cards' && screen !== 'colors');
+    setReloadAllowed(screen !== 'cards' && screen !== 'colors' && screen !== 'equations');
   }, [screen]);
 
   const changeSettings = (patch: Partial<Settings>) => {
@@ -132,6 +134,22 @@ export function App() {
     );
   }
 
+  if (screen === 'equations') {
+    return <EquationsScreen s={s} soundOn={settings.sound} options={settings} onBack={() => setScreen('equations-mode')} />;
+  }
+
+  if (screen === 'equations-mode') {
+    return (
+      <EquationsModeScreen
+        s={s}
+        settings={settings}
+        onSettingsChange={changeSettings}
+        onStart={() => setScreen('equations')}
+        onBack={() => setScreen('home')}
+      />
+    );
+  }
+
   return (
     <HomeScreen
       s={s}
@@ -139,6 +157,7 @@ export function App() {
       progress={progress}
       onOpenCards={() => setScreen('cards-mode')}
       onOpenColors={() => setScreen('colors-mode')}
+      onOpenEquations={() => setScreen('equations-mode')}
       onSettingsChange={changeSettings}
     />
   );

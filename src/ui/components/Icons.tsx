@@ -60,6 +60,16 @@ export function ColorsIcon({ className = 'icon' }: IconProps) {
   );
 }
 
+/** Значок режима «Уравнения»: корень из x. */
+export function EquationsIcon({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className} strokeWidth={2}>
+      <path d="M2.5 13.5l2.5-1.5 3 7L12 5h9.5" />
+      <path d="M13.5 11l5.5 7M19 11l-5.5 7" />
+    </svg>
+  );
+}
+
 export function Check({ className = 'icon' }: IconProps) {
   return (
     <svg {...base} className={className} strokeWidth={2.6}>

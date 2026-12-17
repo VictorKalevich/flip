@@ -1,5 +1,6 @@
 import type { CardSetId } from '../domain/cardSets';
 import type { ColorId, Verdict } from '../domain/colorMemory';
+import type { EquationLevel, EquationType } from '../domain/equations';
 
 /** Русское склонение по числу: 1 карточка, 2 карточки, 5 карточек. */
 function plural(n: number, one: string, few: string, many: string): string {
@@ -105,6 +106,49 @@ export const ru = {
   resultRow: (n: number, yours: string, sample: string, ok: boolean) =>
     ok ? `${n}: ${yours} — верно` : `${n}: ${yours} — неверно, в примере ${sample}`,
   empty: 'пусто',
+
+  modeEquations: 'Уравнения',
+  modeEquationsText: 'Решай в уме, без спешки',
+  modeEquationsBadge: (level: string) => `${level} · без времени`,
+  equationsModeText: 'Реши уравнение в уме и сверься с ответом',
+  equationLevel: 'Сложность',
+  equationLevels: {
+    easy: 'Простые',
+    medium: 'Средние',
+    hard: 'Сложные',
+  } satisfies Record<EquationLevel, string>,
+  equationTypes: 'Типы уравнений',
+  equationTypeNames: {
+    linear: 'Линейные',
+    quadratic: 'Квадратные',
+    power: 'Степенные',
+    exponential: 'Показательные',
+    logarithmic: 'Логарифмические',
+    radical: 'С корнем',
+  } satisfies Record<EquationType, string>,
+  chooseType: 'Выбери хотя бы один тип',
+  equationStats: (level: string, n: number) => `${level} · № ${n}`,
+  showAnswer: 'Показать ответ',
+  hideAnswer: 'Скрыть ответ',
+  nextEquation: 'Следующее',
+  /** Слова для чтения формул в VoiceOver (spokenMath.ts). */
+  math: {
+    x: 'икс',
+    equals: 'равно',
+    plus: 'плюс',
+    minus: 'минус',
+    plusMinus: 'плюс-минус',
+    times: 'умножить на',
+    over: 'делить на',
+    open: 'открыть скобку',
+    close: 'закрыть скобку',
+    squared: 'в квадрате',
+    cubed: 'в кубе',
+    power: (exponent: string) => `в степени ${exponent}`,
+    log: (base: string) => `логарифм по основанию ${base} от`,
+    squareRoot: (body: string) => `корень из ${body}`,
+    cubeRoot: (body: string) => `кубический корень из ${body}`,
+  },
 };
 
 export type Strings = typeof ru;
@@ -200,4 +244,46 @@ export const en: Strings = {
   colorUsed: (color) => `${color}, already used`,
   resultRow: (n, yours, sample, ok) => (ok ? `${n}: ${yours}, correct` : `${n}: ${yours}, wrong, the sample had ${sample}`),
   empty: 'empty',
+
+  modeEquations: 'Equations',
+  modeEquationsText: 'Solve in your head, no rush',
+  modeEquationsBadge: (level) => `${level} · no timer`,
+  equationsModeText: 'Solve the equation in your head, then check the answer',
+  equationLevel: 'Difficulty',
+  equationLevels: {
+    easy: 'Easy',
+    medium: 'Medium',
+    hard: 'Hard',
+  },
+  equationTypes: 'Equation types',
+  equationTypeNames: {
+    linear: 'Linear',
+    quadratic: 'Quadratic',
+    power: 'Power',
+    exponential: 'Exponential',
+    logarithmic: 'Logarithmic',
+    radical: 'Radical',
+  },
+  chooseType: 'Choose at least one type',
+  equationStats: (level, n) => `${level} · No. ${n}`,
+  showAnswer: 'Show answer',
+  hideAnswer: 'Hide answer',
+  nextEquation: 'Next',
+  math: {
+    x: 'x',
+    equals: 'equals',
+    plus: 'plus',
+    minus: 'minus',
+    plusMinus: 'plus or minus',
+    times: 'times',
+    over: 'over',
+    open: 'open parenthesis',
+    close: 'close parenthesis',
+    squared: 'squared',
+    cubed: 'cubed',
+    power: (exponent) => `to the power of ${exponent}`,
+    log: (base) => `log base ${base} of`,
+    squareRoot: (body) => `square root of ${body}`,
+    cubeRoot: (body) => `cube root of ${body}`,
+  },
 };

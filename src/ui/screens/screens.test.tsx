@@ -2,20 +2,36 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CARD_SETS } from '../../domain/cardSets';
 import { MEMORIZE_MS, check, newRound, placeColor, tapSlot, tick } from '../../domain/colorMemory';
+import { type EquationGame, newEquationGame, toggleAnswer } from '../../domain/equationGame';
+import { EQUATION_EXAMPLES, EQUATION_TYPES, type Equation } from '../../domain/equations';
+import { X, log, num, plus, pow, ratio, root, times, tokens } from '../../domain/mathExpr';
 import { flip, newGame } from '../../domain/memoryGame';
 import { mulberry32 } from '../../domain/rng';
 import type { Settings } from '../../domain/settings';
 import { en, ru } from '../../i18n/strings';
 import { Celebration } from '../components/Celebration';
+import { MathView } from '../components/MathView';
 import { MemoryCard } from '../components/MemoryCard';
 import { CardsModeScreen } from './CardsModeScreen';
 import { ColorsModeScreen } from './ColorsModeScreen';
 import { ColorsScreen } from './ColorsScreen';
+import { EquationsModeScreen } from './EquationsModeScreen';
+import { EquationsScreen } from './EquationsScreen';
 import { HomeScreen } from './HomeScreen';
 
 const noop = () => undefined;
 
-const SETTINGS: Settings = { lang: 'ru', sound: true, cardSet: 'food', memorizeSeconds: 30, colorCount: 10, extraColors: true, uniqueColors: true };
+const SETTINGS: Settings = {
+  lang: 'ru',
+  sound: true,
+  cardSet: 'food',
+  memorizeSeconds: 30,
+  colorCount: 10,
+  extraColors: true,
+  uniqueColors: true,
+  equationLevel: 'medium',
+  equationTypes: EQUATION_TYPES,
+};
 
 describe('HomeScreen (004 FR-001)', () => {
   const render = (level: number, s = ru, patch: Partial<Settings> = {}) =>
@@ -26,6 +42,7 @@ describe('HomeScreen (004 FR-001)', () => {
         progress={{ level }}
         onOpenCards={noop}
         onOpenColors={noop}
+        onOpenEquations={noop}
         onSettingsChange={noop}
       />,
     );
@@ -48,11 +65,18 @@ describe('HomeScreen (004 FR-001)', () => {
 
   it('плитки режимов с уровнем и временем запоминания (004 FR-008)', () => {
     const html = render(3);
-    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(2);
+    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(3);
     expect(html).toContain('Уровень 3 · 24 карточки');
     expect(html).toContain('Показ 30 с · ответ 1 мин');
     expect(html).toContain('Запомни полоску из 10 цветов');
     expect(render(3, en, { colorCount: 14 })).toContain('Remember a strip of 14 colors');
+  });
+
+  it('«Уравнения» — под «Цветами», с выбранной сложностью (007 FR-001)', () => {
+    const html = render(3);
+    expect(html.indexOf('>Уравнения<')).toBeGreaterThan(html.indexOf('>Цвета<'));
+    expect(html).toContain('Средние · без времени');
+    expect(render(3, en, { equationLevel: 'hard' })).toContain('Hard · no timer');
   });
 
   it('английский интерфейс', () => {
@@ -230,6 +254,98 @@ describe('ColorsScreen (002)', () => {
     let all = tick(round, T0 + MEMORIZE_MS);
     for (const c of round.sample) all = placeColor(all, c);
     expect(render(check(all), T0 + MEMORIZE_MS + 30_000)).toContain('balloons-layer');
+  });
+});
+
+describe('EquationsModeScreen (007 FR-002, FR-003)', () => {
+  const render = (patch: Partial<Settings> = {}, s = ru) =>
+    renderToStaticMarkup(
+      <EquationsModeScreen s={s} settings={{ ...SETTINGS, ...patch }} onSettingsChange={noop} onStart={noop} onBack={noop} />,
+    );
+
+  it('сложность — сегменты, выбранная отмечена', () => {
+    const html = render();
+    expect(html).toContain('Сложность');
+    expect(html).toContain('aria-pressed="true">Средние<');
+    for (const level of ['Простые', 'Сложные']) expect(html).toContain(`aria-pressed="false">${level}<`);
+  });
+
+  it('список типов: у каждого галочка и пример, отмечены выбранные', () => {
+    const html = render();
+    expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(6);
+    for (const name of Object.values(ru.equationTypeNames)) expect(html).toContain(`>${name}<`);
+    expect(html).toContain('логарифм по основанию 2 от икс равно 5');
+    expect(html).toContain('>Начать<');
+
+    const some = render({ equationTypes: ['power', 'radical'] });
+    expect(some.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
+    expect(some.match(/role="checkbox" aria-checked="false"/g)).toHaveLength(4);
+    expect(some).not.toContain('disabled=""');
+  });
+
+  it('ни одного типа — «Начать» недоступна и видна подсказка', () => {
+    const html = render({ equationTypes: [] });
+    expect(html).toMatch(/<button[^>]* disabled=""[^>]*>Начать</);
+    expect(html).toContain('Выбери хотя бы один тип');
+    expect(render()).not.toContain('Выбери хотя бы один тип');
+    expect(render({ equationTypes: [] }, en)).toContain('Choose at least one type');
+  });
+});
+
+describe('EquationsScreen (007)', () => {
+  const game: EquationGame = { ...newEquationGame(SETTINGS, mulberry32(1)), equation: EQUATION_EXAMPLES.quadratic, number: 5 };
+  const render = (g = game, s = ru) =>
+    renderToStaticMarkup(<EquationsScreen s={s} soundOn={false} options={SETTINGS} onBack={noop} initialGame={g} />);
+
+  it('уравнение, сложность и номер; ответа нет в разметке, времени и счёта нет (FR-008, FR-009)', () => {
+    const html = render();
+    expect(html).toContain('Средние · № 5');
+    expect(html).toContain('икс в квадрате минус 5 икс плюс 6 равно 0');
+    expect(html).not.toContain('икс 1 равно 2');
+    expect(html).not.toContain('timer');
+    expect(html).toMatch(/class="equation-answer"><\/div>/);
+  });
+
+  it('«Следующее» — под «Показать ответ»; главная кнопка — показать ответ', () => {
+    const html = render();
+    expect(html).toContain('class="btn btn--primary">Показать ответ<');
+    expect(html).toContain('class="btn">Следующее<');
+    expect(html.indexOf('Следующее')).toBeGreaterThan(html.indexOf('Показать ответ'));
+  });
+
+  it('показан ответ: все корни, первая кнопка — «Скрыть ответ», главная — «Следующее»', () => {
+    const html = render(toggleAnswer(game));
+    expect(html).toContain('икс 1 равно 2');
+    expect(html).toContain('икс 2 равно 3');
+    expect(html).toContain('class="btn">Скрыть ответ<');
+    expect(html).toContain('class="btn btn--primary">Следующее<');
+    expect(render(toggleAnswer(game), en)).toContain('Hide answer');
+  });
+
+  it('длина уравнения задаёт размер текста', () => {
+    const equation: Equation = { ...EQUATION_EXAMPLES.power, left: X, right: num(1234) };
+    expect(render({ ...game, equation })).toContain('style="--len:8"');
+  });
+});
+
+describe('MathView — запись формул (007 FR-010)', () => {
+  const render = (...args: Parameters<typeof tokens>) =>
+    renderToStaticMarkup(<MathView tokens={tokens(...args)} s={ru} />).replace(/<svg.*?<\/svg>/g, '<svg/>');
+
+  it('степень, дробный показатель, логарифм', () => {
+    expect(render(pow(X, ratio(num(3), num(2))))).toContain('x<sup class="math__sup">3/2</sup>');
+    expect(render(times(3, log(num(2), X)))).toContain('3 log<sub class="math__sub">2</sub> x');
+  });
+
+  it('корень — знак и черта над всем выражением, у кубического — показатель', () => {
+    expect(render(root(2, plus(X, 7)))).toContain('<span class="math__root"><svg/><span class="math__radicand">x + 7</span></span>');
+    expect(render(root(3, X))).toContain('<span class="math__root"><span class="math__degree">3</span><svg/>');
+  });
+
+  it('на экране — запись, для VoiceOver — слова', () => {
+    const html = render(pow(X, num(2)));
+    expect(html).toContain('<span class="math" aria-hidden="true">');
+    expect(html).toContain('<span class="sr-only">икс в квадрате</span>');
   });
 });
 

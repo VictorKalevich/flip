@@ -12,6 +12,16 @@ export function mulberry32(seed: number): Rng {
   };
 }
 
+/** Целое от min до max включительно. */
+export function randomInt(rng: Rng, min: number, max: number): number {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+/** Случайный элемент непустого списка. */
+export function pick<T>(items: readonly T[], rng: Rng): T {
+  return items[randomInt(rng, 0, items.length - 1)]!;
+}
+
 /** Новая перемешанная копия (Фишер–Йетс). */
 export function shuffle<T>(items: readonly T[], rng: Rng): T[] {
   const out = [...items];
