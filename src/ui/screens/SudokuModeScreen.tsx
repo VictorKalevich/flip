@@ -1,6 +1,6 @@
 import type { SudokuGame } from '../../domain/sudokuGame';
 import { SUDOKU_LEVELS, type SudokuLevel } from '../../domain/sudokuGenerator';
-import { type SudokuStats, averageSeconds } from '../../domain/sudokuStats';
+import { type SudokuStats, averageSeconds, totalPlayed } from '../../domain/sudokuStats';
 import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
 import { OptionList } from '../components/Controls';
@@ -38,13 +38,22 @@ export function SudokuModeScreen({ s, level, stats, saved, onLevelChange, onStar
       text={s.sudokuModeText}
       settings={
         <div className="row row--check-list">
-          <span className="row__label" id="sudoku-level-label">
-            {s.sudokuLevel}
-          </span>
+          <div className="option-head">
+            <span className="row__label" id="sudoku-level-label">
+              {s.sudokuLevel}
+            </span>
+            <span className="option-head__count">{s.totalPlayed(totalPlayed(stats))}</span>
+          </div>
           <OptionList
             labelledBy="sudoku-level-label"
             value={level}
-            options={SUDOKU_LEVELS.map((l) => ({ value: l, label: s.sudokuLevels[l], text: s.sudokuLevelTexts[l] }))}
+            options={SUDOKU_LEVELS.map((l) => ({
+              value: l,
+              label: s.sudokuLevels[l],
+              text: s.sudokuLevelTexts[l],
+              count: stats[l].played,
+              countLabel: s.played(stats[l].played),
+            }))}
             onChange={onLevelChange}
           />
         </div>

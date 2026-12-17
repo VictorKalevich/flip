@@ -34,10 +34,10 @@ export const newSudokuGame = (puzzle: SudokuPuzzle): SudokuGame => ({
 
 export const isSolved = ({ values, solution }: SudokuGame): boolean => values.every((d, cell) => d === solution[cell]);
 export const isFinished = (game: SudokuGame): boolean => game.revealed || isSolved(game);
-/** Была помощь — результат не идёт в статистику (FR-011). */
+/** Была помощь — игра сыграна, но не засчитывается как решённая (009 FR-011, 010 FR-009). */
 export const isAssisted = (game: SudokuGame): boolean => game.revealed || game.hinted.length > 0;
 /** Выписывать пометки вручную на этих уровнях — сотни нажатий (FR-007). */
-export const usesAutoNotes = (level: SudokuLevel): boolean => level === 'hard' || level === 'extreme';
+export const usesAutoNotes = (level: SudokuLevel): boolean => level !== 'easy' && level !== 'medium';
 
 /** Что видно на поле. */
 export const shownDigits = (game: SudokuGame): Digits => (game.revealed ? game.solution : game.values);

@@ -372,6 +372,26 @@ p {
   color: var(--muted);
 }
 
+/* Числа справа и подпись над ними (фича 010) */
+.option-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-s);
+}
+
+.option-head__count {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.check-row__count {
+  margin-left: auto;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Статистика (фича 009) */
 .stats {
   display: grid;
@@ -567,6 +587,12 @@ p {
 
 .mode-hero .badge {
   align-self: center;
+}
+
+/* Ожидание (фича 010) */
+.waiting {
+  flex: 1;
+  justify-content: center;
 }
 
 /* Настройки выше экрана прокручиваются под кнопкой; тень цвета фона отделяет её от них, не занимая места. */

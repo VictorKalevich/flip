@@ -17,9 +17,9 @@ import {
   revealAnswer,
   toggleNote,
 } from '../../domain/sudokuGame';
-import type { SudokuLevel } from '../../domain/sudokuGenerator';
+import { type SudokuLevel, searchSudoku } from '../../domain/sudokuGenerator';
 import { parseDigits } from '../../domain/sudokuGrid';
-import { addResult, emptyStats } from '../../domain/sudokuStats';
+import { addPlayed, addResult, emptyStats } from '../../domain/sudokuStats';
 import { en, ru } from '../../i18n/strings';
 import { Celebration } from '../components/Celebration';
 import { MathView } from '../components/MathView';
@@ -33,6 +33,7 @@ import { EquationsScreen } from './EquationsScreen';
 import { HomeScreen } from './HomeScreen';
 import { SudokuModeScreen } from './SudokuModeScreen';
 import { SudokuScreen } from './SudokuScreen';
+import { SudokuSearchScreen } from './SudokuSearchScreen';
 
 const noop = () => undefined;
 
@@ -453,15 +454,35 @@ describe('Судоку (009)', () => {
         />,
       );
 
-    it('четыре уровня с пояснениями, выбран один; «Начать» (FR-002)', () => {
+    it('шесть уровней с пояснениями, выбран один; «Начать» (009 FR-002, 010 FR-001)', () => {
       const html = render();
       expect(html).toContain('role="radiogroup"');
-      expect(html.match(/role="radio"/g)).toHaveLength(4);
+      expect(html.match(/role="radio"/g)).toHaveLength(6);
+      expect(html.indexOf('>Экстрим<')).toBeLessThan(html.indexOf('>Безумие<'));
+      expect(html.indexOf('>Безумие<')).toBeLessThan(html.indexOf('>Невозможное<'));
       expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
       for (const text of [...Object.values(ru.sudokuLevels), ...Object.values(ru.sudokuLevelTexts)]) expect(html).toContain(text);
       expect(html).toMatch(/aria-checked="true"(?:(?!role="radio").)*Сложный/);
       expect(html).toContain('class="btn btn--primary">Начать<');
       expect(html).not.toContain('Новая игра');
+    });
+
+    it('у каждого уровня — сколько сыграно, над столбцом — всего; с подсказками тоже (010 FR-009)', () => {
+      const stats = addPlayed(addPlayed(addResult(addResult(emptyStats(), 'easy', 60), 'insane', 5000), 'insane'), 'hard');
+      const html = render({ stats });
+      const counts = [...html.matchAll(/class="check-row__count"[^>]*>(\d+)</g)].map((m) => m[1]);
+      expect(counts).toEqual(['1', '0', '1', '0', '2', '0']);
+      expect(html).toContain('class="option-head__count">Всего сыграно: 4<');
+      expect(html).toContain('<span class="sr-only">Сыграно: 2</span>');
+      expect(html).toContain('class="stats__value">0</span><span class="stats__label">Решено без подсказок<');
+    });
+
+    it('вопросы говорят «не засчитается как решённая» — в сыгранные игра попадёт (010 FR-010)', () => {
+      for (const text of [ru.hintConfirm, ru.answerConfirm, ru.hintsNotCounted]) {
+        expect(text).toMatch(/не засчит\S+ как решённая/);
+        expect(text).not.toContain('статистик');
+      }
+      for (const text of [en.hintConfirm, en.answerConfirm, en.hintsNotCounted]) expect(text).toMatch(/not count as solved/);
     });
 
     it('статистика выбранного уровня (FR-011)', () => {
@@ -478,6 +499,15 @@ describe('Судоку (009)', () => {
       expect(html).toContain('class="btn btn--ghost">Новая игра<');
       expect(html).not.toContain('>Начать<');
     });
+  });
+
+  it('подбор: уровень, что происходит, «Назад» (010 FR-005)', () => {
+    const html = renderToStaticMarkup(
+      <SudokuSearchScreen s={ru} level="insane" search={searchSudoku('insane', mulberry32(1))} onFound={noop} onBack={noop} />,
+    );
+    expect(html).toContain('class="topbar__subtitle">Безумие<');
+    expect(html).toMatch(/role="status"(?:(?!<\/div>).)*Подбираем судоку…/);
+    expect(html).toContain('aria-label="Назад"');
   });
 
   describe('игра', () => {
@@ -522,13 +552,13 @@ describe('Судоку (009)', () => {
       expect(html.match(/data-error="true"/g)!.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('клавиши с остатком цифр, действия; «Заполнить» — только на «Сложном» и «Экстриме»', () => {
+    it('клавиши с остатком цифр, действия; «Заполнить» — начиная со «Сложного»', () => {
       const html = render();
       expect(html.match(/class="key"/g)).toHaveLength(10);
       expect(html).toContain('aria-label="7, осталось 6"');
       for (const label of ['Отменить', 'Пометки', 'Заполнить', 'Подсказка', 'Ответ']) expect(html).toContain(`>${label}<`);
       expect(html).toContain('aria-label="Показать ответ"');
-      expect(render(start('extreme'))).toContain('>Заполнить<');
+      for (const level of ['extreme', 'insane', 'impossible'] as const) expect(render(start(level))).toContain('>Заполнить<');
       expect(render(start('easy'))).not.toContain('>Заполнить<');
       expect(render(start('medium'))).not.toContain('>Заполнить<');
     });
@@ -593,7 +623,7 @@ describe('Судоку (009)', () => {
     it('с подсказками — без рекорда и шариков, с объяснением', () => {
       const html = render({ ...solved(), hinted: [2] }, 909);
       expect(html).toContain('Судоку решено!');
-      expect(html).toContain('С подсказками результат не идёт в статистику');
+      expect(html).toContain('С подсказками игра не засчитывается как решённая');
       expect(html).not.toContain('balloon');
     });
   });

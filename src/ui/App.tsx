@@ -5,8 +5,8 @@ import { type MemoryGame, isWon, newGame } from '../domain/memoryGame';
 import { completeLevel } from '../domain/progress';
 import type { Settings } from '../domain/settings';
 import { type SudokuGame, isAssisted, newSudokuGame } from '../domain/sudokuGame';
-import { generateSudoku } from '../domain/sudokuGenerator';
-import { addResult } from '../domain/sudokuStats';
+import { type SudokuPuzzle, type SudokuSearch, runSearch, searchSudoku } from '../domain/sudokuGenerator';
+import { addPlayed, addResult } from '../domain/sudokuStats';
 import { strings } from '../i18n/i18n';
 import { setReloadAllowed } from '../pwa/registerUpdates';
 import {
@@ -29,11 +29,14 @@ import { EquationsScreen } from './screens/EquationsScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { SudokuModeScreen } from './screens/SudokuModeScreen';
 import { SudokuScreen } from './screens/SudokuScreen';
+import { SudokuSearchScreen } from './screens/SudokuSearchScreen';
 
 type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
-type Screen = 'home' | GameScreen | `${GameScreen}-mode`;
+type Screen = 'home' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
 
-const GAME_SCREENS: readonly Screen[] = ['sudoku', 'cards', 'colors', 'equations'] satisfies GameScreen[];
+const GAME_SCREENS: readonly Screen[] = ['sudoku', 'sudoku-search', 'cards', 'colors', 'equations'];
+/** Столько судоку подбирается сразу по нажатию; дольше — на экране подбора. */
+const QUICK_SEARCH_MS = 150;
 
 let sessionCount = 0;
 
@@ -50,6 +53,7 @@ export function App() {
   const [sudokuGames, setSudokuGames] = useState(loadSudokuGames);
   const [sudokuStats, setSudokuStats] = useState(loadSudokuStats);
   const [sudoku, setSudoku] = useState<{ id: number; game: SudokuGame } | null>(null);
+  const [sudokuSearch, setSudokuSearch] = useState<SudokuSearch | null>(null);
   const s = strings(settings.lang);
 
   useEffect(() => {
@@ -105,7 +109,19 @@ export function App() {
     setScreen('sudoku');
   };
 
-  const startSudoku = () => openSudoku(newSudokuGame(generateSudoku(sudokuLevel, rng)));
+  const openNewSudoku = (puzzle: SudokuPuzzle) => openSudoku(newSudokuGame(puzzle));
+
+  const startSudoku = () => {
+    const search = searchSudoku(sudokuLevel, rng);
+    const deadline = performance.now() + QUICK_SEARCH_MS;
+    const puzzle = runSearch(search, () => performance.now() < deadline);
+    if (puzzle) {
+      openNewSudoku(puzzle);
+    } else {
+      setSudokuSearch(search);
+      setScreen('sudoku-search');
+    }
+  };
 
   const keepSudoku = (game: SudokuGame) => {
     const next = { ...sudokuGames, [game.level]: game };
@@ -117,8 +133,9 @@ export function App() {
     const { [game.level]: _finished, ...next } = sudokuGames;
     setSudokuGames(next);
     saveSudokuGames(next);
-    if (isAssisted(game)) return;
-    const stats = addResult(sudokuStats, game.level, Math.floor(game.elapsedMs / 1000));
+    const stats = isAssisted(game)
+      ? addPlayed(sudokuStats, game.level)
+      : addResult(sudokuStats, game.level, Math.floor(game.elapsedMs / 1000));
     setSudokuStats(stats);
     saveSudokuStats(stats);
   };
@@ -136,6 +153,18 @@ export function App() {
         onNewGame={startSudoku}
         onBack={() => setScreen('sudoku-mode')}
         onMenu={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'sudoku-search' && sudokuSearch) {
+    return (
+      <SudokuSearchScreen
+        s={s}
+        level={sudokuLevel}
+        search={sudokuSearch}
+        onFound={openNewSudoku}
+        onBack={() => setScreen('sudoku-mode')}
       />
     );
   }

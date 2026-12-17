@@ -71,13 +71,14 @@ export function CheckRow({ checked, label, example, onChange }: CheckRowProps) {
 }
 
 interface OptionListProps<T extends string> {
-  options: ReadonlyArray<{ value: T; label: string; text: string }>;
+  /** count — число справа, countLabel — оно же словами для VoiceOver. */
+  options: ReadonlyArray<{ value: T; label: string; text: string; count: number; countLabel: string }>;
   value: T;
   labelledBy: string;
   onChange: (value: T) => void;
 }
 
-/** Выбор одного варианта из списка с пояснениями (design.md «Список вариантов»). */
+/** Выбор одного варианта из списка с пояснениями и числами (design.md «Список вариантов»). */
 export function OptionList<T extends string>({ options, value, labelledBy, onChange }: OptionListProps<T>) {
   return (
     <div className="option-list" role="radiogroup" aria-labelledby={labelledBy}>
@@ -95,6 +96,10 @@ export function OptionList<T extends string>({ options, value, labelledBy, onCha
             <span className="row__label">{o.label}</span>
             <span className="check-row__text">{o.text}</span>
           </span>
+          <span className="check-row__count" aria-hidden>
+            {o.count}
+          </span>
+          <span className="sr-only">{o.countLabel}</span>
         </button>
       ))}
     </div>

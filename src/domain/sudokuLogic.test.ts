@@ -112,6 +112,25 @@ describe('приёмы (009 research R2)', () => {
   });
 });
 
+describe('рассуждения от противного (010 research R1)', () => {
+  it('вариант, который ведёт к противоречию, вычёркивается', () => {
+    // 1 в клетке 0 → 2 в клетке 8 → в клетке 80 не остаётся ничего.
+    const state = position({ 0: [1, 2], 8: [1, 2], 72: [1, 3], 80: [2, 3] });
+    expect(removed('refutation', state)).toEqual({ size: 1, gone: { 0: '1' } });
+  });
+
+  it('Инкала: одного предположения мало, вложенных — достаточно', () => {
+    expect(solveByLogic(INKALA, 5)).toMatchObject({ solved: false, patterns: 0 });
+    const nested = solveByLogic(INKALA, 6);
+    expect(nested).toMatchObject({ solved: true, digits: solveDigits(INKALA)! });
+    expect(nested.patterns).toBeGreaterThan(0);
+  });
+
+  it('подсказка находит клетку и там, где цепочки бессильны', () => {
+    expect(easiestCell(INKALA)).not.toBeNull();
+  });
+});
+
 describe('solveByLogic', () => {
   const tiers: Tier[] = [1, 2, 3, 4];
 
