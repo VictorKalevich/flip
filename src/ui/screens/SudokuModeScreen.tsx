@@ -58,13 +58,6 @@ export function SudokuModeScreen({ s, level, stats, saved, onLevelChange, onStar
           />
         </div>
       }
-      extra={
-        saved && (
-          <button type="button" className="btn btn--ghost" onClick={onStart}>
-            {s.newGame}
-          </button>
-        )
-      }
       more={
         <section className="section" aria-labelledby="sudoku-stats-title">
           <h2 className="section-title" id="sudoku-stats-title">
@@ -80,8 +73,9 @@ export function SudokuModeScreen({ s, level, stats, saved, onLevelChange, onStar
           </div>
         </section>
       }
-      actionLabel={saved ? s.resumeAt(clock(Math.floor(saved.elapsedMs / 1000))) : s.start}
+      actionLabel={saved ? s.resumeAt(clock(Math.floor(saved.elapsedMs / 1000))) : s.newGame}
       onAction={saved ? onResume : onStart}
+      second={saved ? { label: s.newGame, onAction: onStart } : undefined}
       onBack={onBack}
     />
   );

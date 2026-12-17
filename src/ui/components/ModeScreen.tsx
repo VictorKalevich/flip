@@ -19,6 +19,8 @@ interface ModeScreenProps {
   /** Что нужно сделать перед запуском: подсказка над кнопкой, кнопка недоступна. */
   blocked?: string;
   onAction: () => void;
+  /** Вторая кнопка под главной. */
+  second?: { label: string; onAction: () => void };
   onBack: () => void;
 }
 
@@ -35,6 +37,7 @@ export function ModeScreen({
   actionLabel,
   blocked,
   onAction,
+  second,
   onBack,
 }: ModeScreenProps) {
   return (
@@ -67,6 +70,11 @@ export function ModeScreen({
         <button type="button" className="btn btn--primary" disabled={!!blocked} onClick={onAction}>
           {actionLabel}
         </button>
+        {second && (
+          <button type="button" className="btn" onClick={second.onAction}>
+            {second.label}
+          </button>
+        )}
       </div>
     </main>
   );

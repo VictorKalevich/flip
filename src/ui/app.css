@@ -605,6 +605,10 @@ p {
   box-shadow: 0 calc(var(--space-xs) * -1) 0 var(--bg);
 }
 
+.mode-actions .btn + .btn {
+  margin-top: var(--space-xs);
+}
+
 .mode-hint {
   text-align: center;
   font-size: var(--text-m);

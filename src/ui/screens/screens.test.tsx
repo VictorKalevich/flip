@@ -454,7 +454,7 @@ describe('Судоку (009)', () => {
         />,
       );
 
-    it('шесть уровней с пояснениями, выбран один; «Начать» (009 FR-002, 010 FR-001)', () => {
+    it('шесть уровней с пояснениями, выбран один; одна кнопка — «Новая игра» (009 FR-002, 010 FR-001)', () => {
       const html = render();
       expect(html).toContain('role="radiogroup"');
       expect(html.match(/role="radio"/g)).toHaveLength(6);
@@ -463,8 +463,9 @@ describe('Судоку (009)', () => {
       expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
       for (const text of [...Object.values(ru.sudokuLevels), ...Object.values(ru.sudokuLevelTexts)]) expect(html).toContain(text);
       expect(html).toMatch(/aria-checked="true"(?:(?!role="radio").)*Сложный/);
-      expect(html).toContain('class="btn btn--primary">Начать<');
-      expect(html).not.toContain('Новая игра');
+      expect(html.match(/class="btn/g)).toHaveLength(1);
+      expect(html).toContain('class="btn btn--primary">Новая игра<');
+      expect(html).not.toContain('Продолжить');
     });
 
     it('у каждого уровня — сколько сыграно, над столбцом — всего; с подсказками тоже (010 FR-009)', () => {
@@ -493,11 +494,11 @@ describe('Судоку (009)', () => {
       expect(values(render({ level: 'easy' }))).toEqual(['0', '—', '—']);
     });
 
-    it('незаконченная игра — «Продолжить» со временем и «Новая игра» (FR-013)', () => {
+    it('незаконченная игра — внизу «Продолжить» со временем и под ней «Новая игра» (FR-013)', () => {
       const html = render({ saved: start() });
-      expect(html).toContain('class="btn btn--primary">Продолжить · 12:34<');
-      expect(html).toContain('class="btn btn--ghost">Новая игра<');
-      expect(html).not.toContain('>Начать<');
+      const actions = html.slice(html.indexOf('class="mode-actions"'));
+      expect(html.match(/class="btn/g)).toHaveLength(2);
+      expect(actions).toMatch(/class="btn btn--primary">Продолжить · 12:34<\/button><button type="button" class="btn">Новая игра</);
     });
   });
 
