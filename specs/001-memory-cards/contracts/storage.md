@@ -7,7 +7,8 @@
 
 ```json
 { "lang": "ru", "sound": true, "cardSet": "animals", "memorizeSeconds": 15,
-  "colorCount": 10, "extraColors": true, "uniqueColors": true }
+  "colorCount": 10, "extraColors": true, "uniqueColors": true,
+  "equationLevel": "easy", "equationTypes": ["linear", "logarithmic"] }
 ```
 
 - `lang`: `"ru" | "en"`
@@ -20,6 +21,10 @@
   неверное значение — `true`.
 - `uniqueColors` (фича 005): `true | false` — набор сильно различающихся цветов или прежний. Нет поля или неверное
   значение — `true`.
+- `equationLevel` (фича 007): `"easy" | "medium" | "hard"` — сложность «Уравнений». Нет поля или неверное значение —
+  `"easy"`.
+- `equationTypes` (фича 007): массив из `"linear" | "quadratic" | "power" | "exponential" | "logarithmic" | "radical"` —
+  отмеченные типы. Неизвестные значения отбрасываются; нет поля, не массив или пусто — все типы.
 
 Неизвестные поля игнорируются. Неверное поле заменяется значением по умолчанию (`data-model.md`, Settings).
 
