@@ -17,45 +17,53 @@ describe('detectLang', () => {
 });
 
 describe('defaultSettings', () => {
-  it('язык по системе, звук включён, набор «Животные», запоминание 10 с', () => {
-    expect(defaultSettings('ru-RU')).toEqual({ lang: 'ru', sound: true, cardSet: 'animals', memorizeSeconds: 10 });
-    expect(defaultSettings('en-GB')).toEqual({ lang: 'en', sound: true, cardSet: 'animals', memorizeSeconds: 10 });
+  it('язык по системе, звук включён, набор «Животные», запоминание 10 с, лишние и уникальные цвета', () => {
+    expect(defaultSettings('ru-RU')).toEqual({ lang: 'ru', sound: true, cardSet: 'animals', memorizeSeconds: 10, extraColors: true, uniqueColors: true });
+    expect(defaultSettings('en-GB')).toEqual({ lang: 'en', sound: true, cardSet: 'animals', memorizeSeconds: 10, extraColors: true, uniqueColors: true });
   });
 });
 
 describe('parseSettings', () => {
   it('читает сохранённые настройки', () => {
     expect(
-      parseSettings('{"lang":"en","sound":false,"cardSet":"transport","memorizeSeconds":30}', 'ru-RU'),
+      parseSettings('{"lang":"en","sound":false,"cardSet":"transport","memorizeSeconds":30,"extraColors":false,"uniqueColors":false}', 'ru-RU'),
     ).toEqual({
       lang: 'en',
       sound: false,
       cardSet: 'transport',
       memorizeSeconds: 30,
+      extraColors: false,
+      uniqueColors: false,
     });
   });
 
-  it('данные до фичи 004 (без времени запоминания) читаются без потерь', () => {
+  it('данные до фич 004 и 005 (без настроек «Цветов») читаются без потерь', () => {
     expect(parseSettings('{"lang":"en","sound":false,"cardSet":"food"}', 'ru-RU')).toEqual({
       lang: 'en',
       sound: false,
       cardSet: 'food',
       memorizeSeconds: 10,
+      extraColors: true,
+      uniqueColors: true,
     });
   });
 
   it('неверное поле — умолчание только для него', () => {
-    expect(parseSettings('{"lang":"de","sound":false,"cardSet":"food","memorizeSeconds":5}', 'ru-RU')).toEqual({
+    expect(parseSettings('{"lang":"de","sound":false,"cardSet":"food","memorizeSeconds":5,"extraColors":false,"uniqueColors":1}', 'ru-RU')).toEqual({
       lang: 'ru',
       sound: false,
       cardSet: 'food',
       memorizeSeconds: 5,
+      extraColors: false,
+      uniqueColors: true,
     });
-    expect(parseSettings('{"lang":"en","sound":"yes","cardSet":"cats","memorizeSeconds":45}', 'ru-RU')).toEqual({
+    expect(parseSettings('{"lang":"en","sound":"yes","cardSet":"cats","memorizeSeconds":45,"extraColors":"no","uniqueColors":false}', 'ru-RU')).toEqual({
       lang: 'en',
       sound: true,
       cardSet: 'animals',
       memorizeSeconds: 10,
+      extraColors: true,
+      uniqueColors: false,
     });
   });
 

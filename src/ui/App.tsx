@@ -113,7 +113,7 @@ export function App() {
       <ColorsScreen
         s={s}
         soundOn={settings.sound}
-        memorizeSeconds={settings.memorizeSeconds}
+        options={settings}
         onBack={() => setScreen('colors-mode')}
         onMenu={() => setScreen('home')}
       />
@@ -124,8 +124,8 @@ export function App() {
     return (
       <ColorsModeScreen
         s={s}
-        memorizeSeconds={settings.memorizeSeconds}
-        onMemorizeChange={(memorizeSeconds) => changeSettings({ memorizeSeconds })}
+        settings={settings}
+        onSettingsChange={changeSettings}
         onStart={() => setScreen('colors')}
         onBack={() => setScreen('home')}
       />

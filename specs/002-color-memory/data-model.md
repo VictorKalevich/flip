@@ -1,5 +1,8 @@
 # Data Model: Режим «Цвета»
 
+> `ColorRound.palette`, набор цветов и правила `placeColor`/`tapSlot` — в редакции фичи
+> [005](../005-color-options/plan.md).
+
 ## ColorId (данные)
 
 `'red' | 'orange' | 'yellow' | 'green' | 'lightblue' | 'blue' | 'purple' | 'pink' | 'brown' | 'black' | 'white' | 'gray'`

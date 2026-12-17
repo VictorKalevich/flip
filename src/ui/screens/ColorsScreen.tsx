@@ -1,11 +1,10 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { playSound } from '../../audio/sound';
 import {
-  COLOR_IDS,
   type ColorId,
   type ColorRound,
-  type MemorizeSeconds,
   RECALL_MS,
+  type RoundOptions,
   STRIP_LENGTH,
   check,
   newRound,
@@ -25,7 +24,7 @@ import { rng } from '../random';
 interface ColorsScreenProps {
   s: Strings;
   soundOn: boolean;
-  memorizeSeconds: MemorizeSeconds;
+  options: RoundOptions;
   /** «‹» — на экран режима, раунд прекращается; «В меню» в результате — на главный (фича 004). */
   onBack: () => void;
   onMenu: () => void;
@@ -36,16 +35,14 @@ interface ColorsScreenProps {
 
 const TICK_MS = 250;
 
-const swatch = (color: ColorId) => ({ '--swatch': `var(--swatch-${color})` }) as CSSProperties;
-
 function clock(ms: number): string {
   const secs = Math.ceil(ms / 1000);
   return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 }
 
 /** Режим «Цвета» (design.md «Режим „Цвета“»). Правила и фазы — src/domain/colorMemory.ts. */
-export function ColorsScreen({ s, soundOn, memorizeSeconds, onBack, onMenu, initialRound, initialNow }: ColorsScreenProps) {
-  const [round, setRound] = useState(() => initialRound ?? newRound(rng, Date.now(), memorizeSeconds));
+export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound, initialNow }: ColorsScreenProps) {
+  const [round, setRound] = useState(() => initialRound ?? newRound(rng, Date.now(), options));
   const [now, setNow] = useState(() => initialNow ?? Date.now());
   const [announce, setAnnounce] = useState({ text: '', n: 0 });
   const say = useCallback((text: string) => setAnnounce((a) => ({ text, n: a.n + 1 })), []);
@@ -77,15 +74,18 @@ export function ColorsScreen({ s, soundOn, memorizeSeconds, onBack, onMenu, init
     }
   }, [round.phase, correct, s, soundOn, say]);
 
+  const swatch = (color: ColorId) =>
+    ({ '--swatch': `var(--swatch-${round.uniqueColors ? 'unique-' : ''}${color})` }) as CSSProperties;
+
   const recall = round.phase === 'recall';
   const place = (color: ColorId) => {
-    if (!recall || round.active === null) return;
+    if (!recall || round.active === null || round.answer.includes(color)) return;
     setRound((r) => placeColor(r, color));
     if (soundOn) playSound('flip');
   };
   const again = () => {
     const t = Date.now();
-    setRound(newRound(rng, t, memorizeSeconds));
+    setRound(newRound(rng, t, options));
     setNow(t);
   };
 
@@ -138,7 +138,7 @@ export function ColorsScreen({ s, soundOn, memorizeSeconds, onBack, onMenu, init
                     {i + 1}
                   </span>
                   <span
-                    className={mine ? 'slot__color' : 'slot__color slot__color--empty'}
+                    className={mine ? 'slot__color' : 'slot__color tray'}
                     style={mine ? swatch(mine) : undefined}
                     aria-hidden
                   />
@@ -174,32 +174,27 @@ export function ColorsScreen({ s, soundOn, memorizeSeconds, onBack, onMenu, init
                       {i + 1}
                     </span>
                     <span
-                      className={color ? 'slot__color' : 'slot__color slot__color--empty'}
+                      className={color ? 'slot__color' : 'slot__color tray'}
                       style={color ? swatch(color) : undefined}
                     />
                   </button>
                 ))}
           </div>
-          <div className={recall ? 'palette' : 'palette palette--inactive'}>
-            {COLOR_IDS.map((color) => {
+          <div className={recall ? 'palette tray' : 'palette tray palette--inactive'}>
+            {round.palette.map((color) => {
               const used = round.answer.includes(color);
               return (
                 <button
                   key={color}
                   type="button"
                   className="swatch-btn"
-                  style={swatch(color)}
+                  style={used ? undefined : swatch(color)}
                   data-used={used}
                   disabled={!recall}
+                  aria-disabled={used}
                   aria-label={used ? s.colorUsed(s.colorNames[color]) : s.colorNames[color]}
                   onClick={() => place(color)}
-                >
-                  {used && (
-                    <span className="swatch-btn__used" aria-hidden>
-                      <Check />
-                    </span>
-                  )}
-                </button>
+                />
               );
             })}
           </div>

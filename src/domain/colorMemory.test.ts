@@ -8,6 +8,7 @@ import {
   MEMORIZE_OPTIONS,
   RECALL_MS,
   STRIP_LENGTH,
+  UNIQUE_COLOR_IDS,
   check,
   isMemorizeSeconds,
   newRound,
@@ -25,7 +26,16 @@ const SAMPLE: ColorId[] = ['red', 'orange', 'yellow', 'green', 'lightblue', 'blu
 
 /** Раунд в фазе расстановки с известным примером. */
 function recall(answer: (ColorId | null)[] = Array(10).fill(null), active: number | null = 0): ColorRound {
-  return { sample: SAMPLE, answer, active, phase: 'recall', phaseStartedAt: T0, memorizeMs: MEMORIZE_MS };
+  return {
+    sample: SAMPLE,
+    palette: COLOR_IDS,
+    uniqueColors: false,
+    answer,
+    active,
+    phase: 'recall',
+    phaseStartedAt: T0,
+    memorizeMs: MEMORIZE_MS,
+  };
 }
 
 describe('палитра', () => {
@@ -34,6 +44,41 @@ describe('палитра', () => {
     expect(STRIP_LENGTH).toBe(10);
     expect(MEMORIZE_MS).toBe(10_000);
     expect(RECALL_MS).toBe(60_000);
+  });
+
+  it('12 уникальных цветов: из голубых оттенков — только бирюзовый (005 FR-004)', () => {
+    expect(UNIQUE_COLOR_IDS).toEqual(['red', 'orange', 'yellow', 'green', 'turquoise', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray']);
+  });
+});
+
+describe('набор и палитра раунда (фича 005)', () => {
+  const seeds = Array.from({ length: 100 }, (_, i) => i + 1);
+
+  it('по умолчанию — уникальные цвета и лишние цвета в палитре', () => {
+    for (const seed of seeds) {
+      const r = newRound(mulberry32(seed), T0);
+      expect(r.uniqueColors).toBe(true);
+      expect(r.palette).toEqual(UNIQUE_COLOR_IDS);
+      for (const c of r.sample) expect(UNIQUE_COLOR_IDS).toContain(c);
+    }
+  });
+
+  it('уникальные цвета выключены — прежний набор', () => {
+    for (const seed of seeds) {
+      const r = newRound(mulberry32(seed), T0, { uniqueColors: false });
+      expect(r.uniqueColors).toBe(false);
+      expect(r.palette).toEqual(COLOR_IDS);
+      for (const c of r.sample) expect(COLOR_IDS).toContain(c);
+    }
+  });
+
+  it.each([true, false])('без лишних цветов палитра — ровно цвета примера в порядке набора (уникальные: %s)', (uniqueColors) => {
+    const set: readonly ColorId[] = uniqueColors ? UNIQUE_COLOR_IDS : COLOR_IDS;
+    for (const seed of seeds) {
+      const r = newRound(mulberry32(seed), T0, { uniqueColors, extraColors: false });
+      expect(r.palette).toEqual(set.filter((c) => r.sample.includes(c)));
+      expect(r.palette).toHaveLength(STRIP_LENGTH);
+    }
   });
 });
 
@@ -46,7 +91,7 @@ describe('время запоминания (фича 004)', () => {
   });
 
   it('раунд показывает пример выбранное время', () => {
-    const r = newRound(mulberry32(1), T0, 30);
+    const r = newRound(mulberry32(1), T0, { memorizeSeconds: 30 });
     expect(r.memorizeMs).toBe(30_000);
     expect(timeLeft(r, T0)).toBe(30_000);
     expect(tick(r, T0 + 29_999)).toBe(r);
@@ -57,13 +102,13 @@ describe('время запоминания (фича 004)', () => {
   });
 
   it('5 секунд', () => {
-    const r = newRound(mulberry32(1), T0, 5);
+    const r = newRound(mulberry32(1), T0, { memorizeSeconds: 5 });
     expect(tick(r, T0 + 4999)).toBe(r);
     expect(tick(r, T0 + 5000).phase).toBe('recall');
   });
 
   it('неверное время — 10 с', () => {
-    expect(newRound(mulberry32(1), T0, 45 as never).memorizeMs).toBe(10_000);
+    expect(newRound(mulberry32(1), T0, { memorizeSeconds: 45 as never }).memorizeMs).toBe(10_000);
   });
 });
 
@@ -74,7 +119,7 @@ describe('newRound', () => {
     expect(r.phaseStartedAt).toBe(T0);
     expect(r.sample).toHaveLength(10);
     expect(new Set(r.sample).size).toBe(10);
-    for (const c of r.sample) expect(COLOR_IDS).toContain(c);
+    for (const c of r.sample) expect(r.palette).toContain(c);
     expect(r.answer).toEqual(Array(10).fill(null));
     expect(r.active).toBe(0);
   });
@@ -140,13 +185,14 @@ describe('placeColor (FR-004, FR-006)', () => {
     expect(placeColor(full, 'gray')).toBe(full);
   });
 
-  it('уже использованный цвет переносится', () => {
-    const r1 = placeColor(recall(), 'green');
-    const r2 = placeColor(tapSlot(r1, 4), 'green');
-    expect(r2.answer[0]).toBeNull();
-    expect(r2.answer[4]).toBe('green');
-    expect(r2.answer.filter((c) => c === 'green')).toHaveLength(1);
-    expect(r2.active).toBe(5);
+  it('цвета, который уже в полоске, в палитре нет — без изменений (005 FR-005)', () => {
+    const r = tapSlot(placeColor(recall(), 'green'), 4);
+    expect(placeColor(r, 'green')).toBe(r);
+  });
+
+  it('цвета не из палитры раунда — без изменений', () => {
+    const r = { ...recall(), palette: SAMPLE };
+    expect(placeColor(r, 'gray')).toBe(r);
   });
 
   it('вне расстановки ничего не меняет', () => {
@@ -157,17 +203,28 @@ describe('placeColor (FR-004, FR-006)', () => {
   });
 });
 
-describe('tapSlot (FR-005)', () => {
-  it('выбирает ячейку', () => {
+describe('tapSlot (005 FR-006)', () => {
+  it('выбирает пустую ячейку', () => {
     expect(tapSlot(recall(), 6).active).toBe(6);
   });
 
-  it('повторное нажатие на выбранную заполненную ячейку очищает её', () => {
-    const r = tapSlot(placeColor(recall(), 'red'), 0);
-    expect(r.active).toBe(0);
-    const cleared = tapSlot(r, 0);
-    expect(cleared.answer[0]).toBeNull();
-    expect(cleared.active).toBe(0);
+  it('нажатие на заполненную ячейку возвращает цвет в палитру и выбирает её', () => {
+    const r = placeColor(placeColor(recall(), 'red'), 'blue');
+    expect(r.active).toBe(2);
+    const back = tapSlot(r, 0);
+    expect(back.answer.slice(0, 3)).toEqual([null, 'blue', null]);
+    expect(back.active).toBe(0);
+    expect(placeColor(back, 'red').answer[0]).toBe('red');
+  });
+
+  it('при полной полоске возвращённый цвет освобождает ячейку для другого', () => {
+    const full = recall([...SAMPLE], null);
+    const back = tapSlot(full, 7);
+    expect(back.answer[7]).toBeNull();
+    expect(back.active).toBe(7);
+    const again = placeColor(back, 'white');
+    expect(again.answer[7]).toBe('white');
+    expect(again.active).toBeNull();
   });
 
   it('нажатие на выбранную пустую ячейку ничего не меняет', () => {
@@ -215,7 +272,7 @@ describe('случайные действия', () => {
       const rng = mulberry32(seed);
       let r = tick(newRound(rng, T0), T0 + MEMORIZE_MS);
       for (let step = 0; step < 200; step++) {
-        r = rng() < 0.6 ? placeColor(r, COLOR_IDS[Math.floor(rng() * 12)]!) : tapSlot(r, Math.floor(rng() * 10));
+        r = rng() < 0.6 ? placeColor(r, r.palette[Math.floor(rng() * r.palette.length)]!) : tapSlot(r, Math.floor(rng() * 10));
         const used = r.answer.filter((c) => c !== null);
         expect(new Set(used).size).toBe(used.length);
         expect(r.answer).toHaveLength(10);
