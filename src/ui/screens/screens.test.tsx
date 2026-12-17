@@ -147,7 +147,7 @@ describe('ColorsScreen (002)', () => {
 
   it('показ: пример с номерами, неактивная палитра, отсчёт', () => {
     const html = render();
-    expect(html).toContain('Запомни цвета · 0:08');
+    expect(html).toContain('Запомни цвета · 0:13');
     expect(html.match(/role="img"/g)).toHaveLength(10);
     expect(html).toContain(`aria-label="1: ${ru.colorNames[round.sample[0]!]}"`);
     expect(html).toContain('palette tray palette--inactive');

@@ -17,9 +17,9 @@ describe('detectLang', () => {
 });
 
 describe('defaultSettings', () => {
-  it('язык по системе, звук включён, набор «Животные», запоминание 10 с, лишние и уникальные цвета', () => {
-    expect(defaultSettings('ru-RU')).toEqual({ lang: 'ru', sound: true, cardSet: 'animals', memorizeSeconds: 10, extraColors: true, uniqueColors: true });
-    expect(defaultSettings('en-GB')).toEqual({ lang: 'en', sound: true, cardSet: 'animals', memorizeSeconds: 10, extraColors: true, uniqueColors: true });
+  it('язык по системе, звук включён, набор «Животные», запоминание 15 с, лишние и уникальные цвета', () => {
+    expect(defaultSettings('ru-RU')).toEqual({ lang: 'ru', sound: true, cardSet: 'animals', memorizeSeconds: 15, extraColors: true, uniqueColors: true });
+    expect(defaultSettings('en-GB')).toEqual({ lang: 'en', sound: true, cardSet: 'animals', memorizeSeconds: 15, extraColors: true, uniqueColors: true });
   });
 });
 
@@ -42,7 +42,7 @@ describe('parseSettings', () => {
       lang: 'en',
       sound: false,
       cardSet: 'food',
-      memorizeSeconds: 10,
+      memorizeSeconds: 15,
       extraColors: true,
       uniqueColors: true,
     });
@@ -61,7 +61,7 @@ describe('parseSettings', () => {
       lang: 'en',
       sound: true,
       cardSet: 'animals',
-      memorizeSeconds: 10,
+      memorizeSeconds: 15,
       extraColors: true,
       uniqueColors: false,
     });

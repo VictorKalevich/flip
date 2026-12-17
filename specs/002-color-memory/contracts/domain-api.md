@@ -4,7 +4,7 @@
 COLOR_IDS: readonly ColorId[]            // 12, порядок палитры
 UNIQUE_COLOR_IDS: readonly ColorId[]     // 12 сильно различающихся (фича 005)
 type ColorId = (typeof COLOR_IDS | typeof UNIQUE_COLOR_IDS)[number]
-STRIP_LENGTH = 10; MEMORIZE_MS = 10_000; RECALL_MS = 60_000
+STRIP_LENGTH = 10; MEMORIZE_MS = 15_000; RECALL_MS = 60_000
 type ColorPhase = 'memorize' | 'recall' | 'result'
 interface ColorRound {
   sample: readonly ColorId[]; answer: readonly (ColorId | null)[];

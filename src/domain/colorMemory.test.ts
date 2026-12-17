@@ -42,7 +42,7 @@ describe('палитра', () => {
   it('12 разных цветов в порядке показа', () => {
     expect(COLOR_IDS).toEqual(['red', 'orange', 'yellow', 'green', 'lightblue', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray']);
     expect(STRIP_LENGTH).toBe(10);
-    expect(MEMORIZE_MS).toBe(10_000);
+    expect(MEMORIZE_MS).toBe(15_000);
     expect(RECALL_MS).toBe(60_000);
   });
 
@@ -83,9 +83,9 @@ describe('набор и палитра раунда (фича 005)', () => {
 });
 
 describe('время запоминания (фича 004)', () => {
-  it('варианты 5–30 с, по умолчанию 10', () => {
+  it('варианты 5–30 с, по умолчанию 15', () => {
     expect(MEMORIZE_OPTIONS).toEqual([5, 10, 15, 20, 30]);
-    expect(DEFAULT_MEMORIZE_SECONDS).toBe(10);
+    expect(DEFAULT_MEMORIZE_SECONDS).toBe(15);
     expect(isMemorizeSeconds(30)).toBe(true);
     expect([0, 3, 31, 60, 12.5, '10', null].some(isMemorizeSeconds)).toBe(false);
   });
@@ -107,8 +107,8 @@ describe('время запоминания (фича 004)', () => {
     expect(tick(r, T0 + 5000).phase).toBe('recall');
   });
 
-  it('неверное время — 10 с', () => {
-    expect(newRound(mulberry32(1), T0, { memorizeSeconds: 45 as never }).memorizeMs).toBe(10_000);
+  it('неверное время — 15 с', () => {
+    expect(newRound(mulberry32(1), T0, { memorizeSeconds: 45 as never }).memorizeMs).toBe(15_000);
   });
 });
 
@@ -132,19 +132,19 @@ describe('newRound', () => {
 describe('tick и timeLeft (FR-003, FR-008, FR-011)', () => {
   const r = newRound(mulberry32(3), T0);
 
-  it('до 10 с — показ, тот же объект', () => {
+  it('до 15 с — показ, тот же объект', () => {
     expect(tick(r, T0 + MEMORIZE_MS - 1)).toBe(r);
-    expect(timeLeft(r, T0 + 2500)).toBe(7500);
+    expect(timeLeft(r, T0 + 2500)).toBe(12_500);
   });
 
-  it('через 10 с — расстановка, отсчёт от конца показа', () => {
+  it('через 15 с — расстановка, отсчёт от конца показа', () => {
     const next = tick(r, T0 + MEMORIZE_MS + 400);
     expect(next.phase).toBe('recall');
     expect(next.phaseStartedAt).toBe(T0 + MEMORIZE_MS);
     expect(timeLeft(next, T0 + MEMORIZE_MS + 400)).toBe(RECALL_MS - 400);
   });
 
-  it('через 70 с — результат, даже если тиков между ними не было', () => {
+  it('через 75 с — результат, даже если тиков между ними не было', () => {
     const next = tick(r, T0 + MEMORIZE_MS + RECALL_MS + 5);
     expect(next.phase).toBe('result');
     expect(timeLeft(next, T0 + 10 ** 9)).toBe(0);

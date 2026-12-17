@@ -47,7 +47,7 @@ export const RECALL_MS = 60_000;
 /** Время на запоминание, выбираемое на экране режима (фича 004): максимум 30 с. */
 export const MEMORIZE_OPTIONS = [5, 10, 15, 20, 30] as const;
 export type MemorizeSeconds = (typeof MEMORIZE_OPTIONS)[number];
-export const DEFAULT_MEMORIZE_SECONDS: MemorizeSeconds = 10;
+export const DEFAULT_MEMORIZE_SECONDS: MemorizeSeconds = 15;
 export const MEMORIZE_MS = DEFAULT_MEMORIZE_SECONDS * 1000;
 
 export function isMemorizeSeconds(value: unknown): value is MemorizeSeconds {
