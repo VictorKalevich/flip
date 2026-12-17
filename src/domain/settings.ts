@@ -10,6 +10,8 @@ import {
 } from './colorMemory';
 import type { EquationOptions } from './equationGame';
 import { EQUATION_LEVELS, EQUATION_TYPES } from './equations';
+import type { GeometryOptions } from './geometry/geometryGame';
+import { PLANE_TOPICS } from './geometry/problem';
 import { MATCH_KINDS, type MatchKind } from './levels';
 import { SUDOKU_LEVELS, type SudokuLevel } from './sudokuGenerator';
 
@@ -19,8 +21,8 @@ export type Lang = 'ru' | 'en';
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
 
-/** Настройки режимов «Цвета» (`RoundOptions`) и «Уравнения» (`EquationOptions`) — на экранах режимов (фичи 004–007). */
-export interface Settings extends RoundOptions, EquationOptions {
+/** Настройки режимов «Цвета», «Уравнения» и «Геометрия» — на экранах режимов (фичи 004–007, 018). */
+export interface Settings extends RoundOptions, EquationOptions, GeometryOptions {
   /** Общие — на экране «Настройки» (фича 011). */
   lang: Lang;
   theme: Theme;
@@ -35,6 +37,8 @@ export interface Settings extends RoundOptions, EquationOptions {
   autoColorCount: boolean;
   /** Режим «Уравнения»: показывать и запоминать время (фича 015). */
   equationTimer: boolean;
+  /** Режим «Геометрия»: то же для неё (фича 018). */
+  geometryTimer: boolean;
   /** Режим «Судоку» — на экране режима (фича 009). */
   sudokuLevel: SudokuLevel;
   /** Кнопки «Подсказка» и «Проверить» в игре (фича 014). */
@@ -74,6 +78,10 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     equationTypes: EQUATION_TYPES,
     equationSeries: false,
     equationTimer: false,
+    geometryLevel: 'easy',
+    planeTopics: PLANE_TOPICS,
+    geometrySeries: false,
+    geometryTimer: false,
     sudokuLevel: 'easy',
     sudokuHints: true,
     sudokuCheck: false,
@@ -119,6 +127,10 @@ const READERS: { [K in keyof Settings]: Read<Settings[K]> } = {
   equationTypes: someOf(EQUATION_TYPES),
   equationSeries: flag,
   equationTimer: flag,
+  geometryLevel: oneOf(EQUATION_LEVELS),
+  planeTopics: someOf(PLANE_TOPICS),
+  geometrySeries: flag,
+  geometryTimer: flag,
   sudokuLevel: oneOf(SUDOKU_LEVELS),
   sudokuHints: flag,
   sudokuCheck: flag,

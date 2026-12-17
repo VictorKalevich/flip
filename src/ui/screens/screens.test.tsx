@@ -16,7 +16,7 @@ import { X, log, num, plus, pow, ratio, root, times, tokens } from '../../domain
 import { flip, newGame } from '../../domain/memoryGame';
 import { NO_RESULTS, addResult as addTo } from '../../domain/results';
 import { mulberry32 } from '../../domain/rng';
-import type { Settings } from '../../domain/settings';
+import { type Settings, defaultSettings } from '../../domain/settings';
 import type { LevelSummary } from '../../domain/solvedStats';
 import {
   type SudokuGame,
@@ -67,6 +67,7 @@ import { SudokuSearchScreen } from './SudokuSearchScreen';
 const noop = () => undefined;
 
 const SETTINGS: Settings = {
+  ...defaultSettings('ru'),
   lang: 'ru',
   theme: 'system',
   sound: true,
@@ -112,6 +113,7 @@ describe('HomeScreen (004 FR-001)', () => {
         onOpenCards={noop}
         onOpenColors={noop}
         onOpenEquations={noop}
+        onOpenGeometry={noop}
       />,
     );
 
@@ -139,7 +141,7 @@ describe('HomeScreen (004 FR-001)', () => {
 
   it('плитки режимов с уровнем и временем запоминания (004 FR-008)', () => {
     const html = render(3);
-    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(4);
+    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(5);
     expect(html).toContain('Уровень 3 · 24 карточки');
     expect(html).toContain('Показ 30 с · ответ 1 мин');
     expect(render(3, ru, { recallSeconds: 30 })).toContain('Показ 30 с · ответ 30 с');

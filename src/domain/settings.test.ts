@@ -41,6 +41,10 @@ describe('defaultSettings', () => {
       equationTypes: ALL_TYPES,
       equationSeries: false,
       equationTimer: false,
+      geometryLevel: 'easy',
+      planeTopics: ['angles', 'triangles', 'similarity', 'circle', 'area', 'trigonometry'],
+      geometrySeries: false,
+      geometryTimer: false,
       sudokuLevel: 'easy',
       sudokuHints: true,
       sudokuCheck: false,
@@ -107,6 +111,13 @@ describe('parseSettings', () => {
     expect(parseSettings('{"equationSeries":true,"equationTimer":true}', 'ru')).toMatchObject({ equationSeries: true, equationTimer: true });
     expect(parseSettings('{"equationSeries":10,"equationTimer":"on"}', 'ru')).toMatchObject({ equationSeries: false, equationTimer: false });
     expect(parseSettings(JSON.stringify({ equationTypes: OLD_TYPES }), 'ru').equationTypes).toEqual(OLD_TYPES);
+  });
+
+  it('«Геометрия»: темы, сложность, серия, время; повреждённое — умолчание (018)', () => {
+    const saved = { planeTopics: ['circle', 'cubes', 'area'], geometryLevel: 'hard', geometrySeries: true, geometryTimer: true };
+    expect(parseSettings(JSON.stringify(saved), 'ru')).toMatchObject({ ...saved, planeTopics: ['circle', 'area'] });
+    const broken = parseSettings('{"planeTopics":[],"geometryLevel":"expert","geometrySeries":1}', 'ru');
+    expect(broken).toMatchObject({ planeTopics: defaultSettings('ru').planeTopics, geometryLevel: 'easy', geometrySeries: false });
   });
 
   it('подсказки и проверка в «Судоку» (014 FR-007)', () => {

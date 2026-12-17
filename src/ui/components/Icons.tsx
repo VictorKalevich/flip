@@ -219,6 +219,17 @@ export function EquationsIcon({ className = 'icon' }: IconProps) {
   );
 }
 
+/** Значок режима «Геометрия»: треугольник с высотой и прямым углом. */
+export function GeometryIcon({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className} strokeWidth={2}>
+      <path d="M2.5 20.5h19L9 4z" />
+      <path d="M9 4v16.5" strokeWidth={1.6} />
+      <path d="M9 17.2h3.3v3.3" strokeWidth={1.4} />
+    </svg>
+  );
+}
+
 export function Check({ className = 'icon' }: IconProps) {
   return (
     <svg {...base} className={className} strokeWidth={2.6}>

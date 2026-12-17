@@ -367,7 +367,7 @@ const hard: Templates = {
       },
       steps: [
         by(['shiftDiagonal', 'CE', 'BD'], `AE = AD + BC = ${ad + bc}`),
-        by('medianToHypotenuse', `CH = AE/2 = ${h}`),
+        by('isoscelesRightAltitude', `CH = AE/2 = ${h}`),
         by('trapezoidArea', `S = (${ad} + ${bc})/2 · ${h} = ${h * h}`),
       ],
     };

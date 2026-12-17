@@ -374,7 +374,7 @@ const hard: Templates = {
       steps: [
         by('chordsProduct', `CE · ED = AE · EB = ${ae} · ${eb} = ${product}`),
         by(['solveX', 'CE', 'ED'], `${p}x · ${q}x = ${product}`, `x² = ${product}/${p * q} = ${x * x}`, `x = ${x}`),
-        by('angleParts', `ED = ${q} · ${x} = ${ed}`),
+        by('takeParts', `ED = ${q} · ${x} = ${ed}`),
       ],
     };
   },

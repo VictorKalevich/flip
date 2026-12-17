@@ -203,7 +203,7 @@ const medium: Templates = {
       figure: { points: byAngles(p! * x, r! * x), lines: ['ABCA'], names: { x } },
       steps: [
         by('ratioParts', `${p}x + ${q}x + ${r}x = 180°`, `x = 180°/${total} = ${x}°`),
-        by('angleParts', `∠${vertex} = ${part} · ${x}° = ${part * x}°`),
+        by('takeParts', `∠${vertex} = ${part} · ${x}° = ${part * x}°`),
       ],
     };
   },

@@ -78,6 +78,7 @@ export type NoteId =
   | 'neighbourAngles'
   | 'parallelThrough'
   | 'angleParts'
+  | 'takeParts'
   | 'angleDifference'
   // Треугольники
   | 'pythagoras'
@@ -144,6 +145,7 @@ export type NoteId =
   | 'ringArea'
   | 'trapezoidFoot'
   | 'shiftDiagonal'
+  | 'isoscelesRightAltitude'
   | 'medianHalvesArea'
   | 'sameHeight'
   // Синусы и косинусы

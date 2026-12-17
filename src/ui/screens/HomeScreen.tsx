@@ -3,7 +3,7 @@ import type { Settings } from '../../domain/settings';
 import type { SudokuLevel } from '../../domain/sudokuGenerator';
 import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
-import { CardsIcon, ColorsIcon, EquationsIcon, Gear, SudokuIcon } from '../components/Icons';
+import { CardsIcon, ColorsIcon, EquationsIcon, Gear, GeometryIcon, SudokuIcon } from '../components/Icons';
 import { ModeTile } from '../components/ModeTile';
 import { levelDetails } from '../levelDetails';
 
@@ -23,9 +23,10 @@ interface HomeScreenProps {
   onOpenCards: () => void;
   onOpenColors: () => void;
   onOpenEquations: () => void;
+  onOpenGeometry: () => void;
 }
 
-/** Главный экран: «Продолжить» и список игр (design.md «Главный», фичи 004 и 011). */
+/** Главный экран: «Продолжить» и список игр (design.md «Главный», фичи 004, 011, 018). */
 export function HomeScreen({
   s,
   settings,
@@ -38,6 +39,7 @@ export function HomeScreen({
   onOpenCards,
   onOpenColors,
   onOpenEquations,
+  onOpenGeometry,
 }: HomeScreenProps) {
   const { matchKind, moveLimit } = settings;
   const cardsLevel = progress[matchKind].current;
@@ -96,6 +98,13 @@ export function HomeScreen({
           text={s.modeEquationsText}
           badge={(settings.equationTimer ? s.modeEquationsTimedBadge : s.modeEquationsBadge)(s.equationLevels[settings.equationLevel])}
           onClick={onOpenEquations}
+        />
+        <ModeTile
+          icon={<GeometryIcon />}
+          title={s.geometry.mode}
+          text={s.geometry.modeText}
+          badge={(settings.geometryTimer ? s.modeEquationsTimedBadge : s.modeEquationsBadge)(s.equationLevels[settings.geometryLevel])}
+          onClick={onOpenGeometry}
         />
       </section>
 
