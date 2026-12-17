@@ -49,6 +49,10 @@
   --swatch-unique-black: #000000;
   --swatch-unique-white: #ffffff;
   --swatch-unique-gray: #8b8b8b;
+  --swatch-unique-lime: #4dda34;
+  --swatch-unique-maroon: #60001b;
+  --swatch-unique-olive: #948709;
+  --swatch-unique-peach: #ffb0a5;
   --swatch-red: #e53935;
   --swatch-orange: #fb8c00;
   --swatch-yellow: #fdd835;
@@ -61,6 +65,10 @@
   --swatch-black: #212121;
   --swatch-white: #fafafa;
   --swatch-gray: #9e9e9e;
+  --swatch-lime: #4dda34;
+  --swatch-maroon: #60001b;
+  --swatch-olive: #948709;
+  --swatch-peach: #ffb0a5;
   --swatch-edge: rgba(28, 24, 48, 0.16);
 
   --shadow: 0 1px 2px rgba(28, 24, 48, 0.06), 0 8px 24px rgba(28, 24, 48, 0.08);

@@ -15,14 +15,14 @@ import { HomeScreen } from './HomeScreen';
 
 const noop = () => undefined;
 
-const SETTINGS: Settings = { lang: 'ru', sound: true, cardSet: 'food', memorizeSeconds: 30, extraColors: true, uniqueColors: true };
+const SETTINGS: Settings = { lang: 'ru', sound: true, cardSet: 'food', memorizeSeconds: 30, colorCount: 10, extraColors: true, uniqueColors: true };
 
 describe('HomeScreen (004 FR-001)', () => {
-  const render = (level: number, s = ru) =>
+  const render = (level: number, s = ru, patch: Partial<Settings> = {}) =>
     renderToStaticMarkup(
       <HomeScreen
         s={s}
-        settings={{ ...SETTINGS, lang: s === ru ? 'ru' : 'en' }}
+        settings={{ ...SETTINGS, lang: s === ru ? 'ru' : 'en', ...patch }}
         progress={{ level }}
         onOpenCards={noop}
         onOpenColors={noop}
@@ -51,6 +51,8 @@ describe('HomeScreen (004 FR-001)', () => {
     expect(html.match(/class="panel mode-tile"/g)).toHaveLength(2);
     expect(html).toContain('Уровень 3 · 24 карточки');
     expect(html).toContain('Показ 30 с · ответ 1 мин');
+    expect(html).toContain('Запомни полоску из 10 цветов');
+    expect(render(3, en, { colorCount: 14 })).toContain('Remember a strip of 14 colors');
   });
 
   it('английский интерфейс', () => {
@@ -101,11 +103,19 @@ describe('ColorsModeScreen (004 FR-005, 005 FR-001)', () => {
   it('время на запоминание 5–30 с, выбранное отмечено, «Начать»', () => {
     const html = render();
     expect(html).toContain('Время на запоминание');
-    expect(html.match(/class="segmented__item"/g)).toHaveLength(5);
     for (const n of [5, 10, 15, 20, 30]) expect(html).toContain(`>${n} с<`);
     expect(html).toContain('aria-pressed="true">30 с<');
     expect(html).not.toContain('>60 с<');
     expect(html).toContain('>Начать<');
+  });
+
+  it('количество цветов 6–14, выбранное отмечено и названо в описании (006 FR-001, FR-007)', () => {
+    const html = render({ ...SETTINGS, colorCount: 12 });
+    expect(html).toContain('Количество цветов');
+    for (const n of [6, 8, 10, 14]) expect(html).toContain(`aria-pressed="false">${n}<`);
+    expect(html).toContain('aria-pressed="true">12<');
+    expect(html).toContain('Запомни полоску из 12 цветов');
+    expect(html.match(/class="segmented__item"/g)).toHaveLength(10);
   });
 
   it('переключатели «Лишние цвета» и «Использовать уникальные цвета»', () => {
@@ -179,6 +189,18 @@ describe('ColorsScreen (002)', () => {
     const back = render(tapSlot(placed, 0));
     expect(back).not.toContain('data-used="true"');
     expect(back).toContain('aria-label="Ячейка 1, пусто"');
+  });
+
+  it('14 цветов: два столбца, палитра из 16, счёт «N из 14» (006 FR-002, FR-006)', () => {
+    const big = newRound(mulberry32(4), T0, { colorCount: 14 });
+    const html = render(big);
+    expect(html.match(/role="img"/g)).toHaveLength(14);
+    expect(html.match(/class="swatch-btn"/g)).toHaveLength(16);
+    expect(html).toContain('class="color-body color-body--wide"');
+    expect(html).toContain('style="--rows:7"');
+    expect(render(round)).not.toContain('color-body--wide');
+    expect(render(round)).toContain('style="--rows:10"');
+    expect(render(check(tick(big, T0 + MEMORIZE_MS)))).toContain('0 из 14');
   });
 
   it('без лишних цветов в палитре 10 цветов примера; прежний набор — свои токены (005 FR-002, FR-004)', () => {

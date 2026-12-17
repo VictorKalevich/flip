@@ -66,7 +66,7 @@ export function HomeScreen({ s, settings, progress, onOpenCards, onOpenColors, o
         <ModeTile
           icon={<ColorsIcon />}
           title={s.modeColors}
-          text={s.modeColorsText}
+          text={s.modeColorsText(settings.colorCount)}
           badge={s.modeColorsBadge(settings.memorizeSeconds)}
           onClick={onOpenColors}
         />

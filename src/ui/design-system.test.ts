@@ -61,6 +61,16 @@ describe('спокойное несовпадение (фича 003)', () => {
   });
 });
 
+describe('картинка карточки (фича 006)', () => {
+  const app = files[1]!.css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('почти во всю ширину: эмодзи Apple — 1 em, на других системах шире', () => {
+    const sizes = [...app.matchAll(/--text-card:\s*calc\(var\(--card-w\) \* ([\d.]+)\)/g)].map((m) => Number(m[1]));
+    expect(sizes).toEqual([0.74, 0.86]);
+    expect(app).toMatch(/@supports \(-webkit-touch-callout: none\) \{\s*\.board \{\s*--text-card: calc\(var\(--card-w\) \* 0\.86\);/);
+  });
+});
+
 describe('шкалы токенов', () => {
   const theme = files[0]!.css;
   const root = theme.slice(theme.indexOf(':root'), theme.indexOf('@media'));

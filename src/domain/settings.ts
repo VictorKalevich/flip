@@ -1,9 +1,15 @@
 import { type CardSetId, isCardSetId } from './cardSets';
-import { DEFAULT_MEMORIZE_SECONDS, type RoundOptions, isMemorizeSeconds } from './colorMemory';
+import {
+  DEFAULT_COLOR_COUNT,
+  DEFAULT_MEMORIZE_SECONDS,
+  type RoundOptions,
+  isColorCount,
+  isMemorizeSeconds,
+} from './colorMemory';
 
 export type Lang = 'ru' | 'en';
 
-/** Настройки режима «Цвета» (`RoundOptions`) — на экране режима (фичи 004, 005). */
+/** Настройки режима «Цвета» (`RoundOptions`) — на экране режима (фичи 004–006). */
 export interface Settings extends RoundOptions {
   /** Глобальные — на главном экране. */
   lang: Lang;
@@ -23,6 +29,7 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     sound: true,
     cardSet: 'animals',
     memorizeSeconds: DEFAULT_MEMORIZE_SECONDS,
+    colorCount: DEFAULT_COLOR_COUNT,
     extraColors: true,
     uniqueColors: true,
   };
@@ -38,12 +45,13 @@ export function parseSettings(raw: string | null, systemLang: string | undefined
     return defaults;
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return defaults;
-  const { lang, sound, cardSet, memorizeSeconds, extraColors, uniqueColors } = data as Record<string, unknown>;
+  const { lang, sound, cardSet, memorizeSeconds, colorCount, extraColors, uniqueColors } = data as Record<string, unknown>;
   return {
     lang: lang === 'ru' || lang === 'en' ? lang : defaults.lang,
     sound: typeof sound === 'boolean' ? sound : defaults.sound,
     cardSet: isCardSetId(cardSet) ? cardSet : defaults.cardSet,
     memorizeSeconds: isMemorizeSeconds(memorizeSeconds) ? memorizeSeconds : defaults.memorizeSeconds,
+    colorCount: isColorCount(colorCount) ? colorCount : defaults.colorCount,
     extraColors: typeof extraColors === 'boolean' ? extraColors : defaults.extraColors,
     uniqueColors: typeof uniqueColors === 'boolean' ? uniqueColors : defaults.uniqueColors,
   };

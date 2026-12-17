@@ -7,7 +7,7 @@
 
 ```json
 { "lang": "ru", "sound": true, "cardSet": "animals", "memorizeSeconds": 15,
-  "extraColors": true, "uniqueColors": true }
+  "colorCount": 10, "extraColors": true, "uniqueColors": true }
 ```
 
 - `lang`: `"ru" | "en"`
@@ -15,6 +15,7 @@
 - `cardSet`: `"animals" | "food" | "transport" | "nature" | "play"`
 - `memorizeSeconds` (фича 004): `5 | 10 | 15 | 20 | 30` — время на запоминание в режиме «Цвета». Нет поля (данные
   до фичи 004) или неверное значение — `15`.
+- `colorCount` (фича 006): `6 | 8 | 10 | 12 | 14` — сколько цветов запоминать. Нет поля или неверное значение — `10`.
 - `extraColors` (фича 005): `true | false` — есть ли в палитре «Цветов» цвета, которых не было в примере. Нет поля или
   неверное значение — `true`.
 - `uniqueColors` (фича 005): `true | false` — набор сильно различающихся цветов или прежний. Нет поля или неверное
