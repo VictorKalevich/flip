@@ -1,7 +1,7 @@
 # Data Model: Режим «Цвета»
 
 > `ColorRound.palette`, набор цветов и правила `placeColor`/`tapSlot` — в редакции фичи
-> [005](../005-color-options/plan.md).
+> [005](../005-color-options/plan.md); количество цветов и `verdict` — фичи [006](../006-color-count/plan.md).
 
 ## ColorId (данные)
 
