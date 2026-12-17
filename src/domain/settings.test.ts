@@ -26,6 +26,8 @@ describe('defaultSettings', () => {
       sound: true,
       keepAwake: false,
       cardSet: 'animals',
+      matchKind: 'pairs',
+      moveLimit: true,
       memorizeSeconds: 15,
       colorCount: 10,
       extraColors: true,
@@ -90,6 +92,11 @@ describe('parseSettings', () => {
     ['"yes"', false],
   ])('«Не гасить экран» %s → %s (011 FR-004)', (saved, expected) => {
     expect(parseSettings(`{"keepAwake":${saved}}`, 'ru').keepAwake).toBe(expected);
+  });
+
+  it('пары или тройки и лимит ходов (012 FR-005, FR-006)', () => {
+    expect(parseSettings('{"matchKind":"triples","moveLimit":false}', 'ru')).toMatchObject({ matchKind: 'triples', moveLimit: false });
+    expect(parseSettings('{"matchKind":3,"moveLimit":"no"}', 'ru')).toMatchObject({ matchKind: 'pairs', moveLimit: true });
   });
 
   it.each([

@@ -8,6 +8,7 @@ import {
 } from './colorMemory';
 import type { EquationOptions } from './equationGame';
 import { EQUATION_LEVELS, EQUATION_TYPES } from './equations';
+import { MATCH_KINDS, type MatchKind } from './levels';
 import { SUDOKU_LEVELS, type SudokuLevel } from './sudokuGenerator';
 
 export type Lang = 'ru' | 'en';
@@ -24,8 +25,10 @@ export interface Settings extends RoundOptions, EquationOptions {
   sound: boolean;
   /** Не гасить экран во время игры. */
   keepAwake: boolean;
-  /** Режим «Карточки» — на экране режима. */
+  /** Режим «Карточки» — на экране режима; matchKind и moveLimit — фича 012. */
   cardSet: CardSetId;
+  matchKind: MatchKind;
+  moveLimit: boolean;
   /** Режим «Судоку» — на экране режима (фича 009). */
   sudokuLevel: SudokuLevel;
 }
@@ -48,6 +51,8 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     sound: true,
     keepAwake: false,
     cardSet: 'animals',
+    matchKind: 'pairs',
+    moveLimit: true,
     memorizeSeconds: DEFAULT_MEMORIZE_SECONDS,
     colorCount: DEFAULT_COLOR_COUNT,
     extraColors: true,
@@ -83,6 +88,8 @@ const READERS: { [K in keyof Settings]: Read<Settings[K]> } = {
   sound: flag,
   keepAwake: flag,
   cardSet: when(isCardSetId),
+  matchKind: oneOf(MATCH_KINDS),
+  moveLimit: flag,
   memorizeSeconds: when(isMemorizeSeconds),
   colorCount: when(isColorCount),
   extraColors: flag,

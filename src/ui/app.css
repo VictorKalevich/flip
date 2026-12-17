@@ -435,6 +435,47 @@ p {
   color: var(--muted);
 }
 
+.stats__last {
+  grid-column: 1 / -1;
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Выбор из списка (фича 012) */
+.picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.picker__select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0 var(--space-2xl) 0 var(--space-s);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--track);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.picker__icon {
+  position: absolute;
+  right: var(--space-xs);
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
 /* Сегменты */
 .segmented {
   display: inline-grid;
@@ -538,6 +579,11 @@ p {
   gap: var(--space-3xs);
   font-size: var(--text-xl);
   line-height: 1;
+}
+
+.set-tile__preview--text {
+  gap: var(--space-xs);
+  font-weight: 700;
 }
 
 .set-tile__name {
@@ -703,6 +749,12 @@ p {
   .board {
     --text-card: calc(var(--card-w) * 0.86);
   }
+}
+
+/* Буквы и числа: две цифры в ширину карточки (фича 012). */
+.board--text {
+  --text-card: calc(var(--card-w) * 0.5);
+  font-weight: 700;
 }
 
 /* Карточка */

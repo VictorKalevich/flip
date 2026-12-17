@@ -30,6 +30,14 @@ export function ChevronRight({ className = 'icon' }: IconProps) {
   );
 }
 
+export function ChevronDown({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 9l7 7 7-7" />
+    </svg>
+  );
+}
+
 export function Gear({ className = 'icon' }: IconProps) {
   return (
     <svg {...base} className={className} strokeWidth={2}>

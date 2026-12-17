@@ -1,4 +1,3 @@
-import { gridForLevel } from '../../domain/levels';
 import type { Progress } from '../../domain/progress';
 import type { Settings } from '../../domain/settings';
 import type { SudokuLevel } from '../../domain/sudokuGenerator';
@@ -6,6 +5,7 @@ import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
 import { CardsIcon, ColorsIcon, EquationsIcon, Gear, SudokuIcon } from '../components/Icons';
 import { ModeTile } from '../components/ModeTile';
+import { levelDetails } from '../levelDetails';
 
 export type UnfinishedGame = { game: 'sudoku'; level: SudokuLevel; elapsedMs: number } | { game: 'cards'; level: number };
 
@@ -39,7 +39,8 @@ export function HomeScreen({
   onOpenColors,
   onOpenEquations,
 }: HomeScreenProps) {
-  const grid = gridForLevel(progress.level);
+  const { matchKind, moveLimit } = settings;
+  const cardsLevel = progress[matchKind].current;
   const sudokuLevel = s.sudokuLevels[settings.sudokuLevel];
   const describe = (game: UnfinishedGame) =>
     game.game === 'sudoku'
@@ -75,8 +76,8 @@ export function HomeScreen({
         <ModeTile
           icon={<CardsIcon />}
           title={s.modeCards}
-          text={s.modeCardsText}
-          badge={s.levelBadge(progress.level, grid.short * grid.long)}
+          text={s.modeCardsTexts[matchKind]}
+          badge={s.levelBadge(cardsLevel, levelDetails(s, matchKind, cardsLevel, moveLimit))}
           onClick={onOpenCards}
         />
         <ModeTile
