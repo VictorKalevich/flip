@@ -8,7 +8,7 @@
 ```json
 { "lang": "ru", "sound": true, "cardSet": "animals", "memorizeSeconds": 15,
   "colorCount": 10, "extraColors": true, "uniqueColors": true,
-  "equationLevel": "easy", "equationTypes": ["linear", "logarithmic"] }
+  "equationLevel": "easy", "equationTypes": ["linear", "logarithmic"], "sudokuLevel": "easy" }
 ```
 
 - `lang`: `"ru" | "en"`
@@ -25,6 +25,8 @@
   `"easy"`.
 - `equationTypes` (фича 007): массив из `"linear" | "quadratic" | "power" | "exponential" | "logarithmic" | "radical"` —
   отмеченные типы. Неизвестные значения отбрасываются; нет поля, не массив или пусто — все типы.
+- `sudokuLevel` (фича 009): `"easy" | "medium" | "hard" | "extreme"` — сложность «Судоку». Нет поля или неверное значение —
+  `"easy"`.
 
 Неизвестные поля игнорируются. Неверное поле заменяется значением по умолчанию (`data-model.md`, Settings).
 
@@ -35,6 +37,29 @@
 ```
 
 - `level`: целое ≥ 1 — следующий непройденный уровень. Иначе — `1`.
+
+## `flip:v1:sudoku-games` (фича 009)
+
+Незаконченные игры, не больше одной на уровень:
+
+```json
+{ "hard": { "givens": "530070000…", "solution": "534678912…", "values": "534070000…",
+            "notes": [0, 0, 0, 5, "…81 число"], "hinted": [2], "elapsedMs": 754000 } }
+```
+
+- Ключи — уровни (`sudokuLevel`). `givens`, `solution`, `values` — по 81 цифре, `0` — пусто.
+- `solution` — верно заполненное поле; `givens` и клетки `hinted` совпадают с ним; `values` содержит все цифры условия.
+- `notes` — 81 целое 0–511, бит `1 << (цифра − 1)`; `hinted` — номера клеток 0–80; `elapsedMs` — число ≥ 0.
+- Любое нарушение — игры этого уровня нет, остальные читаются.
+
+## `flip:v1:sudoku-stats` (фича 009)
+
+```json
+{ "easy": { "solved": 3, "bestSeconds": 312, "totalSeconds": 1100 } }
+```
+
+- По уровню: `solved` — целое ≥ 1, `bestSeconds` и `totalSeconds` — целые ≥ 0, `bestSeconds * solved ≤ totalSeconds`.
+  Иначе или без ключа — уровень без решений (`0`, `null`, `0`).
 
 ## Ошибки
 
