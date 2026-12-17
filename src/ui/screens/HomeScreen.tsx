@@ -84,7 +84,10 @@ export function HomeScreen({
           icon={<ColorsIcon />}
           title={s.modeColors}
           text={s.modeColorsText(settings.colorCount)}
-          badge={s.modeColorsBadge(settings.memorizeSeconds)}
+          badge={s.modeColorsBadge(
+            settings.memorizeSeconds,
+            settings.recallSeconds === 0 ? s.noHurry : s.recallTimes[settings.recallSeconds],
+          )}
           onClick={onOpenColors}
         />
         <ModeTile

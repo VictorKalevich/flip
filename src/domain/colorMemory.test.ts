@@ -10,14 +10,22 @@ import {
   MEMORIZE_MS,
   MEMORIZE_OPTIONS,
   RECALL_MS,
+  RECALL_OPTIONS,
+  type RoundOptions,
   UNIQUE_COLOR_IDS,
   check,
+  finishMemorize,
   isColorCount,
   isMemorizeSeconds,
+  isRecallSeconds,
   newRound,
+  nextColorCount,
   placeColor,
+  repeatRound,
+  roundKey,
   scoreRound,
   tapSlot,
+  target,
   tick,
   timeLeft,
   verdict,
@@ -39,6 +47,10 @@ function recall(answer: (ColorId | null)[] = Array(10).fill(null), active: numbe
     phase: 'recall',
     phaseStartedAt: T0,
     memorizeMs: MEMORIZE_MS,
+    recallMs: RECALL_MS,
+    reverse: false,
+    repeats: false,
+    practice: false,
   };
 }
 
@@ -334,6 +346,133 @@ describe('check, scoreRound, verdict (FR-007, FR-009)', () => {
     expect([10, 9, 7, 6, 4, 3, 0].map((n) => verdict(n, 10))).toEqual(['perfect', 'great', 'great', 'good', 'good', 'try', 'try']);
     expect([6, 5, 4, 3, 2].map((n) => verdict(n, 6))).toEqual(['perfect', 'great', 'good', 'good', 'try']);
     expect([14, 13, 10, 9, 6, 5].map((n) => verdict(n, 14))).toEqual(['perfect', 'great', 'great', 'good', 'good', 'try']);
+  });
+});
+
+describe('«Готово» (013 FR-001)', () => {
+  it('показ закончен, на расстановку — полное время', () => {
+    const r = finishMemorize(newRound(mulberry32(1), T0, { memorizeSeconds: 30 }), T0 + 4000);
+    expect(r.phase).toBe('recall');
+    expect(timeLeft(r, T0 + 4000)).toBe(RECALL_MS);
+    expect(tick(r, T0 + 30_000)).toBe(r);
+  });
+
+  it('вне показа ничего не меняет', () => {
+    const r = recall();
+    expect(finishMemorize(r, T0 + 4000)).toBe(r);
+    const done = check(r);
+    expect(finishMemorize(done, T0)).toBe(done);
+  });
+});
+
+describe('время на ответ (013 FR-003)', () => {
+  it('варианты, по умолчанию — минута', () => {
+    expect(RECALL_OPTIONS).toEqual([30, 60, 120, 0]);
+    expect(newRound(mulberry32(1), T0).recallMs).toBe(60_000);
+    expect(RECALL_OPTIONS.every(isRecallSeconds)).toBe(true);
+    expect([45, null, '60', -1].some(isRecallSeconds)).toBe(false);
+    expect(newRound(mulberry32(1), T0, { recallSeconds: 45 as never }).recallMs).toBe(60_000);
+  });
+
+  it('две минуты', () => {
+    const r = tick(newRound(mulberry32(1), T0, { recallSeconds: 120 }), T0 + MEMORIZE_MS);
+    expect(tick(r, T0 + MEMORIZE_MS + 119_999)).toBe(r);
+    expect(tick(r, T0 + MEMORIZE_MS + 120_000).phase).toBe('result');
+  });
+
+  it('любое — раунд ждёт, отсчёта нет', () => {
+    const r = tick(newRound(mulberry32(1), T0, { recallSeconds: 0 }), T0 + MEMORIZE_MS + 10 ** 9);
+    expect(r.phase).toBe('recall');
+    expect(timeLeft(r, T0 + 10 ** 9)).toBeNull();
+    expect(check(r).phase).toBe('result');
+  });
+});
+
+describe('обратный порядок (013 US5)', () => {
+  it('верный ответ — пример с конца', () => {
+    const reversed = [...SAMPLE].reverse();
+    const r = { ...recall(reversed), reverse: true };
+    expect(target(r)).toEqual(reversed);
+    expect(scoreRound(r).correct).toBe(10);
+    expect(scoreRound({ ...r, answer: SAMPLE }).correct).toBe(0);
+    expect(target(recall())).toEqual(SAMPLE);
+  });
+
+  it('задаётся настройкой', () => {
+    expect(newRound(mulberry32(1), T0, { reverseColors: true }).reverse).toBe(true);
+    expect(newRound(mulberry32(1), T0).reverse).toBe(false);
+  });
+});
+
+describe('цвета повторяются (013 US5)', () => {
+  const seeds = Array.from({ length: 100 }, (_, i) => i + 1);
+
+  it.each(COLOR_COUNT_OPTIONS)('%i: есть повторы, не больше двух и не рядом', (colorCount) => {
+    for (const seed of seeds) {
+      const { sample, palette } = newRound(mulberry32(seed), T0, { colorCount, repeatColors: true });
+      expect(sample).toHaveLength(colorCount);
+      const different = new Set(sample);
+      expect(different.size).toBe(Math.ceil((colorCount * 2) / 3));
+      for (const c of different) expect(sample.filter((other) => other === c).length).toBeLessThanOrEqual(2);
+      sample.forEach((c, i) => expect(c).not.toBe(sample[i + 1]));
+      expect(palette).toHaveLength(different.size + EXTRA_COLORS);
+      for (const c of different) expect(palette).toContain(c);
+    }
+  });
+
+  it('без лишних палитра — только цвета примера', () => {
+    const { sample, palette } = newRound(mulberry32(5), T0, { repeatColors: true, extraColors: false });
+    expect([...palette].sort()).toEqual([...new Set(sample)].sort());
+  });
+
+  it('цвет можно поставить ещё раз', () => {
+    const r = placeColor(placeColor({ ...recall(), repeats: true }, 'red'), 'red');
+    expect(r.answer.slice(0, 3)).toEqual(['red', 'red', null]);
+  });
+});
+
+describe('повтор той же полоски (013 US6)', () => {
+  it('та же полоска и палитра, показ с начала, ответ пуст', () => {
+    const options = { memorizeSeconds: 5, colorCount: 8, reverseColors: true, repeatColors: true } as const;
+    const round = newRound(mulberry32(3), T0, options);
+    const played = check(placeColor(finishMemorize(round, T0 + 1000), round.sample[0]!));
+    const again = repeatRound(played, T0 + 60_000);
+    expect(again).toEqual({ ...round, phaseStartedAt: T0 + 60_000, practice: true });
+    expect(round.practice).toBe(false);
+  });
+});
+
+describe('автоматическая сложность (013 FR-004)', () => {
+  it.each([
+    [6, 6, 8],
+    [10, 10, 12],
+    [14, 14, 14],
+    [10, 9, 10],
+    [10, 5, 10],
+    [10, 4, 8],
+    [14, 6, 12],
+    [6, 2, 6],
+  ] as const)('%i цветов, верно %i → %i', (count, correct, next) => {
+    expect(nextColorCount(count, correct)).toBe(next);
+  });
+});
+
+describe('roundKey (013 FR-002)', () => {
+  const options: RoundOptions = {
+    colorCount: 10,
+    memorizeSeconds: 15,
+    recallSeconds: 60,
+    extraColors: true,
+    uniqueColors: true,
+    reverseColors: false,
+    repeatColors: false,
+  };
+
+  it('у каждого сочетания настроек свой', () => {
+    expect(roundKey(options)).toBe('10-15-60-extra-unique');
+    expect(roundKey({ ...options, recallSeconds: 0, extraColors: false, reverseColors: true, repeatColors: true })).toBe(
+      '10-15-0-unique-reverse-repeat',
+    );
   });
 });
 

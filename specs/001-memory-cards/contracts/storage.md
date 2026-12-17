@@ -24,6 +24,9 @@
   неверное значение — `true`.
 - `uniqueColors` (фича 005): `true | false` — набор сильно различающихся цветов или прежний. Нет поля или неверное
   значение — `true`.
+- `recallSeconds` (фича 013): `30 | 60 | 120 | 0` — время на расстановку «Цветов», `0` — любое. Нет поля или неверное значение — `60`.
+- `autoColorCount`, `reverseColors`, `repeatColors` (фича 013): `true | false` — автоматическая сложность, обратный порядок, цвета
+  повторяются. Нет поля или неверное значение — `false`.
 - `equationLevel` (фича 007): `"easy" | "medium" | "hard"` — сложность «Уравнений». Нет поля или неверное значение —
   `"easy"`.
 - `equationTypes` (фича 007): массив из `"linear" | "quadratic" | "power" | "exponential" | "logarithmic" | "radical"` —
@@ -70,6 +73,15 @@
 
 - Ключ — `<kind>-<уровень>`, значения — ходы. `count` — целое ≥ 1, `best` и `total` — целые ≥ 0, `last` — от 1 до 5 последних результатов, последний — первым.
   Повреждённый уровень — без результатов.
+
+## `flip:v1:colors-results` (фича 013)
+
+```json
+{ "10-15-60-extra-unique": { "count": 2, "best": 9, "total": 16, "last": [9, 7] } }
+```
+
+- Ключ — настройки раунда: `<colorCount>-<memorizeSeconds>-<recallSeconds>` и включённые из `extra`, `unique`, `reverse`, `repeat` в
+  этом порядке. Значения — сколько цветов верно; формат — как у `cards-results`.
 
 ## `flip:v1:sudoku-games` (фича 009)
 

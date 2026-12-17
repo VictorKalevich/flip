@@ -13,6 +13,7 @@ const SETTINGS_KEY = 'flip:v1:settings';
 const PROGRESS_KEY = 'flip:v1:progress';
 const CARDS_FIELD_KEY = 'flip:v1:cards-game';
 const CARDS_RESULTS_KEY = 'flip:v1:cards-results';
+const COLORS_RESULTS_KEY = 'flip:v1:colors-results';
 const SUDOKU_GAMES_KEY = 'flip:v1:sudoku-games';
 const SUDOKU_STATS_KEY = 'flip:v1:sudoku-stats';
 const RECENT_GAMES_KEY = 'flip:v1:recent-games';
@@ -43,6 +44,8 @@ export const loadCardsField = (): CardsField | null => parseField(read(CARDS_FIE
 export const saveCardsField = (field: CardsField | null): void => write(CARDS_FIELD_KEY, field && serializeField(field));
 export const loadCardsResults = (): ResultsBook => parseBook(read(CARDS_RESULTS_KEY));
 export const saveCardsResults = (results: ResultsBook): void => write(CARDS_RESULTS_KEY, results);
+export const loadColorsResults = (): ResultsBook => parseBook(read(COLORS_RESULTS_KEY));
+export const saveColorsResults = (results: ResultsBook): void => write(COLORS_RESULTS_KEY, results);
 export const loadSudokuGames = (): SudokuGames => parseGames(read(SUDOKU_GAMES_KEY));
 export const saveSudokuGames = (games: SudokuGames): void => write(SUDOKU_GAMES_KEY, serializeGames(games));
 export const loadSudokuStats = (): SudokuStats => parseStats(read(SUDOKU_STATS_KEY));
