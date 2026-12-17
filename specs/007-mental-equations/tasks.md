@@ -57,7 +57,7 @@ description: "Task list for 007-mental-equations"
 - [X] T012 Проверка в браузере по quickstart.md: обе темы, 390×844, 375×667, альбомная ориентация, самое длинное
   уравнение; другие экраны режимов не изменились
 - [X] T013 `README.md`, `CLAUDE.md`, описание в `vite.config.ts` и `package.json`, версия 0.6.0
-- [ ] T014 Слияние в `main`, push, проверка деплоя, удаление ветки
+- [X] T014 Слияние в `main`, push, проверка деплоя, удаление ветки
 
 ## Dependencies
 
