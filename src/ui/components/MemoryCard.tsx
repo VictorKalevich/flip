@@ -26,7 +26,7 @@ export const MemoryCard = memo(function MemoryCard({ index, total, card, image, 
       className={miss ? 'mcard mcard--miss' : 'mcard'}
       data-state={card.state}
       aria-label={label(s, index + 1, total, card, image)}
-      aria-disabled={card.state !== 'down'}
+      aria-disabled={card.state !== 'down' && !miss}
       onClick={() => onFlip(index)}
     >
       <span className="mcard__inner">

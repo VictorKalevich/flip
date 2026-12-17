@@ -83,17 +83,25 @@ describe('flip', () => {
     expect(g).toMatchObject({ open: [3], moves: 1 });
   });
 
-  it('нажатие на открытую или найденную ничего не меняет (FR-007)', () => {
+  it.each([0, 1])('нажатие на карточку %i из несовпавшей пары закрывает пару, ход не тратится (FR-006)', (index) => {
+    const miss = flip(flip(dealt([0, 1, 0, 1]), 0), 1);
+    const g = flip(miss, index);
+    expect(states(g)).toEqual(['down', 'down', 'down', 'down']);
+    expect(g).toMatchObject({ open: [], moves: 1, pairsFound: 0 });
+    expect(flipOutcome(miss, g)).toBe('flip');
+  });
+
+  it('нажатие на единственную открытую или найденную ничего не меняет (FR-007)', () => {
     const one = flip(dealt([0, 1, 0, 1]), 0);
     expect(flip(one, 0)).toBe(one);
-
-    const miss = flip(one, 1);
-    expect(flip(miss, 0)).toBe(miss);
-    expect(flip(miss, 1)).toBe(miss);
 
     const matched = flip(flip(dealt([0, 1, 0, 1]), 0), 2);
     expect(flip(matched, 0)).toBe(matched);
     expect(flip(matched, 2)).toBe(matched);
+
+    const missAfterMatch = flip(flip(flip(flip(dealt([0, 1, 0, 1, 2, 2]), 0), 2), 1), 4);
+    expect(isMismatchPending(missAfterMatch)).toBe(true);
+    expect(flip(missAfterMatch, 0)).toBe(missAfterMatch);
   });
 
   it('индекс вне поля ничего не меняет', () => {

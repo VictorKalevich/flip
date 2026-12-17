@@ -54,6 +54,7 @@ export function hideMismatch(game: MemoryGame): MemoryGame {
 }
 
 export function flip(game: MemoryGame, index: number): MemoryGame {
+  if (isMismatchPending(game) && game.open.includes(index)) return hideMismatch(game);
   if (isWon(game) || game.cards[index]?.state !== 'down') return game;
   const g = hideMismatch(game);
   if (g.open.length === 0) {

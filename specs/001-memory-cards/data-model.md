@@ -74,6 +74,7 @@
 
 ```text
 flip(i):
+  open.length = 2 и i ∈ open                     → hideMismatch (пара закрыта, новая не открыта)
   выиграно, или cards[i].state ≠ down           → то же состояние (без изменений)
   open.length = 2 (несовпадение ждёт закрытия)  → сначала hideMismatch, затем как ниже
   open.length = 0  → cards[i] = up; open = [i]

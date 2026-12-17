@@ -130,9 +130,9 @@ describe('ColorsModeScreen (004 FR-005, 005 FR-001)', () => {
 
 describe('MemoryCard — подписи для VoiceOver (FR-020)', () => {
   const game = newGame(2, 30, mulberry32(1));
-  const render = (g = game, index = 0) =>
+  const render = (g = game, index = 0, miss = false) =>
     renderToStaticMarkup(
-      <MemoryCard index={index} total={4} card={g.cards[index]!} image="🦊" miss={false} s={ru} onFlip={noop} />,
+      <MemoryCard index={index} total={4} card={g.cards[index]!} image="🦊" miss={miss} s={ru} onFlip={noop} />,
     );
 
   it('закрытая', () => {
@@ -146,6 +146,10 @@ describe('MemoryCard — подписи для VoiceOver (FR-020)', () => {
     const html = render(flip(game, 0));
     expect(html).toContain('aria-label="Карточка 1: 🦊"');
     expect(html).toContain('aria-disabled="true"');
+  });
+
+  it('несовпавшая доступна для нажатия — закрывает пару (FR-006)', () => {
+    expect(render(flip(game, 0), 0, true)).toContain('aria-disabled="false"');
   });
 });
 
