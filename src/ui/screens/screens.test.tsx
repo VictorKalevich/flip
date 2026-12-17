@@ -30,7 +30,8 @@ import { ColorsModeScreen } from './ColorsModeScreen';
 import { ColorsScreen } from './ColorsScreen';
 import { EquationsModeScreen } from './EquationsModeScreen';
 import { EquationsScreen } from './EquationsScreen';
-import { HomeScreen } from './HomeScreen';
+import { HomeScreen, type UnfinishedGame } from './HomeScreen';
+import { SettingsScreen } from './SettingsScreen';
 import { SudokuModeScreen } from './SudokuModeScreen';
 import { SudokuScreen } from './SudokuScreen';
 import { SudokuSearchScreen } from './SudokuSearchScreen';
@@ -39,7 +40,9 @@ const noop = () => undefined;
 
 const SETTINGS: Settings = {
   lang: 'ru',
+  theme: 'system',
   sound: true,
+  keepAwake: false,
   cardSet: 'food',
   memorizeSeconds: 30,
   colorCount: 10,
@@ -51,27 +54,41 @@ const SETTINGS: Settings = {
 };
 
 describe('HomeScreen (004 FR-001)', () => {
-  const render = (level: number, s = ru, patch: Partial<Settings> = {}, sudokuBest: number | null = null) =>
+  const render = (
+    level: number,
+    s = ru,
+    patch: Partial<Settings> = {},
+    sudokuBest: number | null = null,
+    unfinished: UnfinishedGame | null = null,
+  ) =>
     renderToStaticMarkup(
       <HomeScreen
         s={s}
         settings={{ ...SETTINGS, lang: s === ru ? 'ru' : 'en', ...patch }}
         progress={{ level }}
         sudokuBest={sudokuBest}
+        unfinished={unfinished}
+        onResume={noop}
+        onOpenSettings={noop}
         onOpenSudoku={noop}
         onOpenCards={noop}
         onOpenColors={noop}
         onOpenEquations={noop}
-        onSettingsChange={noop}
       />,
     );
 
-  it('сверху глобальные настройки — язык и звук, ниже игры', () => {
+  it('общие настройки — за значком, на самом экране их нет (011 FR-001, FR-002)', () => {
     const html = render(3);
-    for (const label of ['Язык', 'Звук', 'Русский', 'English']) expect(html).toContain(label);
-    expect(html).toContain('role="switch" class="switch" aria-checked="true"');
-    expect(html.indexOf('Настройки')).toBeLessThan(html.indexOf('Игры'));
-    expect(html.indexOf('Звук')).toBeLessThan(html.indexOf('mode-tile'));
+    expect(html).toContain('class="icon-btn" aria-label="Настройки"');
+    for (const label of ['Язык', 'Звук', 'Тренируем память', 'role="switch"']) expect(html).not.toContain(label);
+  });
+
+  it('«Продолжить» называет незаконченную игру; без неё кнопки нет (011 FR-005)', () => {
+    expect(render(3)).not.toContain('Продолжить');
+    const sudoku = render(3, ru, {}, null, { game: 'sudoku', level: 'extreme', elapsedMs: 754_999 });
+    expect(sudoku).toContain('<span>Продолжить</span><span class="btn__note">Судоку · Экстрим · 12:34</span>');
+    expect(sudoku.indexOf('Продолжить')).toBeLessThan(sudoku.indexOf('mode-tile'));
+    expect(render(3, en, {}, null, { game: 'cards', level: 4 })).toContain('>Cards · Level 4<');
   });
 
   it('настроек режимов на главном нет', () => {
@@ -112,6 +129,42 @@ describe('HomeScreen (004 FR-001)', () => {
     expect(html).toContain('Level 1 · 16 cards');
     expect(html).toContain('Games');
     expect(html).not.toContain('Настройки');
+  });
+});
+
+describe('SettingsScreen (011)', () => {
+  const render = (patch: Partial<Settings> = {}, canKeepAwake = true) =>
+    renderToStaticMarkup(
+      <SettingsScreen s={ru} settings={{ ...SETTINGS, ...patch }} canKeepAwake={canKeepAwake} onSettingsChange={noop} onBack={noop} />,
+    );
+
+  it('язык, тема, звук и «Не гасить экран»; «Назад» — в меню (FR-001)', () => {
+    const html = render();
+    expect(html).toContain('class="topbar__title">Настройки<');
+    expect(html).toContain('aria-label="В меню"');
+    const order = ['>Язык<', '>Тема<', '>Звук<', '>Не гасить экран<'].map((label) => html.indexOf(label));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(0);
+  });
+
+  it('выбранная тема отмечена (FR-003)', () => {
+    expect(render()).toContain('aria-pressed="true">Системная<');
+    const dark = render({ theme: 'dark' });
+    expect(dark).toContain('aria-pressed="true">Тёмная<');
+    for (const label of ['Системная', 'Светлая']) expect(dark).toContain(`aria-pressed="false">${label}<`);
+  });
+
+  it('«Не гасить экран» изначально выключено (FR-004)', () => {
+    const html = render();
+    expect(html).toMatch(/aria-checked="false" aria-labelledby="keep-awake-label"/);
+    expect(html).toContain('Во время игры');
+    expect(render({ keepAwake: true })).toMatch(/aria-checked="true" aria-labelledby="keep-awake-label"/);
+  });
+
+  it('браузер не умеет — переключатель выключен и недоступен, причина названа (US3, сценарий 4)', () => {
+    const html = render({ keepAwake: true }, false);
+    expect(html).toMatch(/aria-checked="false" aria-labelledby="keep-awake-label"[^>]* disabled=""/);
+    expect(html).toContain('Этот браузер так не умеет');
   });
 });
 

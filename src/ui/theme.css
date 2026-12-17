@@ -134,38 +134,37 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #13111b;
-    --surface: #1f1c2a;
-    --ink: #f4f2fa;
-    --muted: #a9a3bc;
-    --line: #322e42;
-    --track: #2b2739;
-    --primary: #8e80ff;
-    --primaryInk: #13111b;
-    --primarySoft: #2b2652;
-    --primaryText: #bdb4ff;
-    --cardBack: #6e5ff0;
-    --cardBackMark: #8476f5;
-    --success: #6fdca5;
-    --successSoft: #173a29;
-    --successEdge: #4cc38a;
-    --danger: #ff8a80;
-    --dangerSoft: #3f1c1a;
-    --gold: #ffcc33;
-    --thumb: #ffffff;
-    --segmentOn: #45405a;
-    --tray: #7b70ad;
-    --trayLine: #13111b;
-    --cellMark: #383169;
+/* data-theme ставят скрипт index.html и src/ui/themeMode.ts. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #13111b;
+  --surface: #1f1c2a;
+  --ink: #f4f2fa;
+  --muted: #a9a3bc;
+  --line: #322e42;
+  --track: #2b2739;
+  --primary: #8e80ff;
+  --primaryInk: #13111b;
+  --primarySoft: #2b2652;
+  --primaryText: #bdb4ff;
+  --cardBack: #6e5ff0;
+  --cardBackMark: #8476f5;
+  --success: #6fdca5;
+  --successSoft: #173a29;
+  --successEdge: #4cc38a;
+  --danger: #ff8a80;
+  --dangerSoft: #3f1c1a;
+  --gold: #ffcc33;
+  --thumb: #ffffff;
+  --segmentOn: #45405a;
+  --tray: #7b70ad;
+  --trayLine: #13111b;
+  --cellMark: #383169;
 
-    --shadow: none;
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-segment: 0 1px 3px rgba(0, 0, 0, 0.5);
-    --scrim: rgba(0, 0, 0, 0.55);
-    --panel-border: #322e42;
-    --swatch-edge: rgba(255, 255, 255, 0.24);
-  }
+  --shadow: none;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-segment: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --panel-border: #322e42;
+  --swatch-edge: rgba(255, 255, 255, 0.24);
 }

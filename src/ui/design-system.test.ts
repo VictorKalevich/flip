@@ -126,7 +126,7 @@ describe('прокрутка и поле судоку (фича 009)', () => {
 
 describe('шкалы токенов', () => {
   const theme = files[0]!.css;
-  const root = theme.slice(theme.indexOf(':root'), theme.indexOf('@media'));
+  const root = theme.slice(theme.indexOf(':root'), theme.indexOf(":root[data-theme='dark']"));
 
   it.each([
     ['--space-3xs', '2px'],

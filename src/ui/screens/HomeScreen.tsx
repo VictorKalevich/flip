@@ -1,11 +1,13 @@
 import { gridForLevel } from '../../domain/levels';
 import type { Progress } from '../../domain/progress';
-import type { Lang, Settings } from '../../domain/settings';
-import { LANG_NAMES, type Strings } from '../../i18n/i18n';
+import type { Settings } from '../../domain/settings';
+import type { SudokuLevel } from '../../domain/sudokuGenerator';
+import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
-import { Segmented, Switch } from '../components/Controls';
-import { CardsIcon, ColorsIcon, EquationsIcon, SudokuIcon } from '../components/Icons';
+import { CardsIcon, ColorsIcon, EquationsIcon, Gear, SudokuIcon } from '../components/Icons';
 import { ModeTile } from '../components/ModeTile';
+
+export type UnfinishedGame = { game: 'sudoku'; level: SudokuLevel; elapsedMs: number } | { game: 'cards'; level: number };
 
 interface HomeScreenProps {
   s: Strings;
@@ -13,60 +15,51 @@ interface HomeScreenProps {
   progress: Progress;
   /** Лучшее время выбранного уровня судоку, с. */
   sudokuBest: number | null;
+  /** Незаконченная игра, в которую играли последней. */
+  unfinished: UnfinishedGame | null;
+  onResume: () => void;
+  onOpenSettings: () => void;
   onOpenSudoku: () => void;
   onOpenCards: () => void;
   onOpenColors: () => void;
   onOpenEquations: () => void;
-  onSettingsChange: (patch: Partial<Settings>) => void;
 }
 
-const LANGS: Lang[] = ['ru', 'en'];
-
-/** Главный экран: глобальные настройки и список игр (design.md «Главный», фича 004). */
+/** Главный экран: «Продолжить» и список игр (design.md «Главный», фичи 004 и 011). */
 export function HomeScreen({
   s,
   settings,
   progress,
   sudokuBest,
+  unfinished,
+  onResume,
+  onOpenSettings,
   onOpenSudoku,
   onOpenCards,
   onOpenColors,
   onOpenEquations,
-  onSettingsChange,
 }: HomeScreenProps) {
   const grid = gridForLevel(progress.level);
   const sudokuLevel = s.sudokuLevels[settings.sudokuLevel];
+  const describe = (game: UnfinishedGame) =>
+    game.game === 'sudoku'
+      ? s.unfinishedSudoku(s.sudokuLevels[game.level], clock(Math.floor(game.elapsedMs / 1000)))
+      : s.unfinishedCards(game.level);
   return (
     <main className="screen">
-      <header>
+      <header className="home-head">
         <h1 className="title-large">{s.appTitle}</h1>
-        <p className="subtitle">{s.appSubtitle}</p>
+        <button type="button" className="icon-btn" aria-label={s.settings} onClick={onOpenSettings}>
+          <Gear />
+        </button>
       </header>
 
-      <section className="section" aria-labelledby="settings-title">
-        <h2 className="section-title" id="settings-title">
-          {s.settings}
-        </h2>
-        <div className="panel settings">
-          <div className="row">
-            <span className="row__label" id="lang-label">
-              {s.language}
-            </span>
-            <Segmented
-              labelledBy="lang-label"
-              value={settings.lang}
-              options={LANGS.map((l) => ({ value: l, label: LANG_NAMES[l], lang: l }))}
-              onChange={(lang) => onSettingsChange({ lang })}
-            />
-          </div>
-          <div className="row">
-            <span className="row__label" id="sound-label">
-              {s.sound}
-            </span>
-            <Switch labelledBy="sound-label" checked={settings.sound} onChange={(sound) => onSettingsChange({ sound })} />
-          </div>
-        </div>
-      </section>
+      {unfinished && (
+        <button type="button" className="btn btn--primary btn--note" onClick={onResume}>
+          <span>{s.resume}</span>
+          <span className="btn__note">{describe(unfinished)}</span>
+        </button>
+      )}
 
       <section className="section section--games" aria-labelledby="games-title">
         <h2 className="section-title" id="games-title">

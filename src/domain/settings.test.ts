@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, detectLang, parseSettings } from './settings';
+import { defaultSettings, detectLang, parseSettings, resolveTheme } from './settings';
 
 const ALL_TYPES = ['linear', 'quadratic', 'power', 'exponential', 'logarithmic', 'radical'];
 
@@ -19,9 +19,35 @@ describe('detectLang', () => {
 });
 
 describe('defaultSettings', () => {
-  it('язык по системе, звук включён, набор «Животные», запоминание 15 с, 10 цветов, лишние и уникальные цвета, простые уравнения всех типов, лёгкое судоку', () => {
-    expect(defaultSettings('ru-RU')).toEqual({ lang: 'ru', sound: true, cardSet: 'animals', memorizeSeconds: 15, colorCount: 10, extraColors: true, uniqueColors: true, equationLevel: 'easy', equationTypes: ALL_TYPES, sudokuLevel: 'easy' });
-    expect(defaultSettings('en-GB')).toEqual({ lang: 'en', sound: true, cardSet: 'animals', memorizeSeconds: 15, colorCount: 10, extraColors: true, uniqueColors: true, equationLevel: 'easy', equationTypes: ALL_TYPES, sudokuLevel: 'easy' });
+  it('язык и тема по системе, звук включён, экран гаснет; у игр — свои умолчания', () => {
+    expect(defaultSettings('ru-RU')).toEqual({
+      lang: 'ru',
+      theme: 'system',
+      sound: true,
+      keepAwake: false,
+      cardSet: 'animals',
+      memorizeSeconds: 15,
+      colorCount: 10,
+      extraColors: true,
+      uniqueColors: true,
+      equationLevel: 'easy',
+      equationTypes: ALL_TYPES,
+      sudokuLevel: 'easy',
+    });
+    expect(defaultSettings('en-GB')).toEqual({ ...defaultSettings('ru-RU'), lang: 'en' });
+  });
+});
+
+describe('resolveTheme (011 FR-003)', () => {
+  it.each([
+    ['system', false, 'light'],
+    ['system', true, 'dark'],
+    ['light', true, 'light'],
+    ['light', false, 'light'],
+    ['dark', false, 'dark'],
+    ['dark', true, 'dark'],
+  ] as const)('%s, тёмная система: %s → %s', (theme, systemDark, expected) => {
+    expect(resolveTheme(theme, systemDark)).toBe(expected);
   });
 });
 
@@ -40,19 +66,30 @@ describe('parseSettings', () => {
     });
   });
 
-  it('данные до фич 004–009 (без настроек «Цветов», «Уравнений» и «Судоку») читаются без потерь', () => {
+  it('данные прежних версий (без настроек новых фич) читаются без потерь', () => {
     expect(parseSettings('{"lang":"en","sound":false,"cardSet":"food"}', 'ru-RU')).toEqual({
-      lang: 'en',
+      ...defaultSettings('en'),
       sound: false,
       cardSet: 'food',
-      memorizeSeconds: 15,
-      colorCount: 10,
-      extraColors: true,
-      uniqueColors: true,
-      equationLevel: 'easy',
-      equationTypes: ALL_TYPES,
-      sudokuLevel: 'easy',
     });
+  });
+
+  it.each([
+    ['"light"', 'light'],
+    ['"dark"', 'dark'],
+    ['"system"', 'system'],
+    ['"sepia"', 'system'],
+    ['true', 'system'],
+  ])('тема %s → %s (011 FR-003)', (saved, expected) => {
+    expect(parseSettings(`{"theme":${saved}}`, 'ru').theme).toBe(expected);
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    ['"yes"', false],
+  ])('«Не гасить экран» %s → %s (011 FR-004)', (saved, expected) => {
+    expect(parseSettings(`{"keepAwake":${saved}}`, 'ru').keepAwake).toBe(expected);
   });
 
   it.each([

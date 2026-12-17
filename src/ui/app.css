@@ -95,11 +95,12 @@ p {
   line-height: 1.1;
 }
 
-.subtitle {
-  margin-top: var(--space-2xs);
-  font-size: var(--text-m);
-  font-weight: 500;
-  color: var(--muted);
+/* Значок — по краю экрана, его зона нажатия шире. */
+.home-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: calc(var(--space-xs) * -1);
 }
 
 .section {
@@ -140,6 +141,18 @@ p {
   border-color: transparent;
   color: var(--primaryInk);
   font-weight: 700;
+}
+
+.btn--note {
+  flex-direction: column;
+  gap: 0;
+  padding: var(--space-xs) var(--space-l);
+}
+
+.btn__note {
+  font-size: var(--text-s);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .btn--ghost {
@@ -309,6 +322,11 @@ p {
   font-size: var(--text-l);
 }
 
+.row__text {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
 /* Строка с галочкой (фича 007) */
 .check-row {
   display: flex;
@@ -439,6 +457,11 @@ p {
     color var(--dur-ui) var(--ease-out);
 }
 
+/* Во всю ширину панели: три подписи помещаются и на экране 320. */
+.row--stack .segmented__item {
+  padding: 0 var(--space-2xs);
+}
+
 .segmented__item[aria-pressed='true'] {
   background: var(--segmentOn);
   color: var(--ink);
@@ -464,6 +487,11 @@ p {
 
 .switch[aria-checked='true'] {
   background: var(--primary);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .switch__thumb {
