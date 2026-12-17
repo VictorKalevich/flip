@@ -4,9 +4,21 @@ import { gridForLevel, pairsForGrid } from '../domain/levels';
 import { type MemoryGame, isWon, newGame } from '../domain/memoryGame';
 import { completeLevel } from '../domain/progress';
 import type { Settings } from '../domain/settings';
+import { type SudokuGame, isAssisted, newSudokuGame } from '../domain/sudokuGame';
+import { generateSudoku } from '../domain/sudokuGenerator';
+import { addResult } from '../domain/sudokuStats';
 import { strings } from '../i18n/i18n';
 import { setReloadAllowed } from '../pwa/registerUpdates';
-import { loadProgress, loadSettings, saveProgress, saveSettings } from '../storage/local';
+import {
+  loadProgress,
+  loadSettings,
+  loadSudokuGames,
+  loadSudokuStats,
+  saveProgress,
+  saveSettings,
+  saveSudokuGames,
+  saveSudokuStats,
+} from '../storage/local';
 import { rng } from './random';
 import { CardsModeScreen } from './screens/CardsModeScreen';
 import { CardsScreen, type CardsSession } from './screens/CardsScreen';
@@ -15,8 +27,13 @@ import { ColorsScreen } from './screens/ColorsScreen';
 import { EquationsModeScreen } from './screens/EquationsModeScreen';
 import { EquationsScreen } from './screens/EquationsScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { SudokuModeScreen } from './screens/SudokuModeScreen';
+import { SudokuScreen } from './screens/SudokuScreen';
 
-type Screen = 'home' | 'cards-mode' | 'cards' | 'colors-mode' | 'colors' | 'equations-mode' | 'equations';
+type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
+type Screen = 'home' | GameScreen | `${GameScreen}-mode`;
+
+const GAME_SCREENS: readonly Screen[] = ['sudoku', 'cards', 'colors', 'equations'] satisfies GameScreen[];
 
 let sessionCount = 0;
 
@@ -30,6 +47,9 @@ export function App() {
   const [progress, setProgress] = useState(loadProgress);
   const [screen, setScreen] = useState<Screen>('home');
   const [session, setSession] = useState<CardsSession | null>(null);
+  const [sudokuGames, setSudokuGames] = useState(loadSudokuGames);
+  const [sudokuStats, setSudokuStats] = useState(loadSudokuStats);
+  const [sudoku, setSudoku] = useState<{ id: number; game: SudokuGame } | null>(null);
   const s = strings(settings.lang);
 
   useEffect(() => {
@@ -39,7 +59,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
     // Новая версия перезагружает страницу только вне игры — партия не прерывается (001 FR-019, 004).
-    setReloadAllowed(screen !== 'cards' && screen !== 'colors' && screen !== 'equations');
+    setReloadAllowed(!GAME_SCREENS.includes(screen));
   }, [screen]);
 
   const changeSettings = (patch: Partial<Settings>) => {
@@ -76,6 +96,66 @@ export function App() {
     setProgress(next);
     saveProgress(next);
   };
+
+  const { sudokuLevel } = settings;
+  const savedSudoku = sudokuGames[sudokuLevel] ?? null;
+
+  const openSudoku = (game: SudokuGame) => {
+    setSudoku({ id: ++sessionCount, game });
+    setScreen('sudoku');
+  };
+
+  const startSudoku = () => openSudoku(newSudokuGame(generateSudoku(sudokuLevel, rng)));
+
+  const keepSudoku = (game: SudokuGame) => {
+    const next = { ...sudokuGames, [game.level]: game };
+    setSudokuGames(next);
+    saveSudokuGames(next);
+  };
+
+  const finishSudoku = (game: SudokuGame) => {
+    const { [game.level]: _finished, ...next } = sudokuGames;
+    setSudokuGames(next);
+    saveSudokuGames(next);
+    if (isAssisted(game)) return;
+    const stats = addResult(sudokuStats, game.level, Math.floor(game.elapsedMs / 1000));
+    setSudokuStats(stats);
+    saveSudokuStats(stats);
+  };
+
+  if (screen === 'sudoku' && sudoku) {
+    return (
+      <SudokuScreen
+        key={sudoku.id}
+        s={s}
+        soundOn={settings.sound}
+        initialGame={sudoku.game}
+        best={sudokuStats[sudoku.game.level].bestSeconds}
+        onSave={keepSudoku}
+        onFinish={finishSudoku}
+        onNewGame={startSudoku}
+        onBack={() => setScreen('sudoku-mode')}
+        onMenu={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'sudoku-mode') {
+    return (
+      <SudokuModeScreen
+        s={s}
+        level={sudokuLevel}
+        stats={sudokuStats}
+        saved={savedSudoku}
+        onLevelChange={(level) => changeSettings({ sudokuLevel: level })}
+        onStart={() => {
+          if (!savedSudoku || window.confirm(s.newGameConfirm)) startSudoku();
+        }}
+        onResume={() => savedSudoku && openSudoku(savedSudoku)}
+        onBack={() => setScreen('home')}
+      />
+    );
+  }
 
   if (screen === 'cards' && session) {
     return (
@@ -155,6 +235,8 @@ export function App() {
       s={s}
       settings={settings}
       progress={progress}
+      sudokuBest={sudokuStats[sudokuLevel].bestSeconds}
+      onOpenSudoku={() => setScreen('sudoku-mode')}
       onOpenCards={() => setScreen('cards-mode')}
       onOpenColors={() => setScreen('colors-mode')}
       onOpenEquations={() => setScreen('equations-mode')}

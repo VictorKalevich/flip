@@ -19,9 +19,9 @@ describe('detectLang', () => {
 });
 
 describe('defaultSettings', () => {
-  it('язык по системе, звук включён, набор «Животные», запоминание 15 с, 10 цветов, лишние и уникальные цвета, простые уравнения всех типов', () => {
-    expect(defaultSettings('ru-RU')).toEqual({ lang: 'ru', sound: true, cardSet: 'animals', memorizeSeconds: 15, colorCount: 10, extraColors: true, uniqueColors: true, equationLevel: 'easy', equationTypes: ALL_TYPES });
-    expect(defaultSettings('en-GB')).toEqual({ lang: 'en', sound: true, cardSet: 'animals', memorizeSeconds: 15, colorCount: 10, extraColors: true, uniqueColors: true, equationLevel: 'easy', equationTypes: ALL_TYPES });
+  it('язык по системе, звук включён, набор «Животные», запоминание 15 с, 10 цветов, лишние и уникальные цвета, простые уравнения всех типов, лёгкое судоку', () => {
+    expect(defaultSettings('ru-RU')).toEqual({ lang: 'ru', sound: true, cardSet: 'animals', memorizeSeconds: 15, colorCount: 10, extraColors: true, uniqueColors: true, equationLevel: 'easy', equationTypes: ALL_TYPES, sudokuLevel: 'easy' });
+    expect(defaultSettings('en-GB')).toEqual({ lang: 'en', sound: true, cardSet: 'animals', memorizeSeconds: 15, colorCount: 10, extraColors: true, uniqueColors: true, equationLevel: 'easy', equationTypes: ALL_TYPES, sudokuLevel: 'easy' });
   });
 });
 
@@ -40,7 +40,7 @@ describe('parseSettings', () => {
     });
   });
 
-  it('данные до фич 004–007 (без настроек «Цветов» и «Уравнений») читаются без потерь', () => {
+  it('данные до фич 004–009 (без настроек «Цветов», «Уравнений» и «Судоку») читаются без потерь', () => {
     expect(parseSettings('{"lang":"en","sound":false,"cardSet":"food"}', 'ru-RU')).toEqual({
       lang: 'en',
       sound: false,
@@ -51,7 +51,19 @@ describe('parseSettings', () => {
       uniqueColors: true,
       equationLevel: 'easy',
       equationTypes: ALL_TYPES,
+      sudokuLevel: 'easy',
     });
+  });
+
+  it.each([
+    ['"easy"', 'easy'],
+    ['"medium"', 'medium'],
+    ['"hard"', 'hard'],
+    ['"extreme"', 'extreme'],
+    ['"insane"', 'easy'],
+    ['4', 'easy'],
+  ])('сложность судоку %s → %s (009 FR-002)', (saved, expected) => {
+    expect(parseSettings(`{"sudokuLevel":${saved}}`, 'ru').sudokuLevel).toBe(expected);
   });
 
   it.each([

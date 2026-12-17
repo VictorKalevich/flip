@@ -15,6 +15,7 @@ import {
   verdict,
 } from '../../domain/colorMemory';
 import type { Strings } from '../../i18n/i18n';
+import { clock } from '../clock';
 import { Balloons } from '../components/Balloons';
 import { Check, ChevronLeft, Cross } from '../components/Icons';
 import { TopBar } from '../components/TopBar';
@@ -35,11 +36,6 @@ interface ColorsScreenProps {
 const TICK_MS = 250;
 /** Больше ячеек в одном столбце не помещается по 44 pt (design.md «Полоска цветов»). */
 const MAX_COLUMN = 10;
-
-function clock(ms: number): string {
-  const secs = Math.ceil(ms / 1000);
-  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-}
 
 /** Режим «Цвета» (design.md «Режим „Цвета“»). Правила и фазы — src/domain/colorMemory.ts. */
 export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound, initialNow }: ColorsScreenProps) {
@@ -94,13 +90,10 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
   };
 
   const left = timeLeft(round, now);
+  const time = clock(Math.ceil(left / 1000));
   const duration = round.phase === 'memorize' ? round.memorizeMs : RECALL_MS;
   const subtitle =
-    round.phase === 'memorize'
-      ? s.colorsMemorize(clock(left))
-      : recall
-        ? s.colorsRecall(clock(left))
-        : s.colorsResult;
+    round.phase === 'memorize' ? s.colorsMemorize(time) : recall ? s.colorsRecall(time) : s.colorsResult;
 
   return (
     <main className="screen screen--game">

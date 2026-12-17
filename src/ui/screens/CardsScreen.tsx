@@ -93,11 +93,12 @@ export function CardsScreen({ session, s, soundOn, onGameChange, onWin, onRestar
       </p>
       {showWin && (
         <Celebration
-          level={level}
-          moves={game.moves}
-          nextCards={nextGrid.short * nextGrid.long}
+          title={s.winTitle(level)}
+          lines={[s.winMoves(game.moves), s.winNext(nextGrid.short * nextGrid.long)]}
+          actionLabel={s.nextLevel}
+          balloons
           s={s}
-          onNext={onNext}
+          onAction={onNext}
           onMenu={onMenu}
         />
       )}

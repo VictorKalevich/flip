@@ -39,6 +39,77 @@ export function Restart({ className = 'icon' }: IconProps) {
   );
 }
 
+/** Значок режима «Судоку»: сетка 3×3 с заполненными клетками. */
+export function SudokuIcon({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className} strokeWidth={2}>
+      <path
+        d="M9.2 3.5h5.6v5.7H9.2zM3.5 9.2h5.7v5.6H3.5zM14.8 9.2h5.7v5.6h-5.7zM9.2 14.8h5.6v5.7H9.2z"
+        fill="currentColor"
+        fillOpacity="0.25"
+        stroke="none"
+      />
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17" />
+    </svg>
+  );
+}
+
+export function Undo({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M8.5 5L4 9.5 8.5 14" />
+      <path d="M4 9.5h10a5.5 5.5 0 0 1 0 11H9" />
+    </svg>
+  );
+}
+
+export function Pencil({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z" />
+      <path d="M14 6.5l3.5 3.5" />
+    </svg>
+  );
+}
+
+/** Все пометки сразу: точки на местах цифр. */
+export function NotesGrid({ className = 'icon' }: IconProps) {
+  const places = [5.5, 12, 18.5];
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      {places.flatMap((y) => places.map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="currentColor" />))}
+    </svg>
+  );
+}
+
+export function Bulb({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M9 17c0-2-3-3.5-3-7.5a6 6 0 0 1 12 0c0 4-3 5.5-3 7.5z" />
+      <path d="M10 20.5h4" />
+    </svg>
+  );
+}
+
+export function Eye({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </svg>
+  );
+}
+
+export function Backspace({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M8.5 5.5H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8.5L2.5 12z" />
+      <path d="M11.5 9.5l5 5M16.5 9.5l-5 5" />
+    </svg>
+  );
+}
+
 /** Значок режима «Карточки»: две карточки. */
 export function CardsIcon({ className = 'icon' }: IconProps) {
   return (

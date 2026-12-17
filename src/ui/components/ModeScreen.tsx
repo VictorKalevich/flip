@@ -13,6 +13,8 @@ interface ModeScreenProps {
   settings: ReactNode;
   /** Дополнительные действия под панелью. */
   extra?: ReactNode;
+  /** Ещё одна секция под настройками. */
+  more?: ReactNode;
   actionLabel: string;
   /** Что нужно сделать перед запуском: подсказка над кнопкой, кнопка недоступна. */
   blocked?: string;
@@ -29,6 +31,7 @@ export function ModeScreen({
   badge,
   settings,
   extra,
+  more,
   actionLabel,
   blocked,
   onAction,
@@ -56,6 +59,7 @@ export function ModeScreen({
         <div className="panel settings">{settings}</div>
         {extra}
       </section>
+      {more}
       <div className="mode-actions">
         <p className="mode-hint" role="status">
           {blocked}

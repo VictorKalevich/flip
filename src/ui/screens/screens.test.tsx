@@ -8,16 +8,31 @@ import { X, log, num, plus, pow, ratio, root, times, tokens } from '../../domain
 import { flip, newGame } from '../../domain/memoryGame';
 import { mulberry32 } from '../../domain/rng';
 import type { Settings } from '../../domain/settings';
+import {
+  type SudokuGame,
+  addTime,
+  enterDigit,
+  newSudokuGame,
+  openHint,
+  revealAnswer,
+  toggleNote,
+} from '../../domain/sudokuGame';
+import type { SudokuLevel } from '../../domain/sudokuGenerator';
+import { parseDigits } from '../../domain/sudokuGrid';
+import { addResult, emptyStats } from '../../domain/sudokuStats';
 import { en, ru } from '../../i18n/strings';
 import { Celebration } from '../components/Celebration';
 import { MathView } from '../components/MathView';
 import { MemoryCard } from '../components/MemoryCard';
+import { SudokuResult } from '../components/SudokuResult';
 import { CardsModeScreen } from './CardsModeScreen';
 import { ColorsModeScreen } from './ColorsModeScreen';
 import { ColorsScreen } from './ColorsScreen';
 import { EquationsModeScreen } from './EquationsModeScreen';
 import { EquationsScreen } from './EquationsScreen';
 import { HomeScreen } from './HomeScreen';
+import { SudokuModeScreen } from './SudokuModeScreen';
+import { SudokuScreen } from './SudokuScreen';
 
 const noop = () => undefined;
 
@@ -31,15 +46,18 @@ const SETTINGS: Settings = {
   uniqueColors: true,
   equationLevel: 'medium',
   equationTypes: EQUATION_TYPES,
+  sudokuLevel: 'hard',
 };
 
 describe('HomeScreen (004 FR-001)', () => {
-  const render = (level: number, s = ru, patch: Partial<Settings> = {}) =>
+  const render = (level: number, s = ru, patch: Partial<Settings> = {}, sudokuBest: number | null = null) =>
     renderToStaticMarkup(
       <HomeScreen
         s={s}
         settings={{ ...SETTINGS, lang: s === ru ? 'ru' : 'en', ...patch }}
         progress={{ level }}
+        sudokuBest={sudokuBest}
+        onOpenSudoku={noop}
         onOpenCards={noop}
         onOpenColors={noop}
         onOpenEquations={noop}
@@ -65,11 +83,20 @@ describe('HomeScreen (004 FR-001)', () => {
 
   it('плитки режимов с уровнем и временем запоминания (004 FR-008)', () => {
     const html = render(3);
-    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(3);
+    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(4);
     expect(html).toContain('Уровень 3 · 24 карточки');
     expect(html).toContain('Показ 30 с · ответ 1 мин');
     expect(html).toContain('Запомни полоску из 10 цветов');
     expect(render(3, en, { colorCount: 14 })).toContain('Remember a strip of 14 colors');
+  });
+
+  it('«Судоку» — первая игра, с уровнем и его лучшим временем (009 FR-001)', () => {
+    const html = render(3);
+    expect(html.indexOf('mode-tile')).toBeLessThan(html.indexOf('>Судоку<'));
+    expect(html.indexOf('>Судоку<')).toBeLessThan(html.indexOf('>Карточки<'));
+    expect(html).toContain('class="badge">Сложный<');
+    expect(render(3, ru, {}, 605)).toContain('class="badge">Сложный · лучшее 10:05<');
+    expect(render(3, en, { sudokuLevel: 'extreme' })).toContain('class="badge">Extreme<');
   });
 
   it('«Уравнения» — под «Цветами», с выбранной сложностью (007 FR-001)', () => {
@@ -379,12 +406,195 @@ describe('MathView — запись формул (007 FR-010)', () => {
 });
 
 describe('Celebration', () => {
-  it('номер уровня, ходы, следующее поле и кнопки (FR-009)', () => {
-    const html = renderToStaticMarkup(
-      <Celebration level={1} moves={11} nextCards={20} s={ru} onNext={noop} onMenu={noop} />,
+  const render = (balloons: boolean) =>
+    renderToStaticMarkup(
+      <Celebration
+        title="Уровень 1 пройден!"
+        lines={['Ходов: 11', 'Дальше: 20 карточек']}
+        actionLabel="Следующий уровень"
+        balloons={balloons}
+        s={ru}
+        onAction={noop}
+        onMenu={noop}
+      />,
     );
-    for (const text of ['Уровень 1 пройден!', 'Ходов: 11', 'Дальше: 20 карточек', 'Следующий уровень', 'В меню'])
+
+  it('заголовок, строки текста и кнопки (FR-009)', () => {
+    const html = render(true);
+    for (const text of ['Уровень 1 пройден!', 'Ходов: 11<br/>Дальше: 20 карточек', 'Следующий уровень', 'В меню'])
       expect(html).toContain(text);
     expect(html.match(/class="balloon"/g)?.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('шарики — только когда их задаёт игра (009)', () => {
+    expect(render(false)).not.toContain('balloon');
+  });
+});
+
+describe('Судоку (009)', () => {
+  const givens = parseDigits('530070000600195000098000060800060003400803001700020006060000280000419005000080079')!;
+  const solution = parseDigits('534678912672195348198342567859761423426853791713924856961537284287419635345286179')!;
+  const start = (level: SudokuLevel = 'hard') => addTime(newSudokuGame({ level, givens, solution }), 754_900);
+  const solved = (level: SudokuLevel = 'hard') => ({ ...start(level), values: solution });
+
+  describe('экран режима', () => {
+    const render = (patch: Partial<Parameters<typeof SudokuModeScreen>[0]> = {}) =>
+      renderToStaticMarkup(
+        <SudokuModeScreen
+          s={ru}
+          level="hard"
+          stats={addResult(addResult(emptyStats(), 'hard', 605), 'hard', 895)}
+          saved={null}
+          onLevelChange={noop}
+          onStart={noop}
+          onResume={noop}
+          onBack={noop}
+          {...patch}
+        />,
+      );
+
+    it('четыре уровня с пояснениями, выбран один; «Начать» (FR-002)', () => {
+      const html = render();
+      expect(html).toContain('role="radiogroup"');
+      expect(html.match(/role="radio"/g)).toHaveLength(4);
+      expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+      for (const text of [...Object.values(ru.sudokuLevels), ...Object.values(ru.sudokuLevelTexts)]) expect(html).toContain(text);
+      expect(html).toMatch(/aria-checked="true"(?:(?!role="radio").)*Сложный/);
+      expect(html).toContain('class="btn btn--primary">Начать<');
+      expect(html).not.toContain('Новая игра');
+    });
+
+    it('статистика выбранного уровня (FR-011)', () => {
+      const html = render();
+      expect(html).toContain('Статистика: Сложный');
+      const values = (markup: string) => [...markup.matchAll(/class="stats__value">([^<]*)</g)].map((m) => m[1]);
+      expect(values(html)).toEqual(['2', '10:05', '12:30']);
+      expect(values(render({ level: 'easy' }))).toEqual(['0', '—', '—']);
+    });
+
+    it('незаконченная игра — «Продолжить» со временем и «Новая игра» (FR-013)', () => {
+      const html = render({ saved: start() });
+      expect(html).toContain('class="btn btn--primary">Продолжить · 12:34<');
+      expect(html).toContain('class="btn btn--ghost">Новая игра<');
+      expect(html).not.toContain('>Начать<');
+    });
+  });
+
+  describe('игра', () => {
+    const render = (game = start(), best: number | null = null) =>
+      renderToStaticMarkup(
+        <SudokuScreen
+          s={ru}
+          soundOn={false}
+          initialGame={game}
+          best={best}
+          onSave={noop}
+          onFinish={noop}
+          onNewGame={noop}
+          onBack={noop}
+          onMenu={noop}
+        />,
+      );
+    const cells = (html: string) => html.match(/class="sudoku__cell"/g) ?? [];
+
+    it('вверху время, уровень и рекорд (FR-005)', () => {
+      expect(render()).toContain('class="topbar__title">12:34<');
+      expect(render()).toContain('class="topbar__subtitle">Сложный<');
+      expect(render(start(), 605)).toContain('Сложный · лучшее 10:05');
+    });
+
+    it('81 клетка с подписями: условие, пусто, своя цифра, пометки, ошибка (FR-015)', () => {
+      let game = enterDigit(start(), 2, 4);
+      game = toggleNote(toggleNote(game, 3, 6), 3, 2);
+      game = enterDigit(game, 40, 8);
+      const html = render(game);
+      expect(cells(html)).toHaveLength(81);
+      for (const label of [
+        'Строка 1, столбец 1: 5, условие',
+        'Строка 1, столбец 3: 4',
+        'Строка 1, столбец 4: пометки 2, 6',
+        'Строка 1, столбец 6: пусто',
+        'Строка 5, столбец 5: 8, ошибка',
+      ])
+        expect(html).toContain(`aria-label="${label}"`);
+      expect(html).toContain('data-kind="given"');
+      expect(html).toContain('data-kind="player"');
+      expect(html.match(/data-error="true"/g)!.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('клавиши с остатком цифр, действия; «Заполнить» — только на «Сложном» и «Экстриме»', () => {
+      const html = render();
+      expect(html.match(/class="key"/g)).toHaveLength(10);
+      expect(html).toContain('aria-label="7, осталось 6"');
+      for (const label of ['Отменить', 'Пометки', 'Заполнить', 'Подсказка', 'Ответ']) expect(html).toContain(`>${label}<`);
+      expect(html).toContain('aria-label="Показать ответ"');
+      expect(render(start('extreme'))).toContain('>Заполнить<');
+      expect(render(start('easy'))).not.toContain('>Заполнить<');
+      expect(render(start('medium'))).not.toContain('>Заполнить<');
+    });
+
+    it('цифра, стоящая 9 раз, и отмена без ходов недоступны', () => {
+      const without4: SudokuGame = { ...start(), values: solution.map((d, c) => (c === 2 ? 0 : d)) };
+      const html = render(without4);
+      expect(html.match(/class="key"[^>]*disabled=""/g)).toHaveLength(8);
+      expect(html).toMatch(/aria-label="4, осталось 1"/);
+      expect(html).toMatch(/class="tool" disabled=""[^>]*>(?:(?!<\/button>).)*Отменить/);
+    });
+
+    it('после подсказки вместо рекорда — пометка, клетка подсказки отличается (US4)', () => {
+      const html = render(openHint(start(), 2), 605);
+      expect(html).toContain('Сложный · с подсказками');
+      expect(html).not.toContain('лучшее');
+      expect(html).toContain('aria-label="Строка 1, столбец 3: 4, подсказка"');
+      expect(html).toContain('data-kind="help"');
+    });
+
+    it('показан ответ: решение на поле, «В меню» и «Новая игра» вместо клавиш (FR-010)', () => {
+      const html = render(revealAnswer(enterDigit(enterDigit(start(), 2, 4), 3, 1)));
+      expect(html).toContain('Сложный · показан ответ');
+      expect(html).toContain('aria-label="Строка 1, столбец 3: 4"');
+      expect(html).toContain('aria-label="Строка 1, столбец 4: 6, подсказка"');
+      expect(html).not.toContain('пусто');
+      expect(html).not.toContain('class="key"');
+      expect(html).not.toContain('Подсказка<');
+      expect(html).toContain('class="btn btn--primary">Новая игра<');
+      expect(html).toContain('class="btn">В меню<');
+    });
+  });
+
+  describe('окно после решения (FR-011, FR-012)', () => {
+    const render = (game: SudokuGame, best: number | null) =>
+      renderToStaticMarkup(<SudokuResult game={game} best={best} s={ru} onNewGame={noop} onMenu={noop} />);
+
+    it('побит рекорд — шарики, «Лучшее время!», прежнее время и разница', () => {
+      const html = render(solved(), 909);
+      for (const text of ['Лучшее время!', 'Сложный · 12:34', 'Было 15:09, быстрее на 2:35', 'Новая игра', 'В меню'])
+        expect(html).toContain(text);
+      expect(html).toContain('class="balloon"');
+    });
+
+    it('первое решение уровня — шарики, но не «Лучшее время!»', () => {
+      const html = render(solved(), null);
+      expect(html).toContain('Судоку решено!');
+      expect(html).toContain('Первый результат на этом уровне');
+      expect(html).toContain('class="balloon"');
+      expect(html).not.toContain('Лучшее время');
+    });
+
+    it('рекорд не побит — без шариков, с лучшим временем', () => {
+      for (const best of [600, 754]) {
+        const html = render(solved(), best);
+        expect(html).toContain('Судоку решено!');
+        expect(html).toContain('Лучшее время: 1');
+        expect(html).not.toContain('balloon');
+      }
+    });
+
+    it('с подсказками — без рекорда и шариков, с объяснением', () => {
+      const html = render({ ...solved(), hinted: [2] }, 909);
+      expect(html).toContain('Судоку решено!');
+      expect(html).toContain('С подсказками результат не идёт в статистику');
+      expect(html).not.toContain('balloon');
+    });
   });
 });
