@@ -1,38 +1,43 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import type { Strings } from '../../i18n/i18n';
 import { Balloons } from './Balloons';
 import { Trophy } from './Icons';
 
 interface CelebrationProps {
-  level: number;
-  moves: number;
-  nextCards: number;
+  title: string;
+  /** Текст под заголовком, построчно. */
+  lines: readonly string[];
+  actionLabel: string;
+  balloons: boolean;
   s: Strings;
-  onNext: () => void;
+  onAction: () => void;
   onMenu: () => void;
 }
 
-/** Поздравление с прохождением уровня: шарики и окно (design.md «Поздравление»). */
-export function Celebration({ level, moves, nextCards, s, onNext, onMenu }: CelebrationProps) {
-  const nextRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => nextRef.current?.focus({ preventScroll: true }), []);
+/** Окно в конце игры, с шариками или без (design.md «Поздравление»). */
+export function Celebration({ title, lines, actionLabel, balloons, s, onAction, onMenu }: CelebrationProps) {
+  const actionRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => actionRef.current?.focus({ preventScroll: true }), []);
 
   return (
     <div className="celebration">
-      <Balloons />
+      {balloons && <Balloons />}
       <div className="panel celebration__card" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
         <Trophy className="celebration__trophy" />
         <h2 className="celebration__title" id="celebration-title">
-          {s.winTitle(level)}
+          {title}
         </h2>
         <p className="celebration__text">
-          {s.winMoves(moves)}
-          <br />
-          {s.winNext(nextCards)}
+          {lines.map((line, i) => (
+            <Fragment key={line}>
+              {i > 0 && <br />}
+              {line}
+            </Fragment>
+          ))}
         </p>
         <div className="celebration__actions">
-          <button type="button" className="btn btn--primary" ref={nextRef} onClick={onNext}>
-            {s.nextLevel}
+          <button type="button" className="btn btn--primary" ref={actionRef} onClick={onAction}>
+            {actionLabel}
           </button>
           <button type="button" className="btn" onClick={onMenu}>
             {s.toMenu}

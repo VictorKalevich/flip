@@ -32,19 +32,25 @@ function contrast(a: string, b: string): number {
 
 const THEME_TOKENS = ['bg', 'surface', 'ink', 'muted', 'line', 'track', 'primary', 'primaryInk', 'primarySoft',
   'primaryText', 'cardBack', 'cardBackMark', 'success', 'successSoft', 'successEdge', 'danger', 'dangerSoft', 'gold',
-  'tray', 'trayLine'];
+  'tray', 'trayLine', 'cellMark'];
 
 const TEXT_PAIRS: Array<[string, string]> = [
   ['ink', 'bg'],
   ['ink', 'surface'],
   ['ink', 'primarySoft'],
   ['ink', 'successSoft'],
+  ['ink', 'track'],
+  ['ink', 'cellMark'],
   ['muted', 'bg'],
   ['muted', 'surface'],
+  ['muted', 'track'],
+  ['muted', 'cellMark'],
   ['primaryInk', 'primary'],
   ['primaryText', 'bg'],
   ['primaryText', 'surface'],
   ['primaryText', 'primarySoft'],
+  ['primaryText', 'track'],
+  ['primaryText', 'cellMark'],
   ['success', 'successSoft'],
   ['success', 'surface'],
   ['danger', 'dangerSoft'],

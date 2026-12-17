@@ -2,14 +2,18 @@ import { gridForLevel } from '../../domain/levels';
 import type { Progress } from '../../domain/progress';
 import type { Lang, Settings } from '../../domain/settings';
 import { LANG_NAMES, type Strings } from '../../i18n/i18n';
+import { clock } from '../clock';
 import { Segmented, Switch } from '../components/Controls';
-import { CardsIcon, ColorsIcon, EquationsIcon } from '../components/Icons';
+import { CardsIcon, ColorsIcon, EquationsIcon, SudokuIcon } from '../components/Icons';
 import { ModeTile } from '../components/ModeTile';
 
 interface HomeScreenProps {
   s: Strings;
   settings: Settings;
   progress: Progress;
+  /** Лучшее время выбранного уровня судоку, с. */
+  sudokuBest: number | null;
+  onOpenSudoku: () => void;
   onOpenCards: () => void;
   onOpenColors: () => void;
   onOpenEquations: () => void;
@@ -23,12 +27,15 @@ export function HomeScreen({
   s,
   settings,
   progress,
+  sudokuBest,
+  onOpenSudoku,
   onOpenCards,
   onOpenColors,
   onOpenEquations,
   onSettingsChange,
 }: HomeScreenProps) {
   const grid = gridForLevel(progress.level);
+  const sudokuLevel = s.sudokuLevels[settings.sudokuLevel];
   return (
     <main className="screen">
       <header>
@@ -65,6 +72,13 @@ export function HomeScreen({
         <h2 className="section-title" id="games-title">
           {s.games}
         </h2>
+        <ModeTile
+          icon={<SudokuIcon />}
+          title={s.modeSudoku}
+          text={s.modeSudokuText}
+          badge={sudokuBest === null ? sudokuLevel : s.levelWithBest(sudokuLevel, clock(sudokuBest))}
+          onClick={onOpenSudoku}
+        />
         <ModeTile
           icon={<CardsIcon />}
           title={s.modeCards}

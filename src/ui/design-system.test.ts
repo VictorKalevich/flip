@@ -96,6 +96,32 @@ describe('плашки поверх карточки уравнения (фич�
   });
 });
 
+describe('прокрутка и поле судоку (фича 009)', () => {
+  const app = files[1]!.css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (selector: string) => app.split(`\n${selector} {`)[1]?.split('}')[0] ?? '';
+
+  it('экран растёт с содержимым, страница прокручивается: список игр может быть любой длины (FR-014)', () => {
+    expect(rule('.screen')).toMatch(/min-height: 100dvh;/);
+    for (const selector of ['.screen', 'html,\nbody', 'body', '.section', '.section--games']) {
+      expect(rule(selector), selector).not.toMatch(/overflow(-y)?:|(^|\s)(max-)?height:|touch-action: none|position: fixed/);
+    }
+  });
+
+  it('клетка — целое число пикселей, не больше 60, поле помещается по ширине и высоте', () => {
+    expect(rule('.sudoku-area')).toMatch(/container-type: size;/);
+    expect(rule('.sudoku')).toMatch(/--cell: min\(60px, round\(down, \(min\(100cqw, 100cqh\) - 4px\) \/ 9, 1px\)\);/);
+  });
+
+  it('ошибка видна не только цветом', () => {
+    expect(rule(".sudoku__cell[data-error='true']")).toMatch(/text-decoration: underline/);
+  });
+
+  it('клавиши и действия — не ниже 44 pt', () => {
+    expect(rule('.key')).toMatch(/min-height: var\(--control-h\);/);
+    expect(rule('.tool')).toMatch(/min-height: var\(--row-h\);/);
+  });
+});
+
 describe('шкалы токенов', () => {
   const theme = files[0]!.css;
   const root = theme.slice(theme.indexOf(':root'), theme.indexOf('@media'));

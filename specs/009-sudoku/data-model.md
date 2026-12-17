@@ -56,6 +56,7 @@ undo(game)                     предыдущее состояние; откр
 hintCell(game, selected)       выбранная пустая или неверная → первая неверная → easiestCell
 openHint(game, cell)           верная цифра, клетка — в hinted
 revealAnswer(game)             revealed = true
+shownDigits(game)              что видно на поле: values, после ответа — solution
 addTime(game, ms)              после конца игры не растёт
 errorCells(game)               повторы; на «Лёгком» — ещё и неверные
 digitsLeft(game)               9 − сколько цифр стоит на поле, не меньше 0

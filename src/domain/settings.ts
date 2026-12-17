@@ -8,6 +8,7 @@ import {
 } from './colorMemory';
 import type { EquationOptions } from './equationGame';
 import { EQUATION_LEVELS, EQUATION_TYPES } from './equations';
+import { SUDOKU_LEVELS, type SudokuLevel } from './sudokuGenerator';
 
 export type Lang = 'ru' | 'en';
 
@@ -18,6 +19,8 @@ export interface Settings extends RoundOptions, EquationOptions {
   sound: boolean;
   /** Режим «Карточки» — на экране режима. */
   cardSet: CardSetId;
+  /** Режим «Судоку» — на экране режима (фича 009). */
+  sudokuLevel: SudokuLevel;
 }
 
 /** Язык по умолчанию — по языку системы (FR-016). */
@@ -36,6 +39,7 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     uniqueColors: true,
     equationLevel: 'easy',
     equationTypes: EQUATION_TYPES,
+    sudokuLevel: 'easy',
   };
 }
 
@@ -49,8 +53,8 @@ export function parseSettings(raw: string | null, systemLang: string | undefined
     return defaults;
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return defaults;
-  const { lang, sound, cardSet, memorizeSeconds, colorCount, extraColors, uniqueColors, equationLevel, equationTypes } =
-    data as Record<string, unknown>;
+  const { lang, sound, cardSet, memorizeSeconds, colorCount, extraColors, uniqueColors } = data as Record<string, unknown>;
+  const { equationLevel, equationTypes, sudokuLevel } = data as Record<string, unknown>;
   const savedTypes = Array.isArray(equationTypes) ? EQUATION_TYPES.filter((t) => equationTypes.includes(t)) : [];
   return {
     lang: lang === 'ru' || lang === 'en' ? lang : defaults.lang,
@@ -62,5 +66,6 @@ export function parseSettings(raw: string | null, systemLang: string | undefined
     uniqueColors: typeof uniqueColors === 'boolean' ? uniqueColors : defaults.uniqueColors,
     equationLevel: EQUATION_LEVELS.find((level) => level === equationLevel) ?? defaults.equationLevel,
     equationTypes: savedTypes.length > 0 ? savedTypes : defaults.equationTypes,
+    sudokuLevel: SUDOKU_LEVELS.find((level) => level === sudokuLevel) ?? defaults.sudokuLevel,
   };
 }

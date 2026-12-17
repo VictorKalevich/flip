@@ -70,6 +70,37 @@ export function CheckRow({ checked, label, example, onChange }: CheckRowProps) {
   );
 }
 
+interface OptionListProps<T extends string> {
+  options: ReadonlyArray<{ value: T; label: string; text: string }>;
+  value: T;
+  labelledBy: string;
+  onChange: (value: T) => void;
+}
+
+/** Выбор одного варианта из списка с пояснениями (design.md «Список вариантов»). */
+export function OptionList<T extends string>({ options, value, labelledBy, onChange }: OptionListProps<T>) {
+  return (
+    <div className="option-list" role="radiogroup" aria-labelledby={labelledBy}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          className="check-row"
+          onClick={() => onChange(o.value)}
+        >
+          <span className="check-row__box">{o.value === value && <Check className="check-row__mark" />}</span>
+          <span className="check-row__body">
+            <span className="row__label">{o.label}</span>
+            <span className="check-row__text">{o.text}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 interface SetPickerProps {
   value: CardSetId;
   labelledBy: string;

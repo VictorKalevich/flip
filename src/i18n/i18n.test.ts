@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_SET_IDS } from '../domain/cardSets';
 import { EQUATION_LEVELS, EQUATION_TYPES, answerTokens } from '../domain/equations';
 import { type Expr, X, log, num, plus, pow, ratio, root, times, tokens } from '../domain/mathExpr';
+import { SUDOKU_LEVELS } from '../domain/sudokuGenerator';
 import { LANG_NAMES, strings } from './i18n';
 import { spokenMath } from './spokenMath';
 import { en, ru } from './strings';
@@ -41,6 +42,13 @@ describe('словари (Конституция V)', () => {
     for (const dict of [ru, en]) {
       expect(Object.keys(dict.equationTypeNames)).toEqual([...EQUATION_TYPES]);
       expect(Object.keys(dict.equationLevels)).toEqual([...EQUATION_LEVELS]);
+    }
+  });
+
+  it('есть названия и пояснения всех уровней судоку', () => {
+    for (const dict of [ru, en]) {
+      expect(Object.keys(dict.sudokuLevels)).toEqual([...SUDOKU_LEVELS]);
+      expect(Object.keys(dict.sudokuLevelTexts)).toEqual([...SUDOKU_LEVELS]);
     }
   });
 
