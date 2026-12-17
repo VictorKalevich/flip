@@ -9,8 +9,8 @@ const COUNT = 100;
 const clues = (digits: readonly number[]) => digits.filter((d) => d > 0).length;
 
 describe('SUDOKU_LEVELS', () => {
-  it('три запрошенных уровня и «Экстрим», по возрастанию', () => {
-    expect(SUDOKU_LEVELS).toEqual(['easy', 'medium', 'hard', 'extreme']);
+  it('шесть уровней по возрастанию (010 FR-001)', () => {
+    expect(SUDOKU_LEVELS).toEqual(['easy', 'medium', 'hard', 'extreme', 'insane', 'impossible']);
   });
 });
 
@@ -90,7 +90,7 @@ describe('условия отбора уровней (research R2)', () => {
 describe('при любом источнике случайности', () => {
   it.each([0, 0.5, 0.999])('постоянное %d — создание заканчивается верным судоку', (value) => {
     for (const level of SUDOKU_LEVELS) {
-      const { givens, solution } = generateSudoku(level, () => value);
+      const { givens, solution } = generateSudoku(level, () => value, 20);
       expect(isFilledRight(solution)).toBe(true);
       expect(countSolutions(givens)).toBe(1);
     }

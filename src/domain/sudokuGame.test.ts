@@ -19,7 +19,7 @@ import {
   undo,
   usesAutoNotes,
 } from './sudokuGame';
-import type { SudokuLevel } from './sudokuGenerator';
+import { SUDOKU_LEVELS, type SudokuLevel } from './sudokuGenerator';
 import { CELLS, parseDigits } from './sudokuGrid';
 import { digitBit } from './sudokuSolver';
 
@@ -90,8 +90,8 @@ describe('пометки', () => {
     expect(undo(game).notes[2]).toBe(0);
   });
 
-  it('все пометки сразу — только на «Сложном» и «Экстриме»', () => {
-    expect((['easy', 'medium', 'hard', 'extreme'] as const).map(usesAutoNotes)).toEqual([false, false, true, true]);
+  it('все пометки сразу — начиная со «Сложного» (010 FR-006)', () => {
+    expect(SUDOKU_LEVELS.map(usesAutoNotes)).toEqual([false, false, true, true, true, true]);
   });
 });
 
@@ -128,7 +128,7 @@ describe('ошибки (FR-009)', () => {
 
   it('неверная цифра без повтора видна только на «Лёгком»', () => {
     expect(errors(enterDigit(start('easy'), 2, 1))).toEqual([2]);
-    for (const level of ['medium', 'hard', 'extreme'] as const) expect(errors(enterDigit(start(level), 2, 1))).toEqual([]);
+    for (const level of SUDOKU_LEVELS.slice(1)) expect(errors(enterDigit(start(level), 2, 1))).toEqual([]);
   });
 });
 

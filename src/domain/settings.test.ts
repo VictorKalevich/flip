@@ -60,7 +60,9 @@ describe('parseSettings', () => {
     ['"medium"', 'medium'],
     ['"hard"', 'hard'],
     ['"extreme"', 'extreme'],
-    ['"insane"', 'easy'],
+    ['"insane"', 'insane'],
+    ['"impossible"', 'impossible'],
+    ['"nightmare"', 'easy'],
     ['4', 'easy'],
   ])('сложность судоку %s → %s (009 FR-002)', (saved, expected) => {
     expect(parseSettings(`{"sudokuLevel":${saved}}`, 'ru').sudokuLevel).toBe(expected);

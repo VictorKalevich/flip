@@ -1,11 +1,11 @@
 import { BOXES, CELLS, COLS, type Digits, PEERS, ROWS, UNITS, sees } from './sudokuGrid';
 import { ALL_DIGITS, bitCount, digitBit, lowestDigit } from './sudokuSolver';
 
-// Решение «как человек»: приёмы от простых к сложным (specs/009-sudoku/research.md, R2). Уровень судоку — самая старшая
-// ступень, без которой его не решить.
+// Решение «как человек»: приёмы от простых к сложным (specs/009-sudoku/research.md, R2; предположения —
+// specs/010-sudoku-beyond/research.md, R1). Уровень судоку — самая старшая ступень, без которой его не решить.
 
-/** 1 — «Лёгкий», 2 — «Средний», 3 — «Сложный», 4 — «Экстрим». */
-export type Tier = 1 | 2 | 3 | 4;
+/** 1 — «Лёгкий», 2 — «Средний», 3 — «Сложный», 4 — «Экстрим», 5 — «Безумие», 6 — «Невозможное». */
+export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Рабочее состояние одного решения; меняется приёмами на месте. */
 export interface LogicState {
@@ -30,7 +30,9 @@ export type TechniqueId =
   | 'wing'
   | 'swordfish'
   | 'nakedQuad'
-  | 'chain';
+  | 'chain'
+  | 'refutation'
+  | 'nested';
 
 export interface Technique {
   id: TechniqueId;
@@ -261,20 +263,32 @@ function chain(state: LogicState): number {
   }
   DIGIT_BITS.forEach((bit, d) => strongLinks(state, bit).forEach(([a, b]) => link(a * 9 + d, b * 9 + d)));
 
+  // Что неверно, если верен кандидат: другие цифры клетки и та же цифра в связанных клетках.
+  const weak: number[][] = [];
+  const weakOf = (node: number): number[] => {
+    const cell = cellOf(node);
+    const bit = bitOf(node);
+    return (weak[node] ??= [
+      ...nodesOf(cell, state.options[cell]! & ~bit),
+      ...PEERS[cell]!.filter((p) => state.options[p]! & bit).map((p) => p * 9 + (node % 9)),
+    ]);
+  };
+
   let shortest = Infinity;
   let found: Array<[number, number]> = [];
+  // Отметки — номер начала цепочки: массивы не нужно очищать.
+  const isTrue = new Int16Array(NODES).fill(-1);
+  const isFalse = new Int16Array(NODES).fill(-1);
   for (let start = 0; start < NODES; start++) {
     if (strong[start]!.length === 0) continue;
-    const isTrue = new Uint8Array(NODES);
-    const isFalse = new Uint8Array(NODES);
-    isFalse[start] = 1;
+    isFalse[start] = start;
     let wrong = [start];
     for (let length = 2; wrong.length > 0 && length < shortest; length += 2) {
       const right: number[] = [];
       for (const node of wrong) {
         for (const next of strong[node]!) {
-          if (isTrue[next]) continue;
-          isTrue[next] = 1;
+          if (isTrue[next] === start) continue;
+          isTrue[next] = start;
           right.push(next);
         }
       }
@@ -287,12 +301,9 @@ function chain(state: LogicState): number {
       }
       wrong = [];
       for (const node of right) {
-        const cell = cellOf(node);
-        const bit = bitOf(node);
-        const same = PEERS[cell]!.filter((p) => state.options[p]! & bit).map((p) => p * 9 + (node % 9));
-        for (const next of [...nodesOf(cell, state.options[cell]! & ~bit), ...same]) {
-          if (isFalse[next]) continue;
-          isFalse[next] = 1;
+        for (const next of weakOf(node)) {
+          if (isFalse[next] === start) continue;
+          isFalse[next] = start;
           wrong.push(next);
         }
       }
@@ -302,6 +313,42 @@ function chain(state: LogicState): number {
   for (const [cell, mask] of found) exclude(state, [cell], mask);
   return shortest;
 }
+
+/** Противоречие: клетке не осталось цифры или цифре — места в группе. */
+const isBroken = (state: LogicState): boolean =>
+  CELLS.some((cell) => state.values[cell] === 0 && state.options[cell] === 0) ||
+  UNITS.some(
+    (unit) =>
+      unit.reduce((mask, cell) => mask | (state.values[cell] ? digitBit(state.values[cell]!) : state.options[cell]!), 0) !==
+      ALL_DIGITS,
+  );
+
+/** Ставит все цифры, которые следуют из уже поставленных одиночными приёмами. */
+function followSingles(state: LogicState): void {
+  let found = 1;
+  while (found) found = hiddenSingle(state) || nakedSingle(state);
+}
+
+/**
+ * От противного: «допустим, здесь эта цифра» — и если простые следствия ведут к противоречию, её здесь нет. С nested
+ * внутри предположения можно делать другое. Клетки с меньшим числом вариантов — первыми: их проще проверить.
+ */
+const refutation = (nested?: Technique['apply']) => (state: LogicState): number => {
+  const open = CELLS.filter((cell) => state.options[cell]).sort(
+    (a, b) => bitCount(state.options[a]!) - bitCount(state.options[b]!),
+  );
+  for (const cell of open) {
+    for (let options = state.options[cell]!; options; options &= options - 1) {
+      const bit = options & -options;
+      const guess: LogicState = { ...state, values: [...state.values], options: [...state.options] };
+      place(guess, cell, bit);
+      followSingles(guess);
+      while (nested && guess.left > 0 && !isBroken(guess) && nested(guess)) followSingles(guess);
+      if (guess.left > 0 && isBroken(guess)) return exclude(state, [cell], bit);
+    }
+  }
+  return 0;
+};
 
 export const TECHNIQUES: readonly Technique[] = [
   { id: 'hiddenSingle', tier: 1, apply: hiddenSingle },
@@ -317,6 +364,8 @@ export const TECHNIQUES: readonly Technique[] = [
   { id: 'swordfish', tier: 3, apply: fish(3) },
   { id: 'nakedQuad', tier: 3, apply: nakedSet(4) },
   { id: 'chain', tier: 4, apply: chain },
+  { id: 'refutation', tier: 5, apply: refutation() },
+  { id: 'nested', tier: 6, apply: refutation(refutation()) },
 ];
 
 export interface LogicResult {
