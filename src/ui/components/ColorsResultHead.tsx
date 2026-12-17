@@ -7,6 +7,8 @@ export interface RoundOutcome {
   best: number | null;
   /** Сколько цветов будет дальше, если сложность изменилась. */
   next: ColorCount | null;
+  /** Что ещё сказать о раунде: выполнено задание дня. */
+  note?: string;
 }
 
 interface ColorsResultHeadProps {
@@ -22,7 +24,8 @@ export function ColorsResultHead({ correct, total, practice, outcome, s }: Color
   const notes: string[] = [];
   if (practice) notes.push(s.practiceNote);
   if (outcome) {
-    const { best, next } = outcome;
+    const { best, next, note } = outcome;
+    if (note) notes.push(note);
     const kind = resultKind(best, correct, 'more');
     if (kind === 'record') notes.push(s.recordWas(best ?? 0));
     if (kind === 'usual') notes.push(s.bestScore(s.score(best ?? 0, total)));

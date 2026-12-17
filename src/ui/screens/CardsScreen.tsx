@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { playSound } from '../../audio/sound';
 import { cardSetById, imagesOf } from '../../domain/cardSets';
 import type { CardsField } from '../../domain/cardsField';
@@ -27,6 +27,8 @@ interface CardsScreenProps {
   next: string;
   onGameChange: (game: MemoryGame) => void;
   onWin: (moves: number) => void;
+  /** Своё окно в конце — у задания дня. */
+  result?: ReactNode;
   onRestart: () => void;
   onNext: () => void;
   /** «‹» — на экран режима; «В меню» в поздравлении — на главный (фича 004). */
@@ -44,6 +46,7 @@ export function CardsScreen({
   next,
   onGameChange,
   onWin,
+  result,
   onRestart,
   onNext,
   onBack,
@@ -120,9 +123,10 @@ export function CardsScreen({
         {announce.text}
         {announce.n % 2 ? ' ' : ''}
       </p>
-      {showResult && (
-        <CardsResult field={session} best={previousBest} next={next} s={s} onNext={onNext} onRetry={onRestart} onMenu={onMenu} />
-      )}
+      {showResult &&
+        (result ?? (
+          <CardsResult field={session} best={previousBest} next={next} s={s} onNext={onNext} onRetry={onRestart} onMenu={onMenu} />
+        ))}
     </main>
   );
 }

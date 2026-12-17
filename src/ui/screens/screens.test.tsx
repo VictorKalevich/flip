@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_SETS } from '../../domain/cardSets';
 import { type CardsField, type FieldOptions, newField } from '../../domain/cardsField';
 import { MEMORIZE_MS, check, newRound, placeColor, tapSlot, tick } from '../../domain/colorMemory';
+import { type DailyStart, type DailyTask, dailyRng } from '../../domain/daily';
 import {
   type EquationGame,
   isLast,
@@ -34,7 +35,7 @@ import {
   withHelp,
   wrongCells,
 } from '../../domain/sudokuGame';
-import { type SudokuLevel, runSearch, searchSudoku } from '../../domain/sudokuGenerator';
+import { type SudokuLevel, generateSudoku, runSearch, searchSudoku } from '../../domain/sudokuGenerator';
 import { CELLS, parseDigits } from '../../domain/sudokuGrid';
 import { type Hint, type HintStep, findHint } from '../../domain/sudokuHints';
 import { TECHNIQUES } from '../../domain/sudokuLogic';
@@ -57,7 +58,8 @@ import { ColorsModeScreen } from './ColorsModeScreen';
 import { ColorsScreen } from './ColorsScreen';
 import { EquationsModeScreen } from './EquationsModeScreen';
 import { EquationsScreen } from './EquationsScreen';
-import { HomeScreen, type UnfinishedGame } from './HomeScreen';
+import { DailyScreen } from './DailyScreen';
+import { type DailyTile, HomeScreen, type UnfinishedGame } from './HomeScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { SudokuModeScreen } from './SudokuModeScreen';
 import { SudokuScreen } from './SudokuScreen';
@@ -97,6 +99,7 @@ describe('HomeScreen (004 FR-001)', () => {
     patch: Partial<Settings> = {},
     sudokuBest: number | null = null,
     unfinished: UnfinishedGame | null = null,
+    daily: DailyTile = { task: { game: 'sudoku', level: 'medium' }, status: 'new', streak: 0 },
   ) =>
     renderToStaticMarkup(
       <HomeScreen
@@ -105,7 +108,9 @@ describe('HomeScreen (004 FR-001)', () => {
         progress={{ pairs: { level, current: level }, triples: { level: 10, current: 10 } }}
         sudokuBest={sudokuBest}
         unfinished={unfinished}
+        daily={daily}
         onResume={noop}
+        onOpenDaily={noop}
         onOpenSettings={noop}
         onOpenSudoku={noop}
         onOpenCards={noop}
@@ -128,6 +133,40 @@ describe('HomeScreen (004 FR-001)', () => {
     expect(render(3, en, {}, null, { game: 'cards', level: 4 })).toContain('>Cards · Level 4<');
   });
 
+  describe('«Задание дня» (016)', () => {
+    const tile = (daily: DailyTile) => {
+      const html = render(3, ru, {}, null, null, daily);
+      expect(html.indexOf('>Задание дня<')).toBeLessThan(html.indexOf('>Игры<'));
+      return /Задание дня<\/span><span class="mode-tile__text">([^<]*)<\/span>(?:<span class="badge">([^<]*)<)?/.exec(html)!.slice(1);
+    };
+
+    it('называет игру (FR-001)', () => {
+      const tasks: DailyTask[] = [
+        { game: 'sudoku', level: 'hard' },
+        { game: 'cards', kind: 'pairs', level: 5, cardSet: 'food' },
+        { game: 'cards', kind: 'triples', level: 5, cardSet: 'food' },
+        { game: 'colors' },
+        { game: 'equations' },
+      ];
+      expect(tasks.map((task) => tile({ task, status: 'new', streak: 0 })[0])).toEqual([
+        'Судоку · Сложный',
+        'Карточки · 36 карточек',
+        'Карточки · Тройки',
+        'Цвета · 10 цветов',
+        'Уравнения · 10 задач',
+      ]);
+    });
+
+    it('начато, выполнено и сколько дней подряд (US2)', () => {
+      const task: DailyTask = { game: 'colors' };
+      expect(tile({ task, status: 'new', streak: 0 })[1]).toBeUndefined();
+      expect(tile({ task, status: 'new', streak: 1 })[1]).toBe('1 день подряд');
+      expect(tile({ task, status: 'started', streak: 0 })[1]).toBe('Начато');
+      expect(tile({ task, status: 'started', streak: 3 })[1]).toBe('Начато · 3 дня подряд');
+      expect(tile({ task, status: 'done', streak: 11 })[1]).toBe('Выполнено · 11 дней подряд');
+    });
+  });
+
   it('настроек режимов на главном нет', () => {
     const html = render(3);
     expect(html).not.toContain('set-tile');
@@ -138,7 +177,7 @@ describe('HomeScreen (004 FR-001)', () => {
 
   it('плитки режимов с уровнем и временем запоминания (004 FR-008)', () => {
     const html = render(3);
-    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(4);
+    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(5);
     expect(html).toContain('Уровень 3 · 24 карточки');
     expect(html).toContain('Показ 30 с · ответ 1 мин');
     expect(render(3, ru, { recallSeconds: 30 })).toContain('Показ 30 с · ответ 30 с');
@@ -157,7 +196,7 @@ describe('HomeScreen (004 FR-001)', () => {
 
   it('«Судоку» — первая игра, с уровнем и его лучшим временем (009 FR-001)', () => {
     const html = render(3);
-    expect(html.indexOf('mode-tile')).toBeLessThan(html.indexOf('>Судоку<'));
+    expect(html.indexOf('>Игры<')).toBeLessThan(html.indexOf('>Судоку<'));
     expect(html.indexOf('>Судоку<')).toBeLessThan(html.indexOf('>Карточки<'));
     expect(html).toContain('class="badge">Сложный<');
     expect(render(3, ru, {}, 605)).toContain('class="badge">Сложный · лучшее 10:05<');
@@ -177,6 +216,83 @@ describe('HomeScreen (004 FR-001)', () => {
     expect(html).toContain('Level 1 · 16 cards');
     expect(html).toContain('Games');
     expect(html).not.toContain('Настройки');
+  });
+});
+
+describe('DailyScreen (016)', () => {
+  const render = (day: string, start: DailyStart | null = null, patch: Partial<Settings> = {}) =>
+    renderToStaticMarkup(
+      <DailyScreen
+        s={ru}
+        settings={{ ...SETTINGS, ...patch }}
+        day={day}
+        start={start}
+        streak={3}
+        onProgress={noop}
+        onDone={() => 3}
+        onExit={noop}
+      />,
+    );
+  const cell = (html: string) => [...html.matchAll(/class="sudoku__cell"[^>]*>(\d?)/g)].map((m) => m[1]).join('');
+
+  it('судоку дня — одно и то же при каждом открытии; начатое продолжается (US1)', () => {
+    const html = render('2026-12-15');
+    expect(html).toContain('>Лёгкий<');
+    expect(cell(html)).toBe(cell(render('2026-12-15')));
+    expect(cell(html)).not.toBe(cell(render('2026-12-22')));
+    const puzzle = newSudokuGame(generateSudoku('easy', dailyRng('2026-12-15')));
+    const empty = puzzle.values.indexOf(0);
+    const started = enterDigit(puzzle, empty, puzzle.solution[empty]!);
+    expect(cell(render('2026-12-15', { day: '2026-12-15', sudoku: started }))).toHaveLength(cell(html).length + 1);
+  });
+
+  it('после «Ответа» — только «В меню»', () => {
+    const puzzle = newSudokuGame(generateSudoku('easy', dailyRng('2026-12-15')));
+    const html = render('2026-12-15', { day: '2026-12-15', sudoku: revealAnswer(puzzle) });
+    expect(html).toContain('>В меню<');
+    expect(html).not.toContain('Новая игра');
+  });
+
+  it('«Карточки»: 6×6 парами или тройки, без лимита', () => {
+    expect(render('2026-12-14')).toContain('Ходы 0 · Пары 0 / 18');
+    expect(render('2026-12-20')).toContain('Ходы 0 · Тройки 0 / 10');
+  });
+
+  it('«Цвета» — одна и та же полоска', () => {
+    const strip = (html: string) => [...html.matchAll(/aria-label="\d+: ([^"]*)"/g)].map((m) => m[1]);
+    expect(strip(render('2026-12-16'))).toHaveLength(10);
+    expect(strip(render('2026-12-16'))).toEqual(strip(render('2026-12-16', null, { colorCount: 6 })));
+  });
+
+  it('«Уравнения» — серия выбранной сложности, с того места, где остановились', () => {
+    expect(render('2026-12-18')).toContain('Средние · 1 из 10');
+    expect(render('2026-12-18', { day: '2026-12-18', solved: 4 })).toContain('Средние · 5 из 10');
+    expect(render('2026-12-18', { day: '2026-12-18', solved: 10 })).toContain('Средние · 10 из 10');
+    expect(render('2026-12-18', null, { equationTypes: [] })).toContain('1 из 10');
+  });
+});
+
+describe('итог задания дня (016 US2)', () => {
+  it('окно без второй кнопки', () => {
+    const html = renderToStaticMarkup(
+      <Celebration title={ru.dailyDone} lines={['Судоку · Средний · 12:34', ru.daysInRow(3)]} actionLabel={ru.toMenu} balloons s={ru} onAction={noop} />,
+    );
+    expect(html).toContain('Задание выполнено!');
+    expect(html).toContain('12:34<br/>3 дня подряд');
+    expect(html.match(/<button/g)).toHaveLength(1);
+  });
+
+  it('итог серии: строка о задании вместо «Ещё 10»', () => {
+    const html = renderToStaticMarkup(<SeriesSummary views={[]} timed={false} note="Задание выполнено · 3 дня подряд" s={ru} onMenu={noop} />);
+    expect(html).toContain('Задание выполнено · 3 дня подряд');
+    expect(html).not.toContain('Ещё');
+    expect(html).toContain('class="btn btn--primary">В меню<');
+  });
+
+  it('«Цвета»: строка под оценкой', () => {
+    const outcome = { best: null, next: null, note: 'Задание выполнено · 3 дня подряд' };
+    const html = renderToStaticMarkup(<ColorsResultHead correct={7} total={10} practice={false} outcome={outcome} s={ru} />);
+    expect(html).toContain('class="result-head__note">Задание выполнено · 3 дня подряд<');
   });
 });
 

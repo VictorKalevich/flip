@@ -12,7 +12,8 @@ interface CelebrationProps {
   trophy?: boolean;
   s: Strings;
   onAction: () => void;
-  onMenu: () => void;
+  /** Вторая кнопка — «В меню»; нет, если туда ведёт главная. */
+  onMenu?: () => void;
 }
 
 /** Окно в конце игры, с шариками или без (design.md «Поздравление»). */
@@ -40,9 +41,11 @@ export function Celebration({ title, lines, actionLabel, balloons, trophy = true
           <button type="button" className="btn btn--primary" ref={actionRef} onClick={onAction}>
             {actionLabel}
           </button>
-          <button type="button" className="btn" onClick={onMenu}>
-            {s.toMenu}
-          </button>
+          {onMenu && (
+            <button type="button" className="btn" onClick={onMenu}>
+              {s.toMenu}
+            </button>
+          )}
         </div>
       </div>
     </div>

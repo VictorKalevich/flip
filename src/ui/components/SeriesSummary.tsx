@@ -8,8 +8,11 @@ import { MathView } from './MathView';
 interface SeriesSummaryProps {
   views: readonly EquationView[];
   timed: boolean;
+  /** Выполнено задание дня. */
+  note?: string;
   s: Strings;
-  onAgain: () => void;
+  /** Нет — серия одна, как в задании дня. */
+  onAgain?: () => void;
   onMenu: () => void;
 }
 
@@ -17,13 +20,13 @@ const inLine = (lines: readonly Token[][]): Token[] => lines.flatMap((line, i) =
 const seconds = (ms: number) => Math.floor(ms / 1000);
 
 /** Итог серии: все задачи с ответами, время (design.md «Игра „Уравнения“», фича 015). */
-export function SeriesSummary({ views, timed, s, onAgain, onMenu }: SeriesSummaryProps) {
+export function SeriesSummary({ views, timed, note, s, onAgain, onMenu }: SeriesSummaryProps) {
   const total = views.reduce((ms, { elapsedMs }) => ms + elapsedMs, 0);
   const problems = s.problems(views.length);
   return (
     <>
       <p className="series__total">
-        {timed ? s.summaryTime(problems, clock(seconds(total)), clock(seconds(total / views.length))) : problems}
+        {note ?? (timed ? s.summaryTime(problems, clock(seconds(total)), clock(seconds(total / views.length))) : problems)}
       </p>
       <ol className="panel settings series">
         {views.map(({ equation, number, elapsedMs }) => (
@@ -40,12 +43,14 @@ export function SeriesSummary({ views, timed, s, onAgain, onMenu }: SeriesSummar
         ))}
       </ol>
       <div className="color-actions">
-        <button type="button" className="btn" onClick={onMenu}>
+        <button type="button" className={onAgain ? 'btn' : 'btn btn--primary'} onClick={onMenu}>
           {s.toMenu}
         </button>
-        <button type="button" className="btn btn--primary" onClick={onAgain}>
-          {s.moreProblems(views.length)}
-        </button>
+        {onAgain && (
+          <button type="button" className="btn btn--primary" onClick={onAgain}>
+            {s.moreProblems(views.length)}
+          </button>
+        )}
       </div>
     </>
   );
