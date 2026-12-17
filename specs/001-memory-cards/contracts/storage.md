@@ -25,8 +25,8 @@
   `"easy"`.
 - `equationTypes` (фича 007): массив из `"linear" | "quadratic" | "power" | "exponential" | "logarithmic" | "radical"` —
   отмеченные типы. Неизвестные значения отбрасываются; нет поля, не массив или пусто — все типы.
-- `sudokuLevel` (фича 009): `"easy" | "medium" | "hard" | "extreme"` — сложность «Судоку». Нет поля или неверное значение —
-  `"easy"`.
+- `sudokuLevel` (фича 009): `"easy" | "medium" | "hard" | "extreme" | "insane" | "impossible"` (два последних — фича 010) —
+  сложность «Судоку». Нет поля или неверное значение — `"easy"`.
 
 Неизвестные поля игнорируются. Неверное поле заменяется значением по умолчанию (`data-model.md`, Settings).
 
@@ -55,11 +55,13 @@
 ## `flip:v1:sudoku-stats` (фича 009)
 
 ```json
-{ "easy": { "solved": 3, "bestSeconds": 312, "totalSeconds": 1100 } }
+{ "easy": { "played": 5, "solved": 3, "bestSeconds": 312, "totalSeconds": 1100 } }
 ```
 
 - По уровню: `solved` — целое ≥ 1, `bestSeconds` и `totalSeconds` — целые ≥ 0, `bestSeconds * solved ≤ totalSeconds`.
   Иначе или без ключа — уровень без решений (`0`, `null`, `0`).
+- `played` (фича 010) — все законченные игры, и с подсказками: целое ≥ `solved`. Нет поля (данные до фичи 010) или неверное
+  значение — равно `solved`.
 
 ## Ошибки
 
