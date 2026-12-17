@@ -165,6 +165,8 @@ export function App() {
         soundOn={settings.sound}
         initialGame={sudoku.game}
         best={sudokuStats[sudoku.game.level].bestSeconds}
+        hintsOn={settings.sudokuHints}
+        checkOn={settings.sudokuCheck}
         onSave={keepSudoku}
         onFinish={finishSudoku}
         onNewGame={startSudoku}
@@ -190,10 +192,10 @@ export function App() {
     return (
       <SudokuModeScreen
         s={s}
-        level={sudokuLevel}
+        settings={settings}
         stats={sudokuStats}
-        saved={savedSudoku}
-        onLevelChange={(level) => changeSettings({ sudokuLevel: level })}
+        games={sudokuGames}
+        onSettingsChange={changeSettings}
         onStart={() => {
           if (!savedSudoku || window.confirm(s.newGameConfirm)) startSudoku();
         }}

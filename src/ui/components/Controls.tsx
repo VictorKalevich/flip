@@ -99,8 +99,8 @@ export function CheckRow({ checked, label, example, onChange }: CheckRowProps) {
 }
 
 interface OptionListProps<T extends string> {
-  /** count — число справа, countLabel — оно же словами для VoiceOver. */
-  options: ReadonlyArray<{ value: T; label: string; text: string; count: number; countLabel: string }>;
+  /** note — что на этом варианте сейчас; count — число справа, countLabel — оно же словами для VoiceOver. */
+  options: ReadonlyArray<{ value: T; label: string; text: string; note?: string; count: number; countLabel: string }>;
   value: T;
   labelledBy: string;
   onChange: (value: T) => void;
@@ -123,6 +123,7 @@ export function OptionList<T extends string>({ options, value, labelledBy, onCha
           <span className="check-row__body">
             <span className="row__label">{o.label}</span>
             <span className="check-row__text">{o.text}</span>
+            {o.note && <span className="check-row__note">{o.note}</span>}
           </span>
           <span className="check-row__count" aria-hidden>
             {o.count}

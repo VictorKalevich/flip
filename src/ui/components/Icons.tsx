@@ -81,6 +81,52 @@ export function Undo({ className = 'icon' }: IconProps) {
   );
 }
 
+export function Redo({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M15.5 5L20 9.5 15.5 14" />
+      <path d="M20 9.5H10a5.5 5.5 0 0 0 0 11h5" />
+    </svg>
+  );
+}
+
+/** Цветная метка: клетка с рамкой внутри. */
+export function Marks({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <rect x="8.5" y="8.5" width="7" height="7" rx="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function Fork({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 20.5V14L6 8V4M12 14l6-6V4" />
+      <path d="M3.5 6.5L6 4l2.5 2.5M15.5 6.5L18 4l2.5 2.5" />
+    </svg>
+  );
+}
+
+/** К развилке: назад по одной из дорог. */
+export function ForkBack({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M6 3.5V8l6 6 6-6V3.5M12 14v6.5" />
+      <path d="M9 17.5l3 3 3-3" />
+    </svg>
+  );
+}
+
+export function Pause({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className} strokeWidth={2.6}>
+      <path d="M8.5 5.5v13M15.5 5.5v13" />
+    </svg>
+  );
+}
+
 export function Pencil({ className = 'icon' }: IconProps) {
   return (
     <svg {...base} className={className}>

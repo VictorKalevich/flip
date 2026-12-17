@@ -32,7 +32,11 @@ function contrast(a: string, b: string): number {
 
 const THEME_TOKENS = ['bg', 'surface', 'ink', 'muted', 'line', 'track', 'primary', 'primaryInk', 'primarySoft',
   'primaryText', 'cardBack', 'cardBackMark', 'success', 'successSoft', 'successEdge', 'danger', 'dangerSoft', 'gold',
-  'tray', 'trayLine', 'cellMark'];
+  'tray', 'trayLine', 'cellMark', 'forkText', 'forkText2', 'mark1', 'mark2', 'mark3', 'mark4'];
+
+/** Фоны клетки судоку: обычный, группа выбранной, выбранная. */
+const CELL_BACKGROUNDS = ['surface', 'track', 'cellMark'];
+const onCell = (tokens: string[]) => tokens.flatMap((t) => CELL_BACKGROUNDS.map((bg): [string, string] => [t, bg]));
 
 const TEXT_PAIRS: Array<[string, string]> = [
   ['ink', 'bg'],
@@ -56,6 +60,7 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['danger', 'dangerSoft'],
   ['danger', 'surface'],
   ['danger', 'bg'],
+  ...onCell(['forkText', 'forkText2']),
 ];
 
 const GRAPHIC_PAIRS: Array<[string, string]> = [
@@ -67,6 +72,7 @@ const GRAPHIC_PAIRS: Array<[string, string]> = [
   ['successEdge', 'bg'],
   ['danger', 'bg'],
   ['trayLine', 'tray'],
+  ...onCell(['mark1', 'mark2', 'mark3', 'mark4']),
 ];
 
 describe.each([
