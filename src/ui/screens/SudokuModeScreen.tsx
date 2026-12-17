@@ -6,6 +6,7 @@ import { clock } from '../clock';
 import { OptionList } from '../components/Controls';
 import { SudokuIcon } from '../components/Icons';
 import { ModeScreen } from '../components/ModeScreen';
+import { StatsPanel } from '../components/StatsPanel';
 
 interface SudokuModeScreenProps {
   s: Strings;
@@ -24,11 +25,6 @@ interface SudokuModeScreenProps {
 export function SudokuModeScreen({ s, level, stats, saved, onLevelChange, onStart, onResume, onBack }: SudokuModeScreenProps) {
   const time = (seconds: number | null) => (seconds === null ? '—' : clock(seconds));
   const { solved, bestSeconds } = stats[level];
-  const figures = [
-    { label: s.statSolved, value: String(solved) },
-    { label: s.statBest, value: time(bestSeconds) },
-    { label: s.statAverage, value: time(averageSeconds(stats[level])) },
-  ];
 
   return (
     <ModeScreen
@@ -58,19 +54,14 @@ export function SudokuModeScreen({ s, level, stats, saved, onLevelChange, onStar
         </div>
       }
       more={
-        <section className="section" aria-labelledby="sudoku-stats-title">
-          <h2 className="section-title" id="sudoku-stats-title">
-            {s.levelStats(s.sudokuLevels[level])}
-          </h2>
-          <div className="panel stats">
-            {figures.map(({ label, value }) => (
-              <p key={label}>
-                <span className="stats__value">{value}</span>
-                <span className="stats__label">{label}</span>
-              </p>
-            ))}
-          </div>
-        </section>
+        <StatsPanel
+          title={s.levelStats(s.sudokuLevels[level])}
+          figures={[
+            { label: s.statSolved, value: String(solved) },
+            { label: s.statBest, value: time(bestSeconds) },
+            { label: s.statAverage, value: time(averageSeconds(stats[level])) },
+          ]}
+        />
       }
       actionLabel={saved ? s.resumeAt(clock(Math.floor(saved.elapsedMs / 1000))) : s.newGame}
       onAction={saved ? onResume : onStart}

@@ -9,13 +9,14 @@ interface CelebrationProps {
   lines: readonly string[];
   actionLabel: string;
   balloons: boolean;
+  trophy?: boolean;
   s: Strings;
   onAction: () => void;
   onMenu: () => void;
 }
 
 /** Окно в конце игры, с шариками или без (design.md «Поздравление»). */
-export function Celebration({ title, lines, actionLabel, balloons, s, onAction, onMenu }: CelebrationProps) {
+export function Celebration({ title, lines, actionLabel, balloons, trophy = true, s, onAction, onMenu }: CelebrationProps) {
   const actionRef = useRef<HTMLButtonElement>(null);
   useEffect(() => actionRef.current?.focus({ preventScroll: true }), []);
 
@@ -23,7 +24,7 @@ export function Celebration({ title, lines, actionLabel, balloons, s, onAction, 
     <div className="celebration">
       {balloons && <Balloons />}
       <div className="panel celebration__card" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
-        <Trophy className="celebration__trophy" />
+        {trophy && <Trophy className="celebration__trophy" />}
         <h2 className="celebration__title" id="celebration-title">
           {title}
         </h2>

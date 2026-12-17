@@ -66,8 +66,12 @@ describe('картинка карточки (фича 006)', () => {
 
   it('почти во всю ширину: эмодзи Apple — 1 em, на других системах шире', () => {
     const sizes = [...app.matchAll(/--text-card:\s*calc\(var\(--card-w\) \* ([\d.]+)\)/g)].map((m) => Number(m[1]));
-    expect(sizes).toEqual([0.74, 0.86]);
+    expect(sizes).toEqual([0.74, 0.86, 0.5]);
     expect(app).toMatch(/@supports \(-webkit-touch-callout: none\) \{\s*\.board \{\s*--text-card: calc\(var\(--card-w\) \* 0\.86\);/);
+  });
+
+  it('буквы и числа мельче: помещаются две цифры (фича 012)', () => {
+    expect(app).toMatch(/\.board--text \{\s*--text-card: calc\(var\(--card-w\) \* 0\.5\);/);
   });
 });
 

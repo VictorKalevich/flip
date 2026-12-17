@@ -1,28 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
 import { playSound } from '../../audio/sound';
-import { type CardSetId, cardSetById } from '../../domain/cardSets';
+import { cardSetById, imagesOf } from '../../domain/cardSets';
+import type { CardsField } from '../../domain/cardsField';
 import { gridForLevel } from '../../domain/levels';
-import { type MemoryGame, flip, flipOutcome, hideMismatch, isMismatchPending, isWon } from '../../domain/memoryGame';
+import { type MemoryGame, flip, flipOutcome, hideMismatch, isLost, isMismatchPending, isWon } from '../../domain/memoryGame';
+import type { Lang } from '../../domain/settings';
 import { MISMATCH_HOLD_MS, WIN_DELAY_MS } from '../../domain/timing';
 import type { Strings } from '../../i18n/i18n';
 import { Board } from '../components/Board';
-import { Celebration } from '../components/Celebration';
+import { CardsResult } from '../components/CardsResult';
 import { ChevronLeft, Restart } from '../components/Icons';
 import { TopBar } from '../components/TopBar';
 
-export interface CardsSession {
+export interface CardsSession extends CardsField {
   id: number;
-  level: number;
-  cardSet: CardSetId;
-  game: MemoryGame;
 }
 
 interface CardsScreenProps {
   session: CardsSession;
   s: Strings;
+  lang: Lang;
   soundOn: boolean;
+  /** Лучшее число ходов уровня. */
+  best: number | null;
+  /** Чем отличается следующий уровень. */
+  next: string;
   onGameChange: (game: MemoryGame) => void;
-  onWin: (level: number) => void;
+  onWin: (moves: number) => void;
   onRestart: () => void;
   onNext: () => void;
   /** «‹» — на экран режима; «В меню» в поздравлении — на главный (фича 004). */
@@ -31,27 +35,40 @@ interface CardsScreenProps {
 }
 
 /** Экран игры «Карточки» (design.md «Игра „Карточки“»). Правила — src/domain/memoryGame.ts. */
-export function CardsScreen({ session, s, soundOn, onGameChange, onWin, onRestart, onNext, onBack, onMenu }: CardsScreenProps) {
-  const { level, game } = session;
-  const grid = gridForLevel(level);
-  const nextGrid = gridForLevel(level + 1);
+export function CardsScreen({
+  session,
+  s,
+  lang,
+  soundOn,
+  best,
+  next,
+  onGameChange,
+  onWin,
+  onRestart,
+  onNext,
+  onBack,
+  onMenu,
+}: CardsScreenProps) {
+  const { kind, level, cardSet, game } = session;
   const [announce, setAnnounce] = useState({ text: '', n: 0 });
-  const [showWin, setShowWin] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+  // После победы лучший результат в App уже обновлён, а сравнивать нужно с прежним.
+  const [previousBest] = useState(best);
 
   const say = useCallback((text: string) => setAnnounce((a) => ({ text, n: a.n + 1 })), []);
 
   const handleFlip = useCallback(
     (index: number) => {
-      const next = flip(game, index);
-      const outcome = flipOutcome(game, next);
+      const flipped = flip(game, index);
+      const outcome = flipOutcome(game, flipped);
       if (outcome === 'none') return;
-      onGameChange(next);
+      onGameChange(flipped);
       if (soundOn) playSound(outcome === 'win' ? 'match' : outcome);
-      if (outcome === 'match') say(s.announceMatch);
+      if (outcome === 'match') say(s.announceMatch[kind]);
       if (outcome === 'miss') say(s.announceMiss);
-      if (outcome === 'win') onWin(level);
+      if (outcome === 'win') onWin(flipped.moves);
     },
-    [game, level, soundOn, s, say, onGameChange, onWin],
+    [game, kind, soundOn, s, say, onGameChange, onWin],
   );
 
   useEffect(() => {
@@ -60,21 +77,26 @@ export function CardsScreen({ session, s, soundOn, onGameChange, onWin, onRestar
     return () => clearTimeout(t);
   }, [game, onGameChange]);
 
+  const won = isWon(game);
+  const lost = isLost(game);
   useEffect(() => {
-    if (!isWon(game)) return;
-    const t = setTimeout(() => {
-      setShowWin(true);
-      say(s.winTitle(level));
-      if (soundOn) playSound('win');
-    }, WIN_DELAY_MS);
+    if (!won && !lost) return;
+    const t = setTimeout(
+      () => {
+        setShowResult(true);
+        say(won ? s.winTitle(level) : s.outOfMoves);
+        if (won && soundOn) playSound('win');
+      },
+      won ? WIN_DELAY_MS : MISMATCH_HOLD_MS,
+    );
     return () => clearTimeout(t);
-  }, [game, level, soundOn, s, say]);
+  }, [won, lost, level, soundOn, s, say]);
 
   return (
     <main className="screen screen--game">
       <TopBar
         title={s.levelTitle(level)}
-        subtitle={s.gameStats(game.moves, game.pairsFound, game.totalPairs)}
+        subtitle={s.gameStats(game.moves, game.moveLimit, s.matchKinds[kind], game.found, game.total)}
         left={
           <button type="button" className="icon-btn" aria-label={s.back} onClick={onBack}>
             <ChevronLeft />
@@ -86,21 +108,20 @@ export function CardsScreen({ session, s, soundOn, onGameChange, onWin, onRestar
           </button>
         }
       />
-      <Board grid={grid} game={game} images={cardSetById(session.cardSet).images} s={s} onFlip={handleFlip} />
+      <Board
+        grid={gridForLevel(kind, level)}
+        game={game}
+        images={imagesOf(cardSet, lang).images}
+        text={cardSetById(cardSet).text}
+        s={s}
+        onFlip={handleFlip}
+      />
       <p className="sr-only" role="status" aria-live="polite">
         {announce.text}
-        {announce.n % 2 ? ' ' : ''}
+        {announce.n % 2 ? ' ' : ''}
       </p>
-      {showWin && (
-        <Celebration
-          title={s.winTitle(level)}
-          lines={[s.winMoves(game.moves), s.winNext(nextGrid.short * nextGrid.long)]}
-          actionLabel={s.nextLevel}
-          balloons
-          s={s}
-          onAction={onNext}
-          onMenu={onMenu}
-        />
+      {showResult && (
+        <CardsResult field={session} best={previousBest} next={next} s={s} onNext={onNext} onRetry={onRestart} onMenu={onMenu} />
       )}
     </main>
   );

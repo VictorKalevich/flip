@@ -1,8 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
-import { type CardSetId, cardSetById } from '../domain/cardSets';
-import { gridForLevel, pairsForGrid } from '../domain/levels';
-import { type MemoryGame, isWon, newGame } from '../domain/memoryGame';
-import { completeLevel } from '../domain/progress';
+import { useEffect, useState } from 'react';
 import { type GameKey, gameToResume, rememberGame } from '../domain/recentGames';
 import type { Settings } from '../domain/settings';
 import { type SudokuGame, isAssisted, newSudokuGame } from '../domain/sudokuGame';
@@ -12,12 +8,10 @@ import { strings } from '../i18n/i18n';
 import { setReloadAllowed } from '../pwa/registerUpdates';
 import { canKeepAwake, useWakeLock } from '../pwa/wakeLock';
 import {
-  loadProgress,
   loadRecentGames,
   loadSettings,
   loadSudokuGames,
   loadSudokuStats,
-  saveProgress,
   saveRecentGames,
   saveSettings,
   saveSudokuGames,
@@ -25,7 +19,7 @@ import {
 } from '../storage/local';
 import { rng } from './random';
 import { CardsModeScreen } from './screens/CardsModeScreen';
-import { CardsScreen, type CardsSession } from './screens/CardsScreen';
+import { CardsScreen } from './screens/CardsScreen';
 import { ColorsModeScreen } from './screens/ColorsModeScreen';
 import { ColorsScreen } from './screens/ColorsScreen';
 import { EquationsModeScreen } from './screens/EquationsModeScreen';
@@ -35,7 +29,9 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { SudokuModeScreen } from './screens/SudokuModeScreen';
 import { SudokuScreen } from './screens/SudokuScreen';
 import { SudokuSearchScreen } from './screens/SudokuSearchScreen';
+import { levelDetails } from './levelDetails';
 import { useTheme } from './themeMode';
+import { useCards } from './useCards';
 
 type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
 type Screen = 'home' | 'settings' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
@@ -46,16 +42,9 @@ const QUICK_SEARCH_MS = 150;
 
 let sessionCount = 0;
 
-function deal(level: number, cardSet: CardSetId): CardsSession {
-  const game = newGame(pairsForGrid(gridForLevel(level)), cardSetById(cardSet).images.length, rng);
-  return { id: ++sessionCount, level, cardSet, game };
-}
-
 export function App() {
   const [settings, setSettings] = useState(loadSettings);
-  const [progress, setProgress] = useState(loadProgress);
   const [screen, setScreen] = useState<Screen>('home');
-  const [session, setSession] = useState<CardsSession | null>(null);
   const [sudokuGames, setSudokuGames] = useState(loadSudokuGames);
   const [sudokuStats, setSudokuStats] = useState(loadSudokuStats);
   const [sudoku, setSudoku] = useState<{ id: number; game: SudokuGame } | null>(null);
@@ -88,39 +77,10 @@ export function App() {
     saveRecentGames(next);
   };
 
-  const openCards = () => {
+  const cards = useCards(s, settings, changeSettings, () => {
     remember('cards');
     setScreen('cards');
-  };
-
-  const startLevel = (level: number) => {
-    setSession(deal(level, settings.cardSet));
-    openCards();
-  };
-
-  // Начатое поле продолжается, если не изменились уровень и набор картинок (001 FR-013).
-  const resumable =
-    !!session && session.level === progress.level && session.cardSet === settings.cardSet && !isWon(session.game);
-
-  const playCards = () => {
-    if (resumable) openCards();
-    else startLevel(progress.level);
-  };
-
-  const resetProgress = () => {
-    if (!window.confirm(s.resetConfirm)) return;
-    const next = { level: 1 };
-    setProgress(next);
-    saveProgress(next);
-  };
-
-  const onGameChange = useCallback((game: MemoryGame) => setSession((prev) => prev && { ...prev, game }), []);
-
-  const onWin = (level: number) => {
-    const next = completeLevel(progress, level);
-    setProgress(next);
-    saveProgress(next);
-  };
+  });
 
   const { sudokuLevel } = settings;
   const savedSudoku = sudokuGames[sudokuLevel] ?? null;
@@ -165,14 +125,12 @@ export function App() {
   const unfinishedSudokus = Object.values(sudokuGames);
   const resumeKey = gameToResume(recentGames, [
     ...unfinishedSudokus.map((game) => `sudoku-${game.level}` as const),
-    ...(resumable ? (['cards'] as const) : []),
+    ...(cards.unfinished ? (['cards'] as const) : []),
   ]);
   const lastSudoku = unfinishedSudokus.find((game) => `sudoku-${game.level}` === resumeKey);
   const unfinished: UnfinishedGame | null = lastSudoku
     ? { game: 'sudoku', level: lastSudoku.level, elapsedMs: lastSudoku.elapsedMs }
-    : resumeKey === 'cards'
-      ? { game: 'cards', level: progress.level }
-      : null;
+    : cards.unfinished && { game: 'cards', level: cards.unfinished.level };
 
   const resumeLast = () => {
     if (lastSudoku) {
@@ -180,7 +138,7 @@ export function App() {
       changeSettings({ sudokuLevel: lastSudoku.level });
       openSudoku(lastSudoku);
     } else {
-      openCards();
+      cards.resume();
     }
   };
 
@@ -242,17 +200,21 @@ export function App() {
     );
   }
 
-  if (screen === 'cards' && session) {
+  if (screen === 'cards' && cards.session) {
+    const { id, kind, level } = cards.session;
     return (
       <CardsScreen
-        key={session.id}
-        session={session}
+        key={id}
+        session={cards.session}
         s={s}
+        lang={settings.lang}
         soundOn={settings.sound}
-        onGameChange={onGameChange}
-        onWin={onWin}
-        onRestart={() => startLevel(session.level)}
-        onNext={() => startLevel(progress.level)}
+        best={cards.sessionBest}
+        next={levelDetails(s, kind, level + 1, settings.moveLimit)}
+        onGameChange={cards.change}
+        onWin={cards.win}
+        onRestart={cards.restart}
+        onNext={cards.next}
         onBack={() => setScreen('cards-mode')}
         onMenu={() => setScreen('home')}
       />
@@ -263,12 +225,13 @@ export function App() {
     return (
       <CardsModeScreen
         s={s}
-        cardSet={settings.cardSet}
-        progress={progress}
-        resumable={resumable}
-        onCardSetChange={(cardSet) => changeSettings({ cardSet })}
-        onResetProgress={resetProgress}
-        onPlay={playCards}
+        settings={settings}
+        levels={cards.levels}
+        results={cards.levelResults}
+        resumable={cards.resumable}
+        onSettingsChange={changeSettings}
+        onLevelChange={cards.selectLevel}
+        onPlay={cards.play}
         onBack={() => setScreen('home')}
       />
     );
@@ -319,7 +282,7 @@ export function App() {
     <HomeScreen
       s={s}
       settings={settings}
-      progress={progress}
+      progress={cards.progress}
       sudokuBest={sudokuStats[sudokuLevel].bestSeconds}
       unfinished={unfinished}
       onResume={resumeLast}

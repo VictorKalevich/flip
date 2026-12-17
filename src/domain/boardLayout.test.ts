@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CARD_MAX_W, CARD_RATIO, boardLayout, gapForCards } from './boardLayout';
 import { LEVEL_GRIDS } from './levels';
 
+const ALL_GRIDS = [...LEVEL_GRIDS.pairs, ...LEVEL_GRIDS.triples];
+
 const fits = (l: ReturnType<typeof boardLayout>, w: number, h: number) =>
   l.cols * l.cardW + (l.cols - 1) * l.gap <= w && l.rows * l.cardH + (l.rows - 1) * l.gap <= h;
 
@@ -27,7 +29,7 @@ describe('boardLayout', () => {
   });
 
   it('поле всегда помещается и карточка наибольшая из возможных', () => {
-    for (const grid of LEVEL_GRIDS)
+    for (const grid of ALL_GRIDS)
       for (let w = 200; w <= 1100; w += 37)
         for (let h = 200; h <= 1100; h += 41) {
           const l = boardLayout(grid, w, h);
@@ -45,7 +47,7 @@ describe('boardLayout', () => {
       [343, 567],
       [398, 759],
     ] as const)
-      for (const grid of LEVEL_GRIDS) expect(boardLayout(grid, w, h).cardW).toBeGreaterThanOrEqual(44);
+      for (const grid of ALL_GRIDS) expect(boardLayout(grid, w, h).cardW).toBeGreaterThanOrEqual(44);
   });
 
   it('пустая или отрицательная область — нулевой размер, а не отрицательный', () => {

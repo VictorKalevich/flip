@@ -10,12 +10,14 @@ interface BoardProps {
   grid: Grid;
   game: MemoryGame;
   images: readonly string[];
+  /** Картинки — буквы или числа. */
+  text?: boolean;
   s: Strings;
   onFlip: (index: number) => void;
 }
 
 /** Поле: занимает свободную область, размер карточек — boardLayout (design.md «Раскладка поля»). */
-export function Board({ grid, game, images, s, onFlip }: BoardProps) {
+export function Board({ grid, game, images, text, s, onFlip }: BoardProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(areaRef);
   const layout = boardLayout(grid, width, height);
@@ -30,7 +32,7 @@ export function Board({ grid, game, images, s, onFlip }: BoardProps) {
   return (
     <div className="board-area" ref={areaRef}>
       {layout.cardW > 0 && (
-        <div className="board" style={style}>
+        <div className={text ? 'board board--text' : 'board'} style={style}>
           {game.cards.map((card, i) => (
             <MemoryCard
               key={card.id}

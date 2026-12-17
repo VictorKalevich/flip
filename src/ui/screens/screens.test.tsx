@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CARD_SETS } from '../../domain/cardSets';
+import { type CardsField, type FieldOptions, newField } from '../../domain/cardsField';
 import { MEMORIZE_MS, check, newRound, placeColor, tapSlot, tick } from '../../domain/colorMemory';
 import { type EquationGame, newEquationGame, nextEquation, previousEquation, toggleAnswer } from '../../domain/equationGame';
 import { EQUATION_EXAMPLES, EQUATION_TYPES, type Equation } from '../../domain/equations';
 import { X, log, num, plus, pow, ratio, root, times, tokens } from '../../domain/mathExpr';
 import { flip, newGame } from '../../domain/memoryGame';
+import { NO_RESULTS, addResult as addTo } from '../../domain/results';
 import { mulberry32 } from '../../domain/rng';
 import type { Settings } from '../../domain/settings';
 import {
@@ -21,11 +23,13 @@ import { type SudokuLevel, searchSudoku } from '../../domain/sudokuGenerator';
 import { parseDigits } from '../../domain/sudokuGrid';
 import { addPlayed, addResult, emptyStats } from '../../domain/sudokuStats';
 import { en, ru } from '../../i18n/strings';
+import { CardsResult } from '../components/CardsResult';
 import { Celebration } from '../components/Celebration';
 import { MathView } from '../components/MathView';
 import { MemoryCard } from '../components/MemoryCard';
 import { SudokuResult } from '../components/SudokuResult';
 import { CardsModeScreen } from './CardsModeScreen';
+import { CardsScreen } from './CardsScreen';
 import { ColorsModeScreen } from './ColorsModeScreen';
 import { ColorsScreen } from './ColorsScreen';
 import { EquationsModeScreen } from './EquationsModeScreen';
@@ -44,6 +48,8 @@ const SETTINGS: Settings = {
   sound: true,
   keepAwake: false,
   cardSet: 'food',
+  matchKind: 'pairs',
+  moveLimit: true,
   memorizeSeconds: 30,
   colorCount: 10,
   extraColors: true,
@@ -65,7 +71,7 @@ describe('HomeScreen (004 FR-001)', () => {
       <HomeScreen
         s={s}
         settings={{ ...SETTINGS, lang: s === ru ? 'ru' : 'en', ...patch }}
-        progress={{ level }}
+        progress={{ pairs: { level, current: level }, triples: { level: 10, current: 10 } }}
         sudokuBest={sudokuBest}
         unfinished={unfinished}
         onResume={noop}
@@ -106,6 +112,14 @@ describe('HomeScreen (004 FR-001)', () => {
     expect(html).toContain('Показ 30 с · ответ 1 мин');
     expect(html).toContain('Запомни полоску из 10 цветов');
     expect(render(3, en, { colorCount: 14 })).toContain('Remember a strip of 14 colors');
+  });
+
+  it('«Карточки»: тройки — свой уровень; с лимитом — сколько ходов (012)', () => {
+    expect(render(3)).toContain('>Найди все пары<');
+    const triples = render(3, ru, { matchKind: 'triples' });
+    expect(triples).toContain('>Найди все тройки<');
+    expect(triples).toContain('Уровень 10 · до 138 ходов');
+    expect(render(3, ru, { matchKind: 'triples', moveLimit: false })).toContain('Уровень 10 · 48 карточек');
   });
 
   it('«Судоку» — первая игра, с уровнем и его лучшим временем (009 FR-001)', () => {
@@ -168,36 +182,141 @@ describe('SettingsScreen (011)', () => {
   });
 });
 
-describe('CardsModeScreen (004 FR-003)', () => {
-  const render = (level: number, resumable: boolean) =>
+describe('CardsModeScreen (004 FR-003, 012)', () => {
+  const render = (patch: Partial<Parameters<typeof CardsModeScreen>[0]> = {}, settings: Partial<Settings> = {}) =>
     renderToStaticMarkup(
       <CardsModeScreen
-        s={ru}
-        cardSet="food"
-        progress={{ level }}
-        resumable={resumable}
-        onCardSetChange={noop}
-        onResetProgress={noop}
+        s={patch.s ?? ru}
+        settings={{ ...SETTINGS, ...settings }}
+        levels={{ level: 3, current: 3 }}
+        results={NO_RESULTS}
+        resumable={false}
+        onSettingsChange={noop}
+        onLevelChange={noop}
         onPlay={noop}
         onBack={noop}
+        {...patch}
       />,
     );
 
-  it('уровень, выбор картинок, «Играть»', () => {
-    const html = render(3, false);
-    expect(html).toContain('Уровень 3 · 24 карточки');
+  it('выбор картинок, «Играть»', () => {
+    const html = render();
     expect(html).toContain('Настройки режима');
     expect(html.match(/class="set-tile"/g)).toHaveLength(CARD_SETS.length);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>(<span[^>]*>.*?<\/span>)*<span class="set-tile__name">Вкусное/);
-    expect(html).toContain('Начать с 1-го уровня');
+    expect(html).toMatch(/aria-pressed="true"><span class="set-tile__preview"[^>]*>(?:<span>[^<]*<\/span>)*<\/span><span class="set-tile__name">Вкусное/);
     expect(html).toContain('>Играть<');
     expect(html).toContain('aria-label="В меню"');
   });
 
-  it('начатое поле — «Продолжить»; на уровне 1 нет сброса', () => {
-    const html = render(1, true);
-    expect(html).toContain('>Продолжить<');
-    expect(html).not.toContain('Начать с 1-го уровня');
+  it('начатое поле — «Продолжить»', () => {
+    expect(render({ resumable: true })).toContain('>Продолжить<');
+  });
+
+  it('уровень — из открытых, у каждого видно поле или лимит (012 US3)', () => {
+    const html = render({ levels: { level: 9, current: 2 } });
+    const options = [...html.matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(options).toHaveLength(9);
+    expect(options[1]).toBe('2 · 20 карточек');
+    expect(options[8]).toBe('9 · до 92 ходов');
+    expect(html).toMatch(/<option value="2" selected="">/);
+    expect(html).toMatch(/<select[^>]* aria-labelledby="level-label"/);
+    expect(render({ levels: { level: 9, current: 2 } }, { moveLimit: false })).toContain('>9 · 48 карточек<');
+  });
+
+  it('пары или тройки, лимит ходов (012 US4, US5)', () => {
+    const html = render();
+    expect(html).toContain('aria-pressed="true">Пары<');
+    expect(html).toContain('aria-pressed="false">Тройки<');
+    expect(html).toContain('Открывай по две карточки');
+    expect(html).toMatch(/aria-checked="true" aria-labelledby="move-limit-label"/);
+    expect(html).toContain('С 8-го уровня');
+    const triples = render({}, { matchKind: 'triples' });
+    expect(triples).toContain('Открывай по три карточки');
+    expect(triples).toContain('С 9-го уровня');
+  });
+
+  it('статистика выбранного уровня (012 US2)', () => {
+    const values = (html: string) => [...html.matchAll(/class="stats__value">([^<]*)</g)].map((m) => m[1]);
+    const results = [14, 12].reduce((all, moves) => addTo(all, moves, 'less'), NO_RESULTS);
+    const html = render({ results });
+    expect(html).toContain('Статистика: Уровень 3');
+    expect(values(html)).toEqual(['2', '12', '13']);
+    expect(html).toContain('Последние: 12, 14');
+    expect(values(render())).toEqual(['0', '—', '—']);
+    expect(render()).not.toContain('Последние');
+  });
+
+  it('буквы — алфавита интерфейса', () => {
+    expect(render()).toContain('<span>Б</span>');
+    expect(render({ s: en }, { lang: 'en' })).toContain('<span>B</span>');
+  });
+});
+
+describe('CardsScreen (012)', () => {
+  const field = (patch: Partial<FieldOptions> = {}) =>
+    newField({ kind: 'pairs', level: 1, cardSet: 'food', moveLimit: true, ...patch }, mulberry32(3));
+  const render = (f: CardsField) =>
+    renderToStaticMarkup(
+      <CardsScreen
+        session={{ id: 1, ...f }}
+        s={ru}
+        lang="ru"
+        soundOn={false}
+        best={null}
+        next=""
+        onGameChange={noop}
+        onWin={noop}
+        onRestart={noop}
+        onNext={noop}
+        onBack={noop}
+        onMenu={noop}
+      />,
+    );
+
+  it('в шапке — уровень, ходы и найденное; с лимитом — сколько из скольких', () => {
+    expect(render(field())).toContain('class="topbar__title">Уровень 1<');
+    expect(render(field())).toContain('>Ходы 0 · Пары 0 / 8<');
+    expect(render(field({ level: 9 }))).toContain('>Ходы 0 / 92 · Пары 0 / 24<');
+    expect(render(field({ kind: 'triples' }))).toContain('>Ходы 0 · Тройки 0 / 4<');
+  });
+});
+
+describe('CardsResult (012 US2, US4)', () => {
+  const won = (moves: number): CardsField => {
+    const f = newField({ kind: 'pairs', level: 3, cardSet: 'food', moveLimit: true }, mulberry32(3));
+    return { ...f, game: { ...f.game, moves, found: f.game.total } };
+  };
+  const render = (f: CardsField, best: number | null) =>
+    renderToStaticMarkup(
+      <CardsResult field={f} best={best} next="30 карточек" s={ru} onNext={noop} onRetry={noop} onMenu={noop} />,
+    );
+
+  it('первый раз — ходы и что дальше', () => {
+    const html = render(won(20), null);
+    expect(html).toContain('Уровень 3 пройден!');
+    expect(html).toContain('Ходов: 20<br/>Дальше: 30 карточек');
+    expect(html).toContain('Следующий уровень');
+    expect(html).toContain('class="balloon"');
+  });
+
+  it('не лучше прежнего — лучший результат', () => {
+    expect(render(won(20), 18)).toContain('Ходов: 20<br/>Лучший результат: 18<br/>Дальше: 30 карточек');
+  });
+
+  it('меньше ходов — «Лучший результат!» и на сколько', () => {
+    const html = render(won(16), 18);
+    expect(html).toContain('Лучший результат!');
+    expect(html).toContain('Уровень 3 · ходов: 16<br/>Было 18, меньше на 2<br/>Дальше: 30 карточек');
+  });
+
+  it('ходы закончились — без кубка и шариков, «Ещё раз»', () => {
+    const f = newField({ kind: 'pairs', level: 8, cardSet: 'food', moveLimit: true }, mulberry32(3));
+    const html = render({ ...f, game: { ...f.game, moves: 96, found: 10 } }, null);
+    expect(html).toContain('Ходы закончились');
+    expect(html).toContain('Найдено: 10 из 24');
+    expect(html).toContain('>Ещё раз<');
+    expect(html).not.toContain('celebration__trophy');
+    expect(html).not.toContain('class="balloon"');
   });
 });
 
@@ -234,7 +353,7 @@ describe('ColorsModeScreen (004 FR-005, 005 FR-001)', () => {
 });
 
 describe('MemoryCard — подписи для VoiceOver (FR-020)', () => {
-  const game = newGame(2, 30, mulberry32(1));
+  const game = newGame({ groups: 2, groupSize: 2, images: 30, moveLimit: null }, mulberry32(1));
   const render = (g = game, index = 0, miss = false) =>
     renderToStaticMarkup(
       <MemoryCard index={index} total={4} card={g.cards[index]!} image="🦊" miss={miss} s={ru} onFlip={noop} />,

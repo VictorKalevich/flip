@@ -100,15 +100,18 @@ describe('формулы словами для VoiceOver (007 FR-010)', () => {
 
 describe('русские числа', () => {
   it('склоняет «карточка» и «пара»', () => {
-    expect(ru.levelBadge(1, 16)).toBe('Уровень 1 · 16 карточек');
-    expect(ru.levelBadge(4, 30)).toBe('Уровень 4 · 30 карточек');
-    expect(ru.winNext(42)).toBe('Дальше: 42 карточки');
-    expect(ru.winNext(21)).toBe('Дальше: 21 карточка');
+    expect([16, 42, 21].map(ru.cardsCount)).toEqual(['16 карточек', '42 карточки', '21 карточка']);
+    expect(ru.levelBadge(1, ru.cardsCount(16))).toBe('Уровень 1 · 16 карточек');
+    expect(ru.winNext(ru.cardsCount(30))).toBe('Дальше: 30 карточек');
+    expect([96, 92, 81, 111].map(ru.movesAtMost)).toEqual(['до 96 ходов', 'до 92 ходов', 'до 81 хода', 'до 111 ходов']);
     expect(ru.winMoves(11)).toBe('Ходов: 11');
+    expect([13, 10.5, 7.25].map(ru.decimal)).toEqual(['13', '10,5', '7,3']);
   });
 
   it('английские формы', () => {
-    expect(en.levelBadge(1, 16)).toBe('Level 1 · 16 cards');
+    expect(en.levelBadge(1, en.cardsCount(16))).toBe('Level 1 · 16 cards');
+    expect(en.movesAtMost(92)).toBe('up to 92 moves');
     expect(en.winMoves(1)).toBe('Moves: 1');
+    expect(en.decimal(10.5)).toBe('10.5');
   });
 });

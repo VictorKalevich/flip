@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { CARD_SETS, type CardSetId } from '../../domain/cardSets';
+import { CARD_SETS, type CardSetId, imagesOf } from '../../domain/cardSets';
+import type { Lang } from '../../domain/settings';
 import type { Strings } from '../../i18n/i18n';
-import { Check } from './Icons';
+import { Check, ChevronDown } from './Icons';
 
 interface SegmentedProps<T extends string> {
   options: ReadonlyArray<{ value: T; label: string; lang?: string }>;
@@ -53,6 +54,29 @@ export function Switch({ checked, labelledBy, describedBy, disabled, onChange }:
     >
       <span className="switch__thumb" />
     </button>
+  );
+}
+
+interface PickerProps {
+  options: ReadonlyArray<{ value: number; label: string }>;
+  value: number;
+  labelledBy: string;
+  onChange: (value: number) => void;
+}
+
+/** Системный список для длинного выбора (design.md «Выбор из списка»). */
+export function Picker({ options, value, labelledBy, onChange }: PickerProps) {
+  return (
+    <span className="picker">
+      <select className="picker__select" value={value} aria-labelledby={labelledBy} onChange={(e) => onChange(Number(e.target.value))}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="picker__icon" />
+    </span>
   );
 }
 
@@ -114,11 +138,12 @@ interface SetPickerProps {
   value: CardSetId;
   labelledBy: string;
   s: Strings;
+  lang: Lang;
   onChange: (id: CardSetId) => void;
 }
 
 /** Плитки наборов картинок (design.md «Плитки наборов»). */
-export function SetPicker({ value, labelledBy, s, onChange }: SetPickerProps) {
+export function SetPicker({ value, labelledBy, s, lang, onChange }: SetPickerProps) {
   return (
     <div className="set-grid" role="group" aria-labelledby={labelledBy}>
       {CARD_SETS.map((set) => (
@@ -129,8 +154,8 @@ export function SetPicker({ value, labelledBy, s, onChange }: SetPickerProps) {
           aria-pressed={set.id === value}
           onClick={() => onChange(set.id)}
         >
-          <span className="set-tile__preview" aria-hidden>
-            {set.preview.map((img) => (
+          <span className={set.text ? 'set-tile__preview set-tile__preview--text' : 'set-tile__preview'} aria-hidden>
+            {imagesOf(set.id, lang).preview.map((img) => (
               <span key={img}>{img}</span>
             ))}
           </span>
