@@ -327,6 +327,13 @@ p {
   color: var(--muted);
 }
 
+/* Резервная копия (фича 017) */
+.backup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
 /* Строка с галочкой (фича 007) */
 .check-row {
   display: flex;
@@ -642,6 +649,11 @@ p {
     --mode-bottom: var(--space-m);
     gap: var(--space-m);
   }
+}
+
+/* Кнопки внизу нет — отступ от края у самого экрана. */
+.screen--settings {
+  padding-bottom: calc(var(--safe-bottom) + var(--mode-bottom));
 }
 
 .section--games {

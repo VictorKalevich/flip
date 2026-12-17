@@ -325,6 +325,15 @@ describe('SettingsScreen (011)', () => {
     expect(render({ keepAwake: true })).toMatch(/aria-checked="true" aria-labelledby="keep-awake-label"/);
   });
 
+  it('резервная копия: сохранить и восстановить (017)', () => {
+    const html = render();
+    expect(html).toContain('>Резервная копия<');
+    expect(html).toContain('class="btn">Сохранить копию<');
+    expect(html).toContain('class="btn">Восстановить из копии<');
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="application\/json,.json"/);
+    expect(html.indexOf('Не гасить экран')).toBeLessThan(html.indexOf('Резервная копия'));
+  });
+
   it('браузер не умеет — переключатель выключен и недоступен, причина названа (US3, сценарий 4)', () => {
     const html = render({ keepAwake: true }, false);
     expect(html).toMatch(/aria-checked="false" aria-labelledby="keep-awake-label"[^>]* disabled=""/);
