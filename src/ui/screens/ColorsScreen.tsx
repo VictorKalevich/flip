@@ -5,7 +5,6 @@ import {
   type ColorRound,
   RECALL_MS,
   type RoundOptions,
-  STRIP_LENGTH,
   check,
   newRound,
   placeColor,
@@ -34,6 +33,8 @@ interface ColorsScreenProps {
 }
 
 const TICK_MS = 250;
+/** Больше ячеек в одном столбце не помещается по 44 pt (design.md «Полоска цветов»). */
+const MAX_COLUMN = 10;
 
 function clock(ms: number): string {
   const secs = Math.ceil(ms / 1000);
@@ -61,6 +62,9 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
   useEffect(() => setRound((r) => tick(r, now)), [now]);
 
   const { marks, correct } = scoreRound(round);
+  const total = round.sample.length;
+  const wide = total > MAX_COLUMN;
+  const rows = (n: number) => ({ '--rows': n }) as CSSProperties;
   const phaseRef = useRef<ColorRound['phase'] | null>(null);
   useEffect(() => {
     if (phaseRef.current === round.phase) return;
@@ -68,11 +72,11 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
     if (round.phase === 'memorize') say(s.announceMemorize);
     if (round.phase === 'recall') say(s.announceRecall);
     if (round.phase === 'result') {
-      const v = verdict(correct);
-      say(`${s.score(correct, STRIP_LENGTH)}. ${s.verdicts[v]}`);
+      const v = verdict(correct, total);
+      say(`${s.score(correct, total)}. ${s.verdicts[v]}`);
       if (soundOn) playSound(v === 'perfect' ? 'win' : v === 'try' ? 'miss' : 'match');
     }
-  }, [round.phase, correct, s, soundOn, say]);
+  }, [round.phase, correct, total, s, soundOn, say]);
 
   const swatch = (color: ColorId) =>
     ({ '--swatch': `var(--swatch-${round.uniqueColors ? 'unique-' : ''}${color})` }) as CSSProperties;
@@ -116,8 +120,8 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
       {round.phase === 'result' ? (
         <div className="color-body color-body--result">
           <div className="result-head">
-            <p className="result-head__score">{s.score(correct, STRIP_LENGTH)}</p>
-            <p className="result-head__verdict">{s.verdicts[verdict(correct)]}</p>
+            <p className="result-head__score">{s.score(correct, total)}</p>
+            <p className="result-head__verdict">{s.verdicts[verdict(correct, total)]}</p>
           </div>
           <div className="slot slot--result" aria-hidden>
             <span />
@@ -125,7 +129,7 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
             <span />
             <span className="result-legend">{s.sampleColumn}</span>
           </div>
-          <ol className="strip strip--result">
+          <ol className="strip strip--result" style={rows(total)}>
             {round.sample.map((color, i) => {
               const mine = round.answer[i] ?? null;
               const ok = marks[i] === true;
@@ -150,8 +154,8 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
           </ol>
         </div>
       ) : (
-        <div className="color-body">
-          <div className="strip" role="group" aria-label={s.colorsTitle}>
+        <div className={wide ? 'color-body color-body--wide' : 'color-body'}>
+          <div className="strip" role="group" aria-label={s.colorsTitle} style={rows(wide ? total / 2 : total)}>
             {round.phase === 'memorize'
               ? round.sample.map((color, i) => (
                   <div key={i} className="slot">
@@ -227,7 +231,7 @@ export function ColorsScreen({ s, soundOn, options, onBack, onMenu, initialRound
         {announce.text}
         {announce.n % 2 ? ' ' : ''}
       </p>
-      {round.phase === 'result' && correct === STRIP_LENGTH && (
+      {round.phase === 'result' && correct === total && (
         <div className="balloons-layer">
           <Balloons />
         </div>

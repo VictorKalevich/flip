@@ -139,9 +139,14 @@ describe('цвета режима «Цвета» (фича 005)', () => {
     expect(colorDifference('#1e4fd8', '#1e4fd8')).toBe(0);
   });
 
-  it('любые два уникальных цвета различаются ≥ 28 (SC-001)', () => {
-    const close = unique.flatMap(([a, x], i) =>
-      unique.slice(i + 1).flatMap(([b, y]) => (colorDifference(x!, y!) < 28 ? [`${a} / ${b}`] : [])),
+  it.each([
+    ['основные', 12, 28],
+    ['все', 16, 25],
+  ])('любые два уникальных цвета различаются: %s %i — ≥ %i (006 SC-002)', (_name, count, min) => {
+    const colors = unique.slice(0, count);
+    expect(colors).toHaveLength(count);
+    const close = colors.flatMap(([a, x], i) =>
+      colors.slice(i + 1).flatMap(([b, y]) => (colorDifference(x!, y!) < min ? [`${a} / ${b}`] : [])),
     );
     expect(close).toEqual([]);
   });

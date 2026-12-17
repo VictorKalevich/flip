@@ -1,4 +1,4 @@
-import { MEMORIZE_OPTIONS, type MemorizeSeconds } from '../../domain/colorMemory';
+import { COLOR_COUNT_OPTIONS, type ColorCount, MEMORIZE_OPTIONS, type MemorizeSeconds } from '../../domain/colorMemory';
 import type { Settings } from '../../domain/settings';
 import type { Strings } from '../../i18n/i18n';
 import { Segmented, Switch } from '../components/Controls';
@@ -13,14 +13,14 @@ interface ColorsModeScreenProps {
   onBack: () => void;
 }
 
-/** Экран режима «Цвета»: время на запоминание, лишние и уникальные цвета, запуск (design.md «Экран режима»). */
+/** Экран режима «Цвета»: время на запоминание, количество, лишние и уникальные цвета, запуск (design.md «Экран режима»). */
 export function ColorsModeScreen({ s, settings, onSettingsChange, onStart, onBack }: ColorsModeScreenProps) {
   return (
     <ModeScreen
       s={s}
       title={s.modeColors}
       icon={<ColorsIcon />}
-      text={s.colorsModeText}
+      text={s.colorsModeText(settings.colorCount)}
       settings={
         <>
           <div className="row row--stack">
@@ -32,6 +32,17 @@ export function ColorsModeScreen({ s, settings, onSettingsChange, onStart, onBac
               value={String(settings.memorizeSeconds)}
               options={MEMORIZE_OPTIONS.map((n) => ({ value: String(n), label: s.seconds(n) }))}
               onChange={(v) => onSettingsChange({ memorizeSeconds: Number(v) as MemorizeSeconds })}
+            />
+          </div>
+          <div className="row row--stack">
+            <span className="row__label" id="color-count-label">
+              {s.colorCount}
+            </span>
+            <Segmented
+              labelledBy="color-count-label"
+              value={String(settings.colorCount)}
+              options={COLOR_COUNT_OPTIONS.map((n) => ({ value: String(n), label: String(n) }))}
+              onChange={(v) => onSettingsChange({ colorCount: Number(v) as ColorCount })}
             />
           </div>
           <div className="row">

@@ -4,6 +4,10 @@ import { type Rng, sample } from './rng';
 // Время передаётся параметром `now` (мс).
 // Нет изменений — возвращается тот же объект.
 
+/** Дополнительные цвета обоих наборов: нужны, когда основных 12 не хватает (фича 006). */
+const ADDED_COLOR_IDS = ['lime', 'maroon', 'olive', 'peach'] as const;
+const MAIN_COLORS = 12;
+
 /** Прежний набор в порядке показа; цвета — токены `--swatch-<id>` (docs/design/design.md). */
 export const COLOR_IDS = [
   'red',
@@ -18,6 +22,7 @@ export const COLOR_IDS = [
   'black',
   'white',
   'gray',
+  ...ADDED_COLOR_IDS,
 ] as const;
 
 /**
@@ -37,11 +42,23 @@ export const UNIQUE_COLOR_IDS = [
   'black',
   'white',
   'gray',
+  ...ADDED_COLOR_IDS,
 ] as const;
 
 export type ColorId = (typeof COLOR_IDS | typeof UNIQUE_COLOR_IDS)[number];
 
-export const STRIP_LENGTH = 10;
+/** Сколько цветов запоминать — выбирается на экране режима (фича 006). */
+export const COLOR_COUNT_OPTIONS = [6, 8, 10, 12, 14] as const;
+export type ColorCount = (typeof COLOR_COUNT_OPTIONS)[number];
+export const DEFAULT_COLOR_COUNT: ColorCount = 10;
+
+export function isColorCount(value: unknown): value is ColorCount {
+  return (COLOR_COUNT_OPTIONS as readonly unknown[]).includes(value);
+}
+
+/** Сколько в палитре цветов, которых не было в примере. */
+export const EXTRA_COLORS = 2;
+
 export const RECALL_MS = 60_000;
 
 /** Время на запоминание, выбираемое на экране режима (фича 004): максимум 30 с. */
@@ -57,6 +74,7 @@ export function isMemorizeSeconds(value: unknown): value is MemorizeSeconds {
 /** Настройки раунда с экрана режима. */
 export interface RoundOptions {
   memorizeSeconds: MemorizeSeconds;
+  colorCount: ColorCount;
   /** В палитре есть и цвета, которых не было в примере. */
   extraColors: boolean;
   /** Набор `UNIQUE_COLOR_IDS` вместо `COLOR_IDS`. */
@@ -81,19 +99,23 @@ export interface ColorRound {
 export type Verdict = 'perfect' | 'great' | 'good' | 'try';
 
 export function newRound(rng: Rng, now: number, options: Partial<RoundOptions> = {}): ColorRound {
-  const { memorizeSeconds, extraColors = true, uniqueColors = true } = options;
+  const { memorizeSeconds, colorCount, extraColors = true, uniqueColors = true } = options;
   const seconds = isMemorizeSeconds(memorizeSeconds) ? memorizeSeconds : DEFAULT_MEMORIZE_SECONDS;
-  const colors: readonly ColorId[] = uniqueColors ? UNIQUE_COLOR_IDS : COLOR_IDS;
-  const strip = sample(colors, STRIP_LENGTH, rng);
+  const count = isColorCount(colorCount) ? colorCount : DEFAULT_COLOR_COUNT;
+  const set: readonly ColorId[] = uniqueColors ? UNIQUE_COLOR_IDS : COLOR_IDS;
+  const colors = set.slice(0, Math.max(MAIN_COLORS, count + EXTRA_COLORS));
+  const picked = sample(colors, count + EXTRA_COLORS, rng);
+  const strip = picked.slice(0, count);
+  const offered = extraColors ? picked : strip;
   return {
     sample: strip,
-    answer: Array<ColorId | null>(STRIP_LENGTH).fill(null),
+    answer: Array<ColorId | null>(count).fill(null),
     active: 0,
     phase: 'memorize',
     phaseStartedAt: now,
     memorizeMs: seconds * 1000,
     uniqueColors,
-    palette: extraColors ? colors : colors.filter((c) => strip.includes(c)),
+    palette: colors.filter((c) => offered.includes(c)),
   };
 }
 
@@ -150,9 +172,9 @@ export function scoreRound(round: ColorRound): { marks: boolean[]; correct: numb
   return { marks, correct: marks.filter(Boolean).length };
 }
 
-export function verdict(correct: number): Verdict {
-  if (correct >= STRIP_LENGTH) return 'perfect';
-  if (correct >= 7) return 'great';
-  if (correct >= 4) return 'good';
+export function verdict(correct: number, total: number): Verdict {
+  if (correct >= total) return 'perfect';
+  if (correct * 10 >= total * 7) return 'great';
+  if (correct * 10 >= total * 4) return 'good';
   return 'try';
 }

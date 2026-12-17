@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COLOR_COUNT_OPTIONS,
   COLOR_IDS,
   type ColorId,
   type ColorRound,
+  DEFAULT_COLOR_COUNT,
   DEFAULT_MEMORIZE_SECONDS,
+  EXTRA_COLORS,
   MEMORIZE_MS,
   MEMORIZE_OPTIONS,
   RECALL_MS,
-  STRIP_LENGTH,
   UNIQUE_COLOR_IDS,
   check,
+  isColorCount,
   isMemorizeSeconds,
   newRound,
   placeColor,
@@ -22,13 +25,14 @@ import {
 import { mulberry32 } from './rng';
 
 const T0 = 1_000_000;
+const ADDED: ColorId[] = ['lime', 'maroon', 'olive', 'peach'];
 const SAMPLE: ColorId[] = ['red', 'orange', 'yellow', 'green', 'lightblue', 'blue', 'purple', 'pink', 'brown', 'black'];
 
 /** Раунд в фазе расстановки с известным примером. */
 function recall(answer: (ColorId | null)[] = Array(10).fill(null), active: number | null = 0): ColorRound {
   return {
     sample: SAMPLE,
-    palette: COLOR_IDS,
+    palette: COLOR_IDS.slice(0, 12),
     uniqueColors: false,
     answer,
     active,
@@ -39,15 +43,14 @@ function recall(answer: (ColorId | null)[] = Array(10).fill(null), active: numbe
 }
 
 describe('палитра', () => {
-  it('12 разных цветов в порядке показа', () => {
-    expect(COLOR_IDS).toEqual(['red', 'orange', 'yellow', 'green', 'lightblue', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray']);
-    expect(STRIP_LENGTH).toBe(10);
+  it('12 основных цветов в порядке показа и 4 дополнительных (006 FR-004)', () => {
+    expect(COLOR_IDS).toEqual(['red', 'orange', 'yellow', 'green', 'lightblue', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray', ...ADDED]);
     expect(MEMORIZE_MS).toBe(15_000);
     expect(RECALL_MS).toBe(60_000);
   });
 
-  it('12 уникальных цветов: из голубых оттенков — только бирюзовый (005 FR-004)', () => {
-    expect(UNIQUE_COLOR_IDS).toEqual(['red', 'orange', 'yellow', 'green', 'turquoise', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray']);
+  it('уникальные цвета: из голубых оттенков — только бирюзовый (005 FR-004)', () => {
+    expect(UNIQUE_COLOR_IDS).toEqual(['red', 'orange', 'yellow', 'green', 'turquoise', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray', ...ADDED]);
   });
 });
 
@@ -58,7 +61,7 @@ describe('набор и палитра раунда (фича 005)', () => {
     for (const seed of seeds) {
       const r = newRound(mulberry32(seed), T0);
       expect(r.uniqueColors).toBe(true);
-      expect(r.palette).toEqual(UNIQUE_COLOR_IDS);
+      expect(r.palette).toEqual(UNIQUE_COLOR_IDS.slice(0, 12));
       for (const c of r.sample) expect(UNIQUE_COLOR_IDS).toContain(c);
     }
   });
@@ -67,7 +70,7 @@ describe('набор и палитра раунда (фича 005)', () => {
     for (const seed of seeds) {
       const r = newRound(mulberry32(seed), T0, { uniqueColors: false });
       expect(r.uniqueColors).toBe(false);
-      expect(r.palette).toEqual(COLOR_IDS);
+      expect(r.palette).toEqual(COLOR_IDS.slice(0, 12));
       for (const c of r.sample) expect(COLOR_IDS).toContain(c);
     }
   });
@@ -77,8 +80,74 @@ describe('набор и палитра раунда (фича 005)', () => {
     for (const seed of seeds) {
       const r = newRound(mulberry32(seed), T0, { uniqueColors, extraColors: false });
       expect(r.palette).toEqual(set.filter((c) => r.sample.includes(c)));
-      expect(r.palette).toHaveLength(STRIP_LENGTH);
+      expect(r.palette).toHaveLength(DEFAULT_COLOR_COUNT);
     }
+  });
+});
+
+describe('количество цветов (фича 006)', () => {
+  const seeds = Array.from({ length: 100 }, (_, i) => i + 1);
+
+  it('варианты 6–14, по умолчанию 10', () => {
+    expect(COLOR_COUNT_OPTIONS).toEqual([6, 8, 10, 12, 14]);
+    expect(DEFAULT_COLOR_COUNT).toBe(10);
+    expect(EXTRA_COLORS).toBe(2);
+    expect(COLOR_COUNT_OPTIONS.every(isColorCount)).toBe(true);
+    expect([0, 7, 16, 10.5, '10', null].some(isColorCount)).toBe(false);
+  });
+
+  describe.each(COLOR_COUNT_OPTIONS)('%i', (colorCount) => {
+    it.each([true, false])('пример из разных цветов, палитра — он и 2 лишних в порядке набора (уникальные: %s)', (uniqueColors) => {
+      const set: readonly ColorId[] = uniqueColors ? UNIQUE_COLOR_IDS : COLOR_IDS;
+      for (const seed of seeds) {
+        const r = newRound(mulberry32(seed), T0, { colorCount, uniqueColors });
+        expect(new Set(r.sample).size).toBe(colorCount);
+        expect(r.sample).toHaveLength(colorCount);
+        expect(r.answer).toEqual(Array(colorCount).fill(null));
+        expect(r.palette).toEqual(set.filter((c) => r.palette.includes(c)));
+        expect(r.palette).toHaveLength(colorCount + EXTRA_COLORS);
+        for (const c of r.sample) expect(r.palette).toContain(c);
+      }
+    });
+
+    it('без лишних палитра — ровно цвета примера', () => {
+      for (const seed of seeds) {
+        const r = newRound(mulberry32(seed), T0, { colorCount, extraColors: false });
+        expect([...r.palette].sort()).toEqual([...r.sample].sort());
+      }
+    });
+
+    it('полоска заполняется целиком, все верны — «идеально»', () => {
+      let r = tick(newRound(mulberry32(7), T0, { colorCount }), T0 + MEMORIZE_MS);
+      for (const c of r.sample) r = placeColor(r, c);
+      expect(r.active).toBeNull();
+      expect(scoreRound(r).correct).toBe(colorCount);
+      expect(verdict(colorCount, colorCount)).toBe('perfect');
+      expect(tapSlot(r, colorCount)).toBe(r);
+    });
+  });
+
+  it('дополнительные цвета — только когда основных не хватает', () => {
+    const used = (colorCount: 6 | 8 | 10 | 12 | 14) =>
+      ADDED.filter((c) => seeds.some((seed) => newRound(mulberry32(seed), T0, { colorCount }).palette.includes(c)));
+    expect(used(6)).toEqual([]);
+    expect(used(10)).toEqual([]);
+    expect(used(12)).toEqual(['lime', 'maroon']);
+    expect(used(14)).toEqual(ADDED);
+  });
+
+  it('при 6 цветах лишние — случайные', () => {
+    const extras = new Set(
+      seeds.flatMap((seed) => {
+        const r = newRound(mulberry32(seed), T0, { colorCount: 6 });
+        return r.palette.filter((c) => !r.sample.includes(c));
+      }),
+    );
+    expect(extras.size).toBe(12);
+  });
+
+  it('неверное количество — 10', () => {
+    expect(newRound(mulberry32(1), T0, { colorCount: 16 as never }).sample).toHaveLength(10);
   });
 });
 
@@ -262,7 +331,9 @@ describe('check, scoreRound, verdict (FR-007, FR-009)', () => {
   });
 
   it('оценка', () => {
-    expect([10, 9, 7, 6, 4, 3, 0].map(verdict)).toEqual(['perfect', 'great', 'great', 'good', 'good', 'try', 'try']);
+    expect([10, 9, 7, 6, 4, 3, 0].map((n) => verdict(n, 10))).toEqual(['perfect', 'great', 'great', 'good', 'good', 'try', 'try']);
+    expect([6, 5, 4, 3, 2].map((n) => verdict(n, 6))).toEqual(['perfect', 'great', 'good', 'good', 'try']);
+    expect([14, 13, 10, 9, 6, 5].map((n) => verdict(n, 14))).toEqual(['perfect', 'great', 'great', 'good', 'good', 'try']);
   });
 });
 
