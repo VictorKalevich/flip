@@ -102,12 +102,14 @@ function isDealt(cards: readonly Card[], groupSize: number): boolean {
 
 /** Повреждённое или законченное — поля нет. */
 export function parseField(raw: string | null): CardsField | null {
-  let data: unknown;
   try {
-    data = JSON.parse(raw ?? '');
+    return parseFieldData(JSON.parse(raw ?? ''));
   } catch {
     return null;
   }
+}
+
+export function parseFieldData(data: unknown): CardsField | null {
   if (typeof data !== 'object' || data === null) return null;
   const { kind: savedKind, level, cardSet, faces, states, moves, limit } = data as Record<string, unknown>;
   const kind = MATCH_KINDS.find((k) => k === savedKind);

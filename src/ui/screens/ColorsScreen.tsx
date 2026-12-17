@@ -35,7 +35,9 @@ interface ColorsScreenProps {
   /** «‹» — на экран режима, раунд прекращается; «В меню» в результате — на главный (фича 004). */
   onBack: () => void;
   onMenu: () => void;
-  /** Начальный раунд и время — для тестов отрисовки; в приложении — новый раунд «сейчас». */
+  /** Раунд один, как в задании дня: ни «Ещё раз», ни повтора. */
+  once?: boolean;
+  /** Начальный раунд — задание дня; иначе новый. Время — для тестов отрисовки. */
   initialRound?: ColorRound;
   initialNow?: number;
 }
@@ -45,7 +47,17 @@ const TICK_MS = 250;
 const MAX_COLUMN = 10;
 
 /** Режим «Цвета» (design.md «Режим „Цвета“»). Правила и фазы — src/domain/colorMemory.ts. */
-export function ColorsScreen({ s, soundOn, options, onResult, onBack, onMenu, initialRound, initialNow }: ColorsScreenProps) {
+export function ColorsScreen({
+  s,
+  soundOn,
+  options,
+  onResult,
+  onBack,
+  onMenu,
+  once = false,
+  initialRound,
+  initialNow,
+}: ColorsScreenProps) {
   const [round, setRound] = useState(() => initialRound ?? newRound(rng, Date.now(), options));
   const [now, setNow] = useState(() => initialNow ?? Date.now());
   const [outcome, setOutcome] = useState<RoundOutcome | null>(null);
@@ -213,7 +225,7 @@ export function ColorsScreen({ s, soundOn, options, onResult, onBack, onMenu, in
         </div>
       )}
 
-      {round.phase === 'result' && correct < total && (
+      {round.phase === 'result' && correct < total && !once && (
         <button type="button" className="btn btn--ghost" onClick={() => start((t) => repeatRound(round, t))}>
           {s.repeatStrip}
         </button>
@@ -237,12 +249,14 @@ export function ColorsScreen({ s, soundOn, options, onResult, onBack, onMenu, in
         )}
         {round.phase === 'result' && (
           <>
-            <button type="button" className="btn" onClick={onMenu}>
+            <button type="button" className={once ? 'btn btn--primary' : 'btn'} onClick={onMenu}>
               {s.toMenu}
             </button>
-            <button type="button" className="btn btn--primary" onClick={() => start((t) => newRound(rng, t, options))}>
-              {s.playAgain}
-            </button>
+            {!once && (
+              <button type="button" className="btn btn--primary" onClick={() => start((t) => newRound(rng, t, options))}>
+                {s.playAgain}
+              </button>
+            )}
           </>
         )}
       </div>
