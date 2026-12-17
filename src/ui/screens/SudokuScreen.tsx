@@ -54,6 +54,7 @@ import { SudokuResult } from '../components/SudokuResult';
 import { SudokuTools, type Tool } from '../components/SudokuTools';
 import { TopBar } from '../components/TopBar';
 import { keyAction, moveCell } from '../sudokuKeys';
+import { useTicker } from '../useTicker';
 
 interface SudokuScreenProps {
   s: Strings;
@@ -72,10 +73,6 @@ interface SudokuScreenProps {
   onBack: () => void;
   onMenu: () => void;
 }
-
-const TICK_MS = 250;
-/** Больший промежуток между тиками — телефон спал или открыт системный диалог: это не время игры. */
-const MAX_TICK_MS = 1000;
 
 /** Игра «Судоку» (design.md «Игра „Судоку“»). Правила — src/domain/sudokuGame.ts. */
 export function SudokuScreen({
@@ -118,16 +115,7 @@ export function SudokuScreen({
   const level = s.sudokuLevels[game.level];
   const wrong = checked?.values === game.values ? checked.wrong : null;
 
-  useEffect(() => {
-    if (finished || paused) return;
-    let last = performance.now();
-    const id = setInterval(() => {
-      const now = performance.now();
-      if (!document.hidden) update(addTime(latest.current, Math.min(now - last, MAX_TICK_MS)));
-      last = now;
-    }, TICK_MS);
-    return () => clearInterval(id);
-  }, [finished, paused, update]);
+  useTicker(!finished && !paused, (ms) => update(addTime(latest.current, ms)));
 
   // iOS может выгрузить свёрнутое приложение без предупреждения.
   useEffect(() => {

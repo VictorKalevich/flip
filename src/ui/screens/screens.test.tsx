@@ -3,8 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { CARD_SETS } from '../../domain/cardSets';
 import { type CardsField, type FieldOptions, newField } from '../../domain/cardsField';
 import { MEMORIZE_MS, check, newRound, placeColor, tapSlot, tick } from '../../domain/colorMemory';
-import { type EquationGame, newEquationGame, nextEquation, previousEquation, toggleAnswer } from '../../domain/equationGame';
-import { EQUATION_EXAMPLES, EQUATION_TYPES, type Equation } from '../../domain/equations';
+import {
+  type EquationGame,
+  isLast,
+  newEquationGame,
+  nextEquation,
+  previousEquation,
+  seriesViews,
+  toggleAnswer,
+} from '../../domain/equationGame';
+import type { LevelSummary } from '../../domain/equationStats';
+import { EQUATION_EXAMPLES, EQUATION_LEVELS, EQUATION_TYPES, type Equation, generateEquation } from '../../domain/equations';
 import { X, log, num, plus, pow, ratio, root, times, tokens } from '../../domain/mathExpr';
 import { flip, newGame } from '../../domain/memoryGame';
 import { NO_RESULTS, addResult as addTo } from '../../domain/results';
@@ -34,8 +43,10 @@ import { en, ru } from '../../i18n/strings';
 import { CardsResult } from '../components/CardsResult';
 import { Celebration } from '../components/Celebration';
 import { ColorsResultHead, type RoundOutcome } from '../components/ColorsResultHead';
+import { EquationSteps } from '../components/EquationSteps';
 import { MathView } from '../components/MathView';
 import { MemoryCard } from '../components/MemoryCard';
+import { SeriesSummary } from '../components/SeriesSummary';
 import { SudokuBoard } from '../components/SudokuBoard';
 import { SudokuHint } from '../components/SudokuHint';
 import { SudokuKeypad } from '../components/SudokuKeypad';
@@ -72,6 +83,8 @@ const SETTINGS: Settings = {
   autoColorCount: false,
   equationLevel: 'medium',
   equationTypes: EQUATION_TYPES,
+  equationSeries: false,
+  equationTimer: false,
   sudokuLevel: 'hard',
   sudokuHints: true,
   sudokuCheck: false,
@@ -155,6 +168,7 @@ describe('HomeScreen (004 FR-001)', () => {
     const html = render(3);
     expect(html.indexOf('>Уравнения<')).toBeGreaterThan(html.indexOf('>Цвета<'));
     expect(html).toContain('Средние · без времени');
+    expect(render(3, ru, { equationTimer: true })).toContain('Средние · на время');
     expect(render(3, en, { equationLevel: 'hard' })).toContain('Hard · no timer');
   });
 
@@ -576,9 +590,17 @@ describe('ColorsResultHead (013 US2, US4, US6)', () => {
 });
 
 describe('EquationsModeScreen (007 FR-002, FR-003)', () => {
-  const render = (patch: Partial<Settings> = {}, s = ru) =>
+  const EMPTY: LevelSummary = { total: 0, best: null, average: null, types: [] };
+  const render = (patch: Partial<Settings> = {}, s = ru, summary = EMPTY) =>
     renderToStaticMarkup(
-      <EquationsModeScreen s={s} settings={{ ...SETTINGS, ...patch }} onSettingsChange={noop} onStart={noop} onBack={noop} />,
+      <EquationsModeScreen
+        s={s}
+        settings={{ ...SETTINGS, ...patch }}
+        summary={summary}
+        onSettingsChange={noop}
+        onStart={noop}
+        onBack={noop}
+      />,
     );
 
   it('сложность — сегменты, выбранная отмечена', () => {
@@ -590,15 +612,47 @@ describe('EquationsModeScreen (007 FR-002, FR-003)', () => {
 
   it('список типов: у каждого галочка и пример, отмечены выбранные', () => {
     const html = render();
-    expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(6);
+    expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(9);
     for (const name of Object.values(ru.equationTypeNames)) expect(html).toContain(`>${name}<`);
     expect(html).toContain('логарифм по основанию 2 от икс равно 5');
+    expect(html).toContain('модуль от открыть скобку икс минус 3 закрыть скобку равно 5');
+    expect(html).toContain('икс плюс игрек равно 7 , икс минус игрек равно 1');
     expect(html).toContain('>Начать<');
 
     const some = render({ equationTypes: ['power', 'radical'] });
     expect(some.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
-    expect(some.match(/role="checkbox" aria-checked="false"/g)).toHaveLength(4);
+    expect(some.match(/role="checkbox" aria-checked="false"/g)).toHaveLength(7);
     expect(some).not.toContain('disabled=""');
+  });
+
+  it('серия и время — изначально без конца и без времени (015 FR-003, FR-004)', () => {
+    const html = render();
+    expect(html).toContain('aria-pressed="true">Без конца<');
+    expect(html).toContain('aria-pressed="false">10 задач<');
+    expect(html).toMatch(/aria-checked="false" aria-labelledby="equation-timer-label"/);
+    const on = render({ equationSeries: true, equationTimer: true });
+    expect(on).toContain('aria-pressed="true">10 задач<');
+    expect(on).toMatch(/aria-checked="true" aria-labelledby="equation-timer-label"/);
+  });
+
+  it('сколько разобрано — всего и по типам (015 US5)', () => {
+    const summary: LevelSummary = {
+      total: 14,
+      best: 8,
+      average: 24.6,
+      types: [
+        { type: 'linear', count: 13 },
+        { type: 'system', count: 1 },
+      ],
+    };
+    const html = render({}, ru, summary);
+    expect(html).toContain('Статистика: Средние');
+    const values = (markup: string) => [...markup.matchAll(/class="stats__value">([^<]*)</g)].map((m) => m[1]);
+    expect(values(html)).toEqual(['14', '0:08', '0:25']);
+    expect(html).toMatch(/class="stats__row"><span>Линейные<\/span><span class="stats__count">13</);
+    expect(html).toMatch(/class="stats__row"><span>Системы<\/span><span class="stats__count">1</);
+    expect(values(render())).toEqual(['0', '—', '—']);
+    expect(render()).not.toContain('stats__row');
   });
 
   it('ни одного типа — «Начать» недоступна и видна подсказка', () => {
@@ -612,8 +666,19 @@ describe('EquationsModeScreen (007 FR-002, FR-003)', () => {
 
 describe('EquationsScreen (007)', () => {
   const game: EquationGame = { ...newEquationGame(SETTINGS, mulberry32(1)), equation: EQUATION_EXAMPLES.quadratic, number: 5 };
-  const render = (g = game, s = ru) =>
-    renderToStaticMarkup(<EquationsScreen s={s} soundOn={false} options={SETTINGS} onBack={noop} initialGame={g} />);
+  const render = (g = game, s = ru, timed = false) =>
+    renderToStaticMarkup(
+      <EquationsScreen
+        s={s}
+        soundOn={false}
+        options={SETTINGS}
+        timed={timed}
+        onSolved={noop}
+        onBack={noop}
+        onMenu={noop}
+        initialGame={g}
+      />,
+    );
 
   it('уравнение, сложность и номер; ответа нет в разметке, времени и счёта нет (FR-008, FR-009)', () => {
     const html = render();
@@ -672,6 +737,93 @@ describe('EquationsScreen (007)', () => {
   it('длина уравнения задаёт размер текста', () => {
     const equation: Equation = { ...EQUATION_EXAMPLES.power, left: X, right: num(1234) };
     expect(render({ ...game, equation })).toContain('style="--len:8"');
+  });
+
+  it('время — в шапке, только если включено (015 US4)', () => {
+    const thinking = { ...game, elapsedMs: 12_900 };
+    expect(render(thinking)).toContain('>Средние · № 5<');
+    expect(render(thinking, ru, true)).toContain('>Средние · № 5 · 0:12<');
+  });
+
+  it('система — два уравнения со скобкой, ответ — x и y (015 US2)', () => {
+    const html = render(toggleAnswer({ ...game, equation: EQUATION_EXAMPLES.system }));
+    expect(html).toContain('class="equation equation--system"');
+    expect(html).toContain('equation__brace');
+    expect(html).toContain('>Система:<');
+    expect(html).toContain('икс плюс игрек равно 7');
+    expect(html).toContain('икс минус игрек равно 1');
+    expect(html).toContain('икс равно 4');
+    expect(html).toContain('игрек равно 3');
+    expect(render()).not.toContain('equation__brace');
+  });
+
+  it('«Разбор» — только когда ответ показан (015 US1)', () => {
+    expect(render()).not.toContain('Разбор');
+    const html = render(toggleAnswer(game));
+    expect(html).toContain('class="badge badge--action equation-card__explain" aria-expanded="false">Разбор<');
+    expect(html).not.toContain('equation-steps');
+  });
+
+  it('серия: номер из скольких, после последней — «Итог» (015 US3)', () => {
+    const series = { ...game, total: 10 };
+    expect(render(series)).toContain('>Средние · 5 из 10<');
+    expect(render(toggleAnswer(series))).toContain('>Следующее<');
+    expect(render(toggleAnswer({ ...series, number: 10 }))).toContain('>Итог<');
+  });
+});
+
+describe('EquationSteps — разбор (015 US1)', () => {
+  const steps = (equation: Equation, s = ru) => renderToStaticMarkup(<EquationSteps steps={equation.steps} s={s} />);
+
+  it('пояснение и уравнение после действия; две ветви — рядом', () => {
+    const html = steps({
+      ...EQUATION_EXAMPLES.linear,
+      steps: [
+        { note: 'moveNumber', numbers: [], equations: [[times(3, X), num(15)]] },
+        { note: 'vieta', numbers: [5, -6], equations: [[X, num(-1)], [X, num(6)]] },
+      ],
+    });
+    expect(html.match(/<li/g)).toHaveLength(2);
+    expect(html).toContain('Переносим число вправо');
+    expect(html).toContain('3 икс равно 15');
+    expect(html).toContain('Теорема Виета: сумма корней 5, произведение −6');
+    expect(html).toContain('икс равно минус 1');
+  });
+
+  it('у каждого действия каждого типа есть пояснение на обоих языках', () => {
+    const rng = mulberry32(9);
+    for (const type of EQUATION_TYPES)
+      for (const level of EQUATION_LEVELS)
+        for (let i = 0; i < 25; i++) {
+          const equation = generateEquation(type, level, rng);
+          for (const s of [ru, en]) expect(steps(equation, s), type).not.toMatch(/undefined|NaN|equation-steps__note"><\/p>/);
+        }
+  });
+});
+
+describe('SeriesSummary — итог серии (015 US3)', () => {
+  const rng = mulberry32(4);
+  let series = newEquationGame({ ...SETTINGS, equationSeries: true }, rng);
+  while (!isLast(series)) series = nextEquation(toggleAnswer({ ...series, elapsedMs: 6000 }), SETTINGS, rng);
+  series = toggleAnswer({ ...series, elapsedMs: 16_000 });
+  const render = (timed: boolean) =>
+    renderToStaticMarkup(<SeriesSummary views={seriesViews(series)} timed={timed} s={ru} onAgain={noop} onMenu={noop} />);
+
+  it('все задачи с ответами; «В меню» и «Ещё 10»', () => {
+    const html = render(false);
+    expect(html.match(/<li/g)).toHaveLength(10);
+    expect(html.match(/class="series__answer"/g)).toHaveLength(10);
+    expect(html).toContain('class="series__total">10 задач<');
+    expect(html).toContain('>В меню<');
+    expect(html).toContain('>Ещё 10<');
+    expect(html).not.toContain('series__time');
+  });
+
+  it('на время — сколько всего, в среднем и на каждую', () => {
+    const html = render(true);
+    expect(html).toContain('10 задач · 1:10 · в среднем 0:07');
+    expect(html.match(/class="series__time">0:06</g)).toHaveLength(9);
+    expect(html).toContain('class="series__time">0:16<');
   });
 });
 

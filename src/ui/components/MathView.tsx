@@ -29,6 +29,7 @@ function draw(tokens: readonly Token[]): ReactNode {
         </span>
       );
     }
+    if ('abs' in t) return <Fragment key={i}>|{draw(t.abs)}|</Fragment>;
     if ('sup' in t) {
       return (
         <sup key={i} className="math__sup">

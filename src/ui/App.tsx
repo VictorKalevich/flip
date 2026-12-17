@@ -33,6 +33,7 @@ import { levelDetails } from './levelDetails';
 import { useTheme } from './themeMode';
 import { useCards } from './useCards';
 import { useColors } from './useColors';
+import { useEquations } from './useEquations';
 
 type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
 type Screen = 'home' | 'settings' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
@@ -84,6 +85,7 @@ export function App() {
   });
 
   const colors = useColors(settings, changeSettings);
+  const equations = useEquations(settings);
 
   const { sudokuLevel } = settings;
   const savedSudoku = sudokuGames[sudokuLevel] ?? null;
@@ -270,7 +272,17 @@ export function App() {
   }
 
   if (screen === 'equations') {
-    return <EquationsScreen s={s} soundOn={settings.sound} options={settings} onBack={() => setScreen('equations-mode')} />;
+    return (
+      <EquationsScreen
+        s={s}
+        soundOn={settings.sound}
+        options={settings}
+        timed={settings.equationTimer}
+        onSolved={equations.solved}
+        onBack={() => setScreen('equations-mode')}
+        onMenu={() => setScreen('home')}
+      />
+    );
   }
 
   if (screen === 'equations-mode') {
@@ -278,6 +290,7 @@ export function App() {
       <EquationsModeScreen
         s={s}
         settings={settings}
+        summary={equations.summary}
         onSettingsChange={changeSettings}
         onStart={() => setScreen('equations')}
         onBack={() => setScreen('home')}

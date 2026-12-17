@@ -31,6 +31,9 @@
   `"easy"`.
 - `equationTypes` (фича 007): массив из `"linear" | "quadratic" | "power" | "exponential" | "logarithmic" | "radical"` —
   отмеченные типы. Неизвестные значения отбрасываются; нет поля, не массив или пусто — все типы.
+  С фичи 015 ещё `"modulus" | "rational" | "system"`: в сохранённом раньше списке их нет — они не отмечены.
+- `equationSeries` (фича 015): `true | false` — серия из 10 задач. Нет поля или неверное значение — `false`.
+- `equationTimer` (фича 015): `true | false` — показывать и запоминать время. Нет поля или неверное значение — `false`.
 - `sudokuLevel` (фича 009): `"easy" | "medium" | "hard" | "extreme" | "insane" | "impossible"` (два последних — фича 010) —
   сложность «Судоку». Нет поля или неверное значение — `"easy"`.
 - `sudokuHints` (фича 014): `true | false` — есть ли в «Судоку» кнопка «Подсказка». Нет поля или неверное значение — `true`.
@@ -84,6 +87,15 @@
 
 - Ключ — настройки раунда: `<colorCount>-<memorizeSeconds>-<recallSeconds>` и включённые из `extra`, `unique`, `reverse`, `repeat` в
   этом порядке. Значения — сколько цветов верно; формат — как у `cards-results`.
+
+## `flip:v1:equations-stats` (фича 015)
+
+```json
+{ "counts": { "linear-easy": 12 }, "times": { "linear-easy": { "count": 3, "best": 8, "total": 40, "last": [12, 20, 8] } } }
+```
+
+- Ключ — `<тип>-<сложность>`. `counts` — у скольких задач показан ответ, целое ≥ 1; `times` — время решения в секундах, формат — как у
+  `cards-results`. Повреждённая запись пропускается.
 
 ## `flip:v1:sudoku-games` (фича 009)
 
