@@ -14,13 +14,21 @@ import {
   type SudokuGame,
   addTime,
   enterDigit,
+  fillNotes,
+  fork,
   newSudokuGame,
   openHint,
   revealAnswer,
+  setColor,
   toggleNote,
+  undo,
+  withHelp,
+  wrongCells,
 } from '../../domain/sudokuGame';
-import { type SudokuLevel, searchSudoku } from '../../domain/sudokuGenerator';
-import { parseDigits } from '../../domain/sudokuGrid';
+import { type SudokuLevel, runSearch, searchSudoku } from '../../domain/sudokuGenerator';
+import { CELLS, parseDigits } from '../../domain/sudokuGrid';
+import { type Hint, type HintStep, findHint } from '../../domain/sudokuHints';
+import { TECHNIQUES } from '../../domain/sudokuLogic';
 import { addPlayed, addResult, emptyStats } from '../../domain/sudokuStats';
 import { en, ru } from '../../i18n/strings';
 import { CardsResult } from '../components/CardsResult';
@@ -28,6 +36,9 @@ import { Celebration } from '../components/Celebration';
 import { ColorsResultHead, type RoundOutcome } from '../components/ColorsResultHead';
 import { MathView } from '../components/MathView';
 import { MemoryCard } from '../components/MemoryCard';
+import { SudokuBoard } from '../components/SudokuBoard';
+import { SudokuHint } from '../components/SudokuHint';
+import { SudokuKeypad } from '../components/SudokuKeypad';
 import { SudokuResult } from '../components/SudokuResult';
 import { CardsModeScreen } from './CardsModeScreen';
 import { CardsScreen } from './CardsScreen';
@@ -62,6 +73,8 @@ const SETTINGS: Settings = {
   equationLevel: 'medium',
   equationTypes: EQUATION_TYPES,
   sudokuLevel: 'hard',
+  sudokuHints: true,
+  sudokuCheck: false,
 };
 
 describe('HomeScreen (004 FR-001)', () => {
@@ -720,10 +733,10 @@ describe('Судоку (009)', () => {
       renderToStaticMarkup(
         <SudokuModeScreen
           s={ru}
-          level="hard"
+          settings={SETTINGS}
           stats={addResult(addResult(emptyStats(), 'hard', 605), 'hard', 895)}
-          saved={null}
-          onLevelChange={noop}
+          games={{}}
+          onSettingsChange={noop}
           onStart={noop}
           onResume={noop}
           onBack={noop}
@@ -737,7 +750,7 @@ describe('Судоку (009)', () => {
       expect(html.match(/role="radio"/g)).toHaveLength(6);
       expect(html.indexOf('>Экстрим<')).toBeLessThan(html.indexOf('>Безумие<'));
       expect(html.indexOf('>Безумие<')).toBeLessThan(html.indexOf('>Невозможное<'));
-      expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+      expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(1);
       for (const text of [...Object.values(ru.sudokuLevels), ...Object.values(ru.sudokuLevelTexts)]) expect(html).toContain(text);
       expect(html).toMatch(/aria-checked="true"(?:(?!role="radio").)*Сложный/);
       expect(html).toContain('class="mode-hero__icon"');
@@ -758,11 +771,28 @@ describe('Судоку (009)', () => {
     });
 
     it('вопросы говорят «не засчитается как решённая» — в сыгранные игра попадёт (010 FR-010)', () => {
-      for (const text of [ru.hintConfirm, ru.answerConfirm, ru.hintsNotCounted]) {
+      for (const text of [ru.hintConfirm, ru.checkConfirm, ru.answerConfirm, ru.hintsNotCounted]) {
         expect(text).toMatch(/не засчит\S+ как решённая/);
         expect(text).not.toContain('статистик');
       }
-      for (const text of [en.hintConfirm, en.answerConfirm, en.hintsNotCounted]) expect(text).toMatch(/not count as solved/);
+      for (const text of [en.hintConfirm, en.checkConfirm, en.answerConfirm, en.hintsNotCounted])
+        expect(text).toMatch(/not count as solved/);
+    });
+
+    it('«Подсказки» изначально включены, «Проверка на ошибки» — нет (014 FR-007)', () => {
+      const html = render();
+      expect(html).toMatch(/role="switch"[^>]* aria-checked="true" aria-labelledby="sudoku-hints-label"/);
+      expect(html).toMatch(/role="switch"[^>]* aria-checked="false" aria-labelledby="sudoku-check-label"/);
+      const changed = render({ settings: { ...SETTINGS, sudokuHints: false, sudokuCheck: true } });
+      expect(changed).toMatch(/aria-checked="false" aria-labelledby="sudoku-hints-label"/);
+      expect(changed).toMatch(/aria-checked="true" aria-labelledby="sudoku-check-label"/);
+    });
+
+    it('у уровней с незаконченной игрой — «Начата» и время (014 US9)', () => {
+      const html = render({ games: { easy: start('easy'), insane: start('insane') } });
+      expect(html.match(/class="check-row__note">Начата · 12:34</g)).toHaveLength(2);
+      expect(html).toMatch(/>Безумие<(?:(?!role="radio").)*Начата · 12:34/);
+      expect(html).not.toMatch(/>Сложный<(?:(?!role="radio").)*Начата/);
     });
 
     it('статистика выбранного уровня (FR-011)', () => {
@@ -770,11 +800,11 @@ describe('Судоку (009)', () => {
       expect(html).toContain('Статистика: Сложный');
       const values = (markup: string) => [...markup.matchAll(/class="stats__value">([^<]*)</g)].map((m) => m[1]);
       expect(values(html)).toEqual(['2', '10:05', '12:30']);
-      expect(values(render({ level: 'easy' }))).toEqual(['0', '—', '—']);
+      expect(values(render({ settings: { ...SETTINGS, sudokuLevel: 'easy' } }))).toEqual(['0', '—', '—']);
     });
 
     it('незаконченная игра — внизу «Продолжить» со временем и под ней «Новая игра» (FR-013)', () => {
-      const html = render({ saved: start() });
+      const html = render({ games: { hard: start() } });
       const actions = html.slice(html.indexOf('class="mode-actions"'));
       expect(html.match(/class="btn/g)).toHaveLength(2);
       expect(actions).toMatch(/class="btn btn--primary">Продолжить · 12:34<\/button><button type="button" class="btn">Новая игра</);
@@ -791,13 +821,15 @@ describe('Судоку (009)', () => {
   });
 
   describe('игра', () => {
-    const render = (game = start(), best: number | null = null) =>
+    const render = (game = start(), best: number | null = null, options = { hints: true, check: false }) =>
       renderToStaticMarkup(
         <SudokuScreen
           s={ru}
           soundOn={false}
           initialGame={game}
           best={best}
+          hintsOn={options.hints}
+          checkOn={options.check}
           onSave={noop}
           onFinish={noop}
           onNewGame={noop}
@@ -843,21 +875,64 @@ describe('Судоку (009)', () => {
       expect(render(start('medium'))).not.toContain('>Заполнить<');
     });
 
-    it('есть пометки — вместо «Заполнить» на том же месте «Убрать» (009 FR-007)', () => {
-      const tools = (html: string) => [...html.matchAll(/<span>([^<]*)<\/span><\/button>/g)].map((m) => m[1]);
-      expect(tools(render())).toEqual(['Отменить', 'Пометки', 'Заполнить', 'Подсказка', 'Ответ']);
-      const noted = render(toggleNote(start(), 3, 6));
-      expect(tools(noted)).toEqual(['Отменить', 'Пометки', 'Убрать', 'Подсказка', 'Ответ']);
-      expect(noted).toContain('aria-label="Убрать все пометки"');
-      expect(tools(render(toggleNote(start('easy'), 3, 6)))).toEqual(['Отменить', 'Пометки', 'Подсказка', 'Ответ']);
+    /** Подписи действий по рядам. */
+    const tools = (html: string) =>
+      html
+        .split('class="tools"')
+        .slice(1)
+        .map((row) => [...row.matchAll(/<span>([^<]*)<\/span><\/button>/g)].map((m) => m[1]));
+
+    it('действия: первые уровни — один ряд, со «Сложного» — два (014 FR-008)', () => {
+      const edit = ['Отменить', 'Вернуть', 'Пометки', 'Заполнить', 'Метки'];
+      expect(tools(render())).toEqual([edit, ['Развилка', 'Вернуться', 'Подсказка', 'Ответ']]);
+      expect(tools(render(start('medium')))).toEqual([['Отменить', 'Вернуть', 'Пометки', 'Подсказка', 'Ответ']]);
+      const both = { hints: true, check: true };
+      expect(tools(render(start(), null, both))[1]).toEqual(['Развилка', 'Вернуться', 'Проверить', 'Подсказка', 'Ответ']);
+      expect(tools(render(start('medium'), null, both))).toEqual([
+        ['Отменить', 'Вернуть', 'Пометки'],
+        ['Проверить', 'Подсказка', 'Ответ'],
+      ]);
+      expect(tools(render(start('easy'), null, both))).toEqual([['Отменить', 'Вернуть', 'Пометки', 'Подсказка', 'Ответ']]);
+      expect(tools(render(start('easy'), null, { hints: false, check: false }))).toEqual([['Отменить', 'Вернуть', 'Пометки', 'Ответ']]);
     });
 
-    it('цифра, стоящая 9 раз, и отмена без ходов недоступны', () => {
-      const without4: SudokuGame = { ...start(), values: solution.map((d, c) => (c === 2 ? 0 : d)) };
-      const html = render(without4);
-      expect(html.match(/class="key"[^>]*disabled=""/g)).toHaveLength(8);
-      expect(html).toMatch(/aria-label="4, осталось 1"/);
-      expect(html).toMatch(/class="tool" disabled=""[^>]*>(?:(?!<\/button>).)*Отменить/);
+    it('заполнять нечего — на месте «Заполнить» «Убрать» (009 FR-007, 014 FR-005)', () => {
+      expect(tools(render(toggleNote(start(), 3, 6)))[0]).toContain('Заполнить');
+      const full = render(fillNotes(start()));
+      expect(tools(full)[0]).toEqual(['Отменить', 'Вернуть', 'Пометки', 'Убрать', 'Метки']);
+      expect(full).toContain('aria-label="Убрать все пометки"');
+    });
+
+    it('недоступны: отмена без ходов, возврат без отмены, «Вернуться» без развилки', () => {
+      const off = (html: string) =>
+        [...html.matchAll(/class="tool" disabled=""[^>]*>(?:(?!<\/button>).)*<span>([^<]*)<\/span>/g)].map((m) => m[1]);
+      expect(off(render())).toEqual(['Отменить', 'Вернуть', 'Вернуться']);
+      const tried = enterDigit(fork(start()), 2, 4);
+      expect(off(render(tried))).toEqual(['Вернуть']);
+      expect(off(render(undo(undo(tried))))).toEqual(['Отменить', 'Вернуться']);
+      expect(render()).toContain('aria-label="Вернуться к развилке"');
+    });
+
+    it('цифры после развилок отличаются и названы (014 US1)', () => {
+      const html = render(enterDigit(fork(enterDigit(fork(enterDigit(start(), 2, 4)), 3, 6)), 5, 8));
+      expect(html).toContain('aria-label="Строка 1, столбец 3: 4"');
+      expect(html).toContain('data-fork="1" aria-pressed="false" aria-label="Строка 1, столбец 4: 6, после развилки 1"');
+      expect(html).toContain('data-fork="2" aria-pressed="false" aria-label="Строка 1, столбец 6: 8, после развилки 2"');
+    });
+
+    it('метка — рамка и в подписи (014 US5)', () => {
+      const html = render(setColor(start(), 0, 3));
+      expect(html).toContain('data-color="3"');
+      expect(html).toContain('Строка 1, столбец 1: 5, условие, метка: синяя');
+    });
+
+    it('пауза — в шапке; в законченной игре её нет (014 US7)', () => {
+      expect(render()).toContain('class="icon-btn" aria-label="Пауза"');
+      expect(render(revealAnswer(start()))).not.toContain('Пауза');
+    });
+
+    it('после проверки вместо рекорда — пометка (014 US6)', () => {
+      expect(render(withHelp(start(), 'check'), 605)).toContain('Сложный · с проверкой');
     });
 
     it('после подсказки вместо рекорда — пометка, клетка подсказки отличается (US4)', () => {
@@ -878,6 +953,168 @@ describe('Судоку (009)', () => {
       expect(html).not.toContain('Подсказка<');
       expect(html).toContain('class="btn btn--primary">Новая игра<');
       expect(html).toContain('class="btn">В меню<');
+    });
+  });
+
+  describe('поле: выделение цифры и шаг подсказки (014 FR-002, FR-004)', () => {
+    const board = (game: SudokuGame, patch: Partial<Parameters<typeof SudokuBoard>[0]> = {}) =>
+      renderToStaticMarkup(
+        <SudokuBoard game={game} selected={null} digit={null} wrong={null} hint={null} s={ru} onSelect={noop} {...patch} />,
+      );
+    /** Разметка одной клетки. */
+    const cell = (html: string, index: number) => html.split('class="sudoku__cell"')[index + 1]!;
+
+    it('цифра выбранной клетки выделена и в пометках', () => {
+      const game = toggleNote(toggleNote(start(), 3, 5), 3, 6);
+      const html = board(game, { selected: 0 });
+      expect(cell(html, 14)).toContain('data-mark="same"');
+      expect(cell(html, 3)).toMatch(/data-note="key"[^>]*>5</);
+      expect(cell(html, 3)).not.toMatch(/data-note="key"[^>]*>6</);
+    });
+
+    it('клетка не выбрана — выделена выбранная цифра', () => {
+      const html = board(toggleNote(start(), 3, 5), { digit: 5 });
+      expect(html.match(/data-mark="same"/g)).toHaveLength(3);
+      expect(html).toContain('data-note="key"');
+      expect(html).not.toContain('data-mark="peer"');
+    });
+
+    it('проверка отмечает неверные цифры (014 US6)', () => {
+      const game = enterDigit(start(), 2, 1);
+      expect(cell(board(game), 2)).not.toContain('data-error');
+      const html = board(game, { wrong: wrongCells(game) });
+      expect(cell(html, 2)).toContain('data-error="true"');
+      expect(html).toContain('Строка 1, столбец 3: 1, ошибка');
+    });
+
+    it('шаг подсказки: группа, клетки приёма, вычеркнутые варианты', () => {
+      const hint: HintStep = {
+        technique: 'nakedPair',
+        digits: [1, 2],
+        cells: [2, 3],
+        ends: null,
+        area: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        unit: 'row',
+        across: null,
+        options: CELLS.map((c) => (c === 2 || c === 3 ? 0b11 : c === 5 ? 0b111 : 0)),
+        removed: [[5, 0b11]],
+        place: false,
+      };
+      const html = board(toggleNote(start(), 12, 4), { hint });
+      expect(cell(html, 2)).toContain('data-mark="same"');
+      expect(cell(html, 0)).toContain('data-mark="peer"');
+      expect(cell(html, 2).match(/data-note="key"/g)).toHaveLength(2);
+      expect(cell(html, 5).match(/data-note="gone"/g)).toHaveLength(2);
+      expect(cell(html, 5)).toMatch(/<span style="[^"]*">3</);
+      expect(cell(html, 12)).not.toContain('sudoku__notes');
+      expect(cell(board(start(), { hint: { ...hint, cells: [2], removed: [], place: true } }), 2)).toContain('data-mark="selected"');
+    });
+  });
+
+  describe('клавиши (014 FR-004, FR-006)', () => {
+    const keypad = (patch: Partial<Parameters<typeof SudokuKeypad>[0]> = {}) =>
+      renderToStaticMarkup(
+        <SudokuKeypad
+          game={{ ...start(), values: solution.map((d, c) => (c === 2 ? 0 : d)) }}
+          mode="digit"
+          selected
+          digit={null}
+          s={ru}
+          onDigit={noop}
+          onColor={noop}
+          onErase={noop}
+          onClearColors={noop}
+          {...patch}
+        />,
+      );
+
+    it('цифра, стоящая 9 раз, недоступна; без выбранной клетки ею выделяют', () => {
+      expect(keypad().match(/class="key"[^>]*disabled=""/g)).toHaveLength(8);
+      expect(keypad()).toMatch(/aria-label="4, осталось 1"/);
+      expect(keypad({ selected: false })).not.toContain('disabled=""');
+      expect(keypad({ selected: false, digit: 7 })).toMatch(/aria-pressed="true" aria-label="7, осталось 0"/);
+    });
+
+    it('пометки — другой фон; метки — четыре цвета, «стереть» и «Убрать все метки»', () => {
+      expect(keypad({ mode: 'note' })).toContain('class="keypad keypad--notes"');
+      const marks = keypad({ mode: 'color' });
+      for (const name of ['оранжевая', 'зелёная', 'синяя', 'розовая']) expect(marks).toContain(`aria-label="Метка: ${name}"`);
+      expect(marks).toContain('aria-label="Стереть"');
+      expect(marks).toMatch(/class="key key--wide" disabled=""[^>]*>Убрать все метки</);
+      expect(keypad({ mode: 'color', game: setColor(start(), 0, 3) })).not.toMatch(/key--wide" disabled/);
+    });
+  });
+
+  describe('панель подсказки (014 US2)', () => {
+    const panel = (hint: Hint, step = 0) =>
+      renderToStaticMarkup(<SudokuHint hint={hint} step={step} s={ru} onStep={noop} onPlace={noop} onClose={noop} />);
+    /** Первая за игру подсказка в несколько шагов. */
+    const longHint = (): Hint => {
+      let game = newSudokuGame(runSearch(searchSudoku('extreme', mulberry32(1)), () => true)!);
+      for (;;) {
+        const hint = findHint(game, null);
+        if (hint.steps.length > 2) return hint;
+        game = openHint(game, hint.cell);
+      }
+    };
+
+    it('один шаг: приём, объяснение, «Поставить»', () => {
+      const html = panel(findHint({ ...start(), values: solution.map((d, c) => (c === 57 ? 0 : d)) }, null));
+      expect(html).toContain('class="hint__title" id="hint-title">Единственное место<');
+      expect(html).toContain('В этом квадрате цифра 5 может стоять только здесь');
+      expect(html).toContain('class="btn btn--primary">Поставить 5<');
+      expect(html).toContain('aria-label="Закрыть"');
+      expect(html).not.toContain('>Дальше<');
+      expect(html).not.toContain('hint__count');
+    });
+
+    it('несколько шагов: «Дальше», «Назад», в конце — «Поставить»', () => {
+      const hint = longHint();
+      const total = hint.steps.length;
+      expect(panel(hint)).toContain(`class="hint__count">1 из ${total}<`);
+      expect(panel(hint)).toContain('>Дальше<');
+      expect(panel(hint)).not.toContain('>Назад<');
+      expect(panel(hint, 1)).toContain('>Назад<');
+      expect(panel(hint, total - 1)).toContain(`>Поставить ${hint.digit}<`);
+    });
+
+    it('ошибка на поле и клетка без объяснения', () => {
+      const mistake = panel(findHint(enterDigit(start(), 2, 1), null));
+      expect(mistake).toContain('неверная цифра');
+      expect(mistake).toContain('>Поставить 4<');
+      expect(panel({ kind: 'plain', cell: 2, digit: 4, steps: [] })).toContain('сначала нужны другие цифры');
+    });
+
+    it('у каждого приёма есть название и объяснение с цифрами', () => {
+      for (const s of [ru, en]) {
+        for (const { id } of TECHNIQUES) {
+          const step: HintStep = {
+            technique: id,
+            digits: [4, 7],
+            cells: [2],
+            ends:
+              id === 'chain' || id === 'turbot'
+                ? [
+                    [2, 4],
+                    [10, 7],
+                  ]
+                : null,
+            area: [],
+            unit: 'row',
+            across: 'col',
+            options: CELLS.map(() => 0),
+            removed: [],
+            place: false,
+          };
+          const html = renderToStaticMarkup(
+            <SudokuHint hint={{ kind: 'steps', cell: 2, digit: 4, steps: [step] }} step={0} s={s} onStep={noop} onPlace={noop} onClose={noop} />,
+          );
+          expect(html, id).toContain(s.techniqueNames[id]);
+          expect(html, id).toMatch(/hint__text">[^<]*4/);
+          if (step.ends && s === ru) expect(html).toContain('4 (строка 1, столбец 3) или 7 (строка 2, столбец 2)');
+          expect(html, id).not.toMatch(/undefined|null|\[object/);
+        }
+      }
     });
   });
 
@@ -910,9 +1147,9 @@ describe('Судоку (009)', () => {
     });
 
     it('с подсказками — без рекорда и шариков, с объяснением', () => {
-      const html = render({ ...solved(), hinted: [2] }, 909);
+      const html = render({ ...solved(), help: 'hint' }, 909);
       expect(html).toContain('Судоку решено!');
-      expect(html).toContain('С подсказками игра не засчитывается как решённая');
+      expect(html).toContain('С подсказками и проверкой игра не засчитывается как решённая');
       expect(html).not.toContain('balloon');
     });
   });

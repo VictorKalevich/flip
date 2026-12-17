@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32, shuffle } from './rng';
 import { CELLS, type Digits, formatDigits, parseDigits } from './sudokuGrid';
-import { type LogicState, TECHNIQUES, type TechniqueId, type Tier, easiestCell, openings, solveByLogic } from './sudokuLogic';
+import { type LogicState, TECHNIQUES, type TechniqueId, type Tier, openings, solveByLogic } from './sudokuLogic';
 import { ALL_DIGITS, countSolutions, digitBit, solveDigits } from './sudokuSolver';
 
 const digits = (text: string) => parseDigits(text)!;
@@ -125,10 +125,6 @@ describe('рассуждения от противного (010 research R1)', (
     expect(nested).toMatchObject({ solved: true, digits: solveDigits(INKALA)! });
     expect(nested.patterns).toBeGreaterThan(0);
   });
-
-  it('подсказка находит клетку и там, где цепочки бессильны', () => {
-    expect(easiestCell(INKALA)).not.toBeNull();
-  });
 });
 
 describe('solveByLogic', () => {
@@ -173,19 +169,12 @@ describe('solveByLogic', () => {
   });
 });
 
-describe('доступные ходы и клетка для подсказки', () => {
+describe('доступные ходы', () => {
   const without = (...cells: number[]): Digits => SOLUTION.map((d, c) => (cells.includes(c) ? 0 : d));
 
   it('openings — клетки с единственным местом для цифры', () => {
     expect(openings(SOLUTION)).toBe(0);
     expect(openings(without(0, 40, 80))).toBe(3);
     expect(openings(CELLS.map(() => 0))).toBe(0);
-  });
-
-  it('easiestCell — клетка, которую логика открывает первой', () => {
-    expect(easiestCell(without(57))).toBe(57);
-    expect(easiestCell(SOLUTION)).toBeNull();
-    const cell = easiestCell(PUZZLE)!;
-    expect(PUZZLE[cell]).toBe(0);
   });
 });

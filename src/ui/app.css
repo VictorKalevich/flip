@@ -390,6 +390,13 @@ p {
   color: var(--muted);
 }
 
+.check-row__note {
+  font-size: var(--text-s);
+  font-weight: 700;
+  color: var(--primaryText);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Числа справа и подпись над ними (фича 010) */
 .option-head {
   display: flex;
@@ -1346,6 +1353,15 @@ p {
   color: var(--muted);
 }
 
+/* Цифры после развилки (фича 014) */
+.sudoku__cell[data-fork='1'] {
+  color: var(--forkText);
+}
+
+.sudoku__cell[data-fork='2'] {
+  color: var(--forkText2);
+}
+
 .sudoku__cell[data-mark='peer'] {
   background: var(--track);
 }
@@ -1357,6 +1373,33 @@ p {
 
 .sudoku__cell[data-mark='selected'] {
   box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+/* Метки (фича 014): рамка, а не фон — контраст цифр не меняется; у выбранной клетки — внутри её рамки. */
+[data-color='1'] {
+  --mark: var(--mark1);
+}
+
+[data-color='2'] {
+  --mark: var(--mark2);
+}
+
+[data-color='3'] {
+  --mark: var(--mark3);
+}
+
+[data-color='4'] {
+  --mark: var(--mark4);
+}
+
+.sudoku__cell[data-color] {
+  box-shadow: inset 0 0 0 3px var(--mark);
+}
+
+.sudoku__cell[data-color][data-mark='selected'] {
+  box-shadow:
+    inset 0 0 0 2px var(--primary),
+    inset 0 0 0 5px var(--mark);
 }
 
 .sudoku__cell[data-error='true'] {
@@ -1374,6 +1417,82 @@ p {
   padding: var(--space-3xs);
   font-size: var(--text-note);
   color: var(--muted);
+}
+
+/* Выделенная цифра и шаг подсказки (фича 014) */
+.sudoku__notes [data-note] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-s);
+  font-weight: 800;
+}
+
+.sudoku__notes [data-note='key'] {
+  background: var(--cellMark);
+  color: var(--primaryText);
+}
+
+.sudoku__notes [data-note='gone'] {
+  color: var(--danger);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.sudoku-controls {
+  position: relative;
+}
+
+/* Кнопки под подсказкой остаются на месте: размер поля не меняется. */
+.sudoku-input--covered {
+  visibility: hidden;
+}
+
+/* Длинное объяснение занимает и промежуток над кнопками. */
+.hint {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 100%;
+  max-height: calc(100% + var(--space-l));
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2xs) var(--space-m) var(--space-s);
+}
+
+.hint__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-right: calc(var(--space-s) * -1);
+}
+
+.hint__title {
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+
+.hint__count {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint__head .icon-btn {
+  margin-left: auto;
+}
+
+.hint__text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: var(--text-m);
+}
+
+.hint .color-actions {
+  margin-top: var(--space-xs);
 }
 
 /* Кнопки равной ширины, но не уже подписи: на экране 320 пять подписей помещаются только так. */
@@ -1397,6 +1516,17 @@ p {
   transition:
     transform var(--dur-tap) var(--ease-out),
     background-color var(--dur-ui) var(--ease-out);
+}
+
+.tools + .tools {
+  margin-top: var(--space-3xs);
+}
+
+/* iPhone SE: два ряда действий не отнимают место у поля. */
+@media (max-height: 700px) {
+  .tool {
+    min-height: var(--tap-min);
+  }
 }
 
 .tool[aria-pressed='true'] {
@@ -1427,8 +1557,26 @@ p {
     background-color var(--dur-ui) var(--ease-out);
 }
 
-.keypad--notes .key {
+.keypad--notes .key,
+.key[aria-pressed='true'] {
   background: var(--primarySoft);
+}
+
+.key[aria-pressed='true'] {
+  border-color: var(--primary);
+}
+
+.key--wide {
+  grid-column: 1 / -1;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.key__color {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-round);
+  background: var(--mark);
 }
 
 .key__digit {
@@ -1470,11 +1618,6 @@ p {
   .sudoku-area {
     height: 100%;
     margin: 0;
-  }
-
-  .tools {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

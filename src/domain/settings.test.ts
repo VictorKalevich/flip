@@ -39,6 +39,8 @@ describe('defaultSettings', () => {
       equationLevel: 'easy',
       equationTypes: ALL_TYPES,
       sudokuLevel: 'easy',
+      sudokuHints: true,
+      sudokuCheck: false,
     });
     expect(defaultSettings('en-GB')).toEqual({ ...defaultSettings('ru-RU'), lang: 'en' });
   });
@@ -96,6 +98,11 @@ describe('parseSettings', () => {
     ['"yes"', false],
   ])('«Не гасить экран» %s → %s (011 FR-004)', (saved, expected) => {
     expect(parseSettings(`{"keepAwake":${saved}}`, 'ru').keepAwake).toBe(expected);
+  });
+
+  it('подсказки и проверка в «Судоку» (014 FR-007)', () => {
+    expect(parseSettings('{"sudokuHints":false,"sudokuCheck":true}', 'ru')).toMatchObject({ sudokuHints: false, sudokuCheck: true });
+    expect(parseSettings('{"sudokuHints":0,"sudokuCheck":1}', 'ru')).toMatchObject({ sudokuHints: true, sudokuCheck: false });
   });
 
   it('время ответа и задания «Цветов» (013)', () => {

@@ -2,24 +2,33 @@ import { describe, expect, it } from 'vitest';
 import {
   type SudokuGame,
   addTime,
+  canFillNotes,
+  canReturn,
+  clearColors,
   clearNotes,
   digitsLeft,
   enterDigit,
   eraseCell,
   errorCells,
   fillNotes,
+  fork,
+  hasColors,
   hasNotes,
-  hintCell,
   isAssisted,
   isFinished,
   isSolved,
   newSudokuGame,
   openHint,
+  redo,
+  returnToFork,
   revealAnswer,
+  setColor,
   shownDigits,
   toggleNote,
   undo,
-  usesAutoNotes,
+  usesExtraTools,
+  withHelp,
+  wrongCells,
 } from './sudokuGame';
 import { SUDOKU_LEVELS, type SudokuLevel } from './sudokuGenerator';
 import { CELLS, parseDigits } from './sudokuGrid';
@@ -40,8 +49,9 @@ const almost = (...cells: number[]): SudokuGame => ({
 describe('новая игра', () => {
   it('на поле только условие, время 0', () => {
     const game = start('hard');
-    expect(game).toMatchObject({ level: 'hard', values: givens, hinted: [], revealed: false, elapsedMs: 0, history: [] });
-    expect(game.notes).toEqual(CELLS.map(() => 0));
+    expect(game).toMatchObject({ level: 'hard', values: givens, hinted: [], revealed: false, elapsedMs: 0, history: [], future: [] });
+    expect(game).toMatchObject({ depth: 0, help: null });
+    for (const list of [game.notes, game.colors, game.layers]) expect(list).toEqual(CELLS.map(() => 0));
     expect(isFinished(game)).toBe(false);
     expect(isAssisted(game)).toBe(false);
   });
@@ -83,13 +93,26 @@ describe('пометки', () => {
     expect(toggleNote(filled, 2, 1)).toBe(filled);
   });
 
-  it('«Заполнить» ставит все возможные цифры во все пустые клетки (FR-007)', () => {
-    const game = fillNotes(enterDigit(start('hard'), 3, 6));
+  it('«Заполнить» ставит все возможные цифры в пустые клетки без пометок (FR-007, 014 FR-005)', () => {
+    const noted = toggleNote(enterDigit(start('hard'), 3, 6), 5, 8);
+    expect(canFillNotes(noted)).toBe(true);
+    const game = fillNotes(noted);
     expect(game.notes[2]).toBe(notes(1, 2, 4));
     expect(game.notes[0]).toBe(0);
     expect(game.notes[3]).toBe(0);
+    expect(game.notes[5]).toBe(notes(8));
+    expect(canFillNotes(game)).toBe(false);
     expect(fillNotes(game)).toBe(game);
-    expect(undo(game).notes[2]).toBe(0);
+    expect(undo(game).notes).toEqual(noted.notes);
+  });
+
+  it('клетку, где ничего не подходит, «Заполнить» не трогает', () => {
+    // В клетке 2 возможны только 1, 2 и 4 — все три рядом.
+    const stuck = [1, 2, 4].reduce((game, digit, i) => enterDigit(game, [10, 11, 18][i]!, digit), start('hard'));
+    const values = stuck.values.map((d, cell) => (cell === 10 ? 1 : cell === 11 ? 2 : cell === 18 ? 4 : d));
+    const game = fillNotes({ ...stuck, values });
+    expect(game.notes[2]).toBe(0);
+    expect(canFillNotes(game)).toBe(false);
   });
 
   it('«Убрать» стирает все пометки, цифры остаются; отмена возвращает', () => {
@@ -105,8 +128,8 @@ describe('пометки', () => {
     expect(clearNotes(finished)).toBe(finished);
   });
 
-  it('все пометки сразу — начиная со «Сложного» (010 FR-006)', () => {
-    expect(SUDOKU_LEVELS.map(usesAutoNotes)).toEqual([false, false, true, true, true, true]);
+  it('«Заполнить», метки и развилки — начиная со «Сложного» (010 FR-006, 014 FR-008)', () => {
+    expect(SUDOKU_LEVELS.map(usesExtraTools)).toEqual([false, false, true, true, true, true]);
   });
 });
 
@@ -131,6 +154,114 @@ describe('отмена', () => {
 
   it('время не возвращается', () => {
     expect(undo(addTime(enterDigit(start(), 2, 4), 5000)).elapsedMs).toBe(5000);
+  });
+});
+
+const position = ({ values, notes: n, colors, layers, depth }: SudokuGame) => ({ values, notes: n, colors, layers, depth });
+
+describe('«Вернуть» (014 FR-003)', () => {
+  it('возвращает отменённое по порядку, новый ход убирает его', () => {
+    const one = enterDigit(start(), 2, 4);
+    const two = toggleNote(one, 3, 6);
+    const back = undo(undo(two));
+    expect(position(redo(back))).toEqual(position(one));
+    const again = redo(redo(back));
+    expect(position(again)).toEqual(position(two));
+    expect(again.history).toHaveLength(2);
+    expect(redo(again)).toBe(again);
+    const other = enterDigit(undo(two), 3, 6);
+    expect(other.future).toEqual([]);
+    expect(redo(other)).toBe(other);
+  });
+
+  it('подсказка остаётся и после отмены, и после возврата', () => {
+    const hinted = openHint(undo(enterDigit(start(), 2, 1)), 2);
+    expect(redo(hinted).values[2]).toBe(4);
+    expect(undo(hinted).values[2]).toBe(4);
+  });
+});
+
+describe('развилки (014 US1)', () => {
+  it('«Вернуться» восстанавливает поле на момент развилки', () => {
+    const before = toggleNote(enterDigit(start('insane'), 2, 4), 3, 6);
+    expect(canReturn(before)).toBe(false);
+    expect(returnToFork(before)).toBe(before);
+    const tried = eraseCell(enterDigit(enterDigit(fork(before), 3, 6), 5, 8), 2);
+    expect(tried.depth).toBe(1);
+    expect(tried.layers[3]).toBe(1);
+    expect(tried.layers[2]).toBe(0);
+    expect(canReturn(tried)).toBe(true);
+    const back = returnToFork(tried);
+    expect(position(back)).toEqual(position(before));
+    expect(position(undo(back))).toEqual(position(tried));
+  });
+
+  it('вложенные — по одной', () => {
+    const first = fork(enterDigit(start('insane'), 2, 4));
+    const second = fork(enterDigit(first, 3, 6));
+    const deep = enterDigit(second, 5, 8);
+    expect([deep.layers[2], deep.layers[3], deep.layers[5], deep.depth]).toEqual([0, 1, 2, 2]);
+    const once = returnToFork(deep);
+    expect([once.values[5], once.values[3], once.depth]).toEqual([0, 6, 1]);
+    const twice = returnToFork(once);
+    expect([twice.values[3], twice.values[2], twice.depth]).toEqual([0, 4, 0]);
+    expect(canReturn(twice)).toBe(false);
+  });
+
+  it('вторая развилка после возврата — к себе, а не к первой', () => {
+    const back = returnToFork(enterDigit(fork(start('insane')), 2, 1));
+    const moved = enterDigit(back, 2, 4);
+    const tried = enterDigit(fork(moved), 3, 6);
+    expect(position(returnToFork(tried))).toEqual(position(moved));
+  });
+
+  it('отмена убирает развилку; стёртая цифра теряет слой', () => {
+    const forked = fork(start('insane'));
+    expect(undo(forked).depth).toBe(0);
+    expect(eraseCell(enterDigit(forked, 2, 4), 2).layers[2]).toBe(0);
+  });
+
+  it('подсказка внутри развилки остаётся и после возврата', () => {
+    const back = returnToFork(openHint(enterDigit(fork(start('insane')), 3, 6), 2));
+    expect([back.values[2], back.values[3]]).toEqual([4, 0]);
+  });
+});
+
+describe('цветные метки (014 US5)', () => {
+  it('ставятся на любую клетку, повтор снимает, отменяются как ходы', () => {
+    const one = setColor(start('extreme'), 0, 2);
+    expect(one.colors[0]).toBe(2);
+    expect(setColor(one, 0, 3).colors[0]).toBe(3);
+    expect(setColor(one, 0, 2).colors[0]).toBe(0);
+    expect(setColor(one, 0, 0).colors[0]).toBe(0);
+    expect(setColor(start(), 0, 0)).toEqual(start());
+    expect(undo(one).colors[0]).toBe(0);
+  });
+
+  it('«Убрать все метки»', () => {
+    const two = setColor(setColor(start('extreme'), 0, 2), 40, 1);
+    expect(hasColors(two)).toBe(true);
+    const none = clearColors(two);
+    expect(hasColors(none)).toBe(false);
+    expect(clearColors(none)).toBe(none);
+  });
+});
+
+describe('проверка (014 US6)', () => {
+  it('неверные цифры — и без повторов', () => {
+    const game = enterDigit(enterDigit(start(), 2, 1), 3, 6);
+    expect(CELLS.filter((c) => wrongCells(game)[c])).toEqual([2]);
+    expect(wrongCells(start()).some(Boolean)).toBe(false);
+  });
+
+  it('помощь отмечена: игра не засчитывается', () => {
+    const checked = withHelp(start(), 'check');
+    expect(checked.help).toBe('check');
+    expect(isAssisted(checked)).toBe(true);
+    expect(withHelp(checked, 'check')).toBe(checked);
+    const hinted = withHelp(checked, 'hint');
+    expect(hinted.help).toBe('hint');
+    expect(withHelp(hinted, 'check')).toBe(hinted);
   });
 });
 
@@ -186,25 +317,12 @@ describe('конец игры', () => {
 });
 
 describe('подсказка (FR-010)', () => {
-  it('в выбранной пустой или неверной клетке', () => {
-    expect(hintCell(start(), 40)).toBe(40);
-    expect(hintCell(enterDigit(start(), 2, 1), 2)).toBe(2);
-  });
-
-  it('иначе — в первой неверной, а без ошибок — в той, что легче найти', () => {
-    const wrong = enterDigit(enterDigit(start(), 60, 1), 2, 1);
-    expect(hintCell(wrong, null)).toBe(2);
-    expect(hintCell(wrong, 0)).toBe(2);
-    expect(hintCell(almost(57), null)).toBe(57);
-    const cell = hintCell(start(), 0);
-    expect(start().values[cell]).toBe(0);
-  });
-
   it('открывает верную цифру, убирает пометки; клетку больше не изменить', () => {
     const game = openHint(toggleNote(enterDigit(start(), 2, 1), 3, 4), 2);
     expect(game.values[2]).toBe(4);
     expect(game.notes[3]).toBe(0);
     expect(game.hinted).toEqual([2]);
+    expect(game.help).toBe('hint');
     expect(isAssisted(game)).toBe(true);
     expect(enterDigit(game, 2, 1)).toBe(game);
     expect(eraseCell(game, 2)).toBe(game);
@@ -222,7 +340,7 @@ describe('подсказка (FR-010)', () => {
 
   it('число не ограничено: подсказками можно открыть всё', () => {
     let game = start('extreme');
-    while (!isFinished(game)) game = openHint(game, hintCell(game, null));
+    while (!isFinished(game)) game = openHint(game, game.values.indexOf(0));
     expect(game.values).toEqual(solution);
     expect(game.hinted).toHaveLength(51);
     expect(isAssisted(game)).toBe(true);

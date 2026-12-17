@@ -29,6 +29,12 @@
   --tray: #c3bbe6;
   --trayLine: #1c1830;
   --cellMark: #d8d2fb;
+  --forkText: #8a4600;
+  --forkText2: #005e54;
+  --mark1: #b84a00;
+  --mark2: #1f7a50;
+  --mark3: #1769d1;
+  --mark4: #b0308a;
 
   --balloon-1: #ff6b6b;
   --balloon-2: #ffb020;
@@ -160,6 +166,12 @@
   --tray: #7b70ad;
   --trayLine: #13111b;
   --cellMark: #383169;
+  --forkText: #ffb454;
+  --forkText2: #62dcc8;
+  --mark1: #ffa04d;
+  --mark2: #4cc38a;
+  --mark3: #6cb2ff;
+  --mark4: #f58ad0;
 
   --shadow: none;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);

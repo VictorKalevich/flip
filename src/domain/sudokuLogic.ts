@@ -7,6 +7,28 @@ import { ALL_DIGITS, bitCount, digitBit, lowestDigit } from './sudokuSolver';
 /** 1 — «Лёгкий», 2 — «Средний», 3 — «Сложный», 4 — «Экстрим», 5 — «Безумие», 6 — «Невозможное». */
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 
+export type UnitKind = 'box' | 'row' | 'col';
+/** Варианты клетки: номер клетки и биты цифр. */
+export type Candidates = readonly [cell: number, mask: number];
+export type Place = readonly [cell: number, digit: number];
+
+/** На чём держится применение приёма — для объяснения подсказки (specs/014-sudoku-tools/plan.md). */
+export interface Reason {
+  /** О каких цифрах речь. */
+  digits: number;
+  /** Концы цепочки или турбо-рыбы: хотя бы одна из двух цифр стоит точно. */
+  ends?: readonly [first: Place, last: Place];
+  /** Клетки приёма. */
+  cells: readonly number[];
+  /** Группы, внутри которых он найден. */
+  area: readonly number[];
+  unit: UnitKind | null;
+  /** Группа, из которой уходят варианты, если она другая. */
+  across: UnitKind | null;
+  /** Каких вариантов не должно быть, чтобы рассуждение было верным; null — зависит от всего поля («от противного»). */
+  premise: () => Candidates[] | null;
+}
+
 /** Рабочее состояние одного решения; меняется приёмами на месте. */
 export interface LogicState {
   values: number[];
@@ -15,6 +37,8 @@ export interface LogicState {
   left: number;
   /** Последняя заполненная клетка. */
   placed: number | null;
+  /** Основание последнего сработавшего приёма. */
+  reason?: Reason;
 }
 
 export type TechniqueId =
@@ -41,7 +65,11 @@ export interface Technique {
   apply: (state: LogicState) => number;
 }
 
-function createState(digits: Digits): LogicState {
+const kindOf = (unit: readonly number[]): UnitKind => (BOXES.includes(unit) ? 'box' : ROWS.includes(unit) ? 'row' : 'col');
+
+const each = (cells: readonly number[], mask: number): Candidates[] => cells.map((cell) => [cell, mask]);
+
+export function createState(digits: Digits): LogicState {
   const options = CELLS.map((cell) =>
     digits[cell] ? 0 : PEERS[cell]!.reduce((left, p) => (digits[p] ? left & ~digitBit(digits[p]!) : left), ALL_DIGITS),
   );
@@ -92,17 +120,48 @@ function hiddenSingle(state: LogicState): number {
     const single = singlePlaces(state, unit);
     if (!single) continue;
     const bit = single & -single;
-    place(state, unit.find((cell) => state.options[cell]! & bit)!, bit);
+    placeOnly(state, unit, unit.find((cell) => state.options[cell]! & bit)!, bit);
     return 1;
   }
   return 0;
 }
 
+function placeOnly(state: LogicState, unit: readonly number[], cell: number, bit: number): void {
+  place(state, cell, bit);
+  state.reason = {
+    digits: bit,
+    cells: [cell],
+    area: unit,
+    unit: kindOf(unit),
+    across: null,
+    premise: () => each(unit.filter((other) => other !== cell), bit),
+  };
+}
+
 function nakedSingle(state: LogicState): number {
   const cell = state.options.findIndex((mask) => bitCount(mask) === 1);
   if (cell < 0) return 0;
-  place(state, cell, state.options[cell]!);
+  placeLast(state, cell);
   return 1;
+}
+
+function placeLast(state: LogicState, cell: number): void {
+  const bit = state.options[cell]!;
+  place(state, cell, bit);
+  state.reason = { digits: bit, cells: [cell], area: [], unit: null, across: null, premise: () => [[cell, ALL_DIGITS & ~bit]] };
+}
+
+/** Ставит цифру именно в эту клетку, если она там единственная или у цифры нет другого места. */
+export function singleAt(state: LogicState, cell: number): boolean {
+  for (const unit of UNITS) {
+    const bit = unit.includes(cell) ? state.options[cell]! & singlePlaces(state, unit) : 0;
+    if (!bit) continue;
+    placeOnly(state, unit, cell, bit & -bit);
+    return true;
+  }
+  if (bitCount(state.options[cell]!) !== 1) return false;
+  placeLast(state, cell);
+  return true;
 }
 
 /** Пересечения квадрата со строкой или столбцом: общие клетки и остаток каждой группы. */
@@ -113,15 +172,25 @@ const CROSSINGS = BOXES.flatMap((box) =>
       common: box.filter((cell) => line.includes(cell)),
       box: box.filter((cell) => !line.includes(cell)),
       line: line.filter((cell) => !box.includes(cell)),
+      kind: kindOf(line),
     })),
 );
 
 function locked(state: LogicState): number {
-  for (const { common, box, line } of CROSSINGS) {
+  for (const { common, box, line, kind } of CROSSINGS) {
     const here = unionOf(state, common);
     const inBox = unionOf(state, box);
     const inLine = unionOf(state, line);
-    if (exclude(state, line, here & ~inBox) || exclude(state, box, here & ~inLine)) return 1;
+    // Цифры, которым в квадрате место только на линии, и наоборот.
+    for (const [rest, mask, from, unit, across] of [
+      [box, here & ~inBox, line, 'box', kind],
+      [line, here & ~inLine, box, kind, 'box'],
+    ] as const) {
+      if (!exclude(state, from, mask)) continue;
+      const cells = common.filter((cell) => state.options[cell]! & mask);
+      state.reason = { digits: mask, cells, area: [...common, ...rest], unit, across, premise: () => each(rest, mask) };
+      return 1;
+    }
   }
   return 0;
 }
@@ -135,7 +204,10 @@ const nakedSet = (size: number) => (state: LogicState): number => {
     for (const cells of combinations(narrow, size)) {
       const mask = unionOf(state, cells);
       if (bitCount(mask) !== size) continue;
-      if (exclude(state, open.filter((cell) => !cells.includes(cell)), mask)) return 1;
+      if (!exclude(state, open.filter((cell) => !cells.includes(cell)), mask)) continue;
+      const premise = () => each(cells, ALL_DIGITS & ~mask);
+      state.reason = { digits: mask, cells, area: unit, unit: kindOf(unit), across: null, premise };
+      return 1;
     }
   }
   return 0;
@@ -159,7 +231,11 @@ const hiddenSet = (size: number) => (state: LogicState): number => {
       const places = set.reduce((mask, d) => mask | d.places, 0);
       if (bitCount(places) !== size) continue;
       const keep = set.reduce((mask, d) => mask | d.bit, 0);
-      if (exclude(state, unit.filter((_, i) => places & (1 << i)), ALL_DIGITS & ~keep)) return 1;
+      const cells = unit.filter((_, i) => places & (1 << i));
+      if (!exclude(state, cells, ALL_DIGITS & ~keep)) continue;
+      const premise = () => each(unit.filter((cell) => !cells.includes(cell)), keep);
+      state.reason = { digits: keep, cells, area: unit, unit: kindOf(unit), across: null, premise };
+      return 1;
     }
   }
   return 0;
@@ -178,7 +254,18 @@ const fish = (size: number) => (state: LogicState): number => {
         const across = lines.reduce((mask, i) => mask | places[i]!, 0);
         if (bitCount(across) !== size) continue;
         const targets = NINE.filter((j) => across & (1 << j)).flatMap((j) => cover[j]!.filter((_, i) => !lines.includes(i)));
-        if (exclude(state, targets, bit)) return 1;
+        if (!exclude(state, targets, bit)) continue;
+        const area = lines.flatMap((i) => base[i]!);
+        const isPlace = (cell: number) => NINE.some((j) => across & (1 << j) && cover[j]!.includes(cell));
+        state.reason = {
+          digits: bit,
+          cells: area.filter((cell) => state.options[cell]! & bit),
+          area,
+          unit: kindOf(base[0]!),
+          across: kindOf(cover[0]!),
+          premise: () => each(area.filter((cell) => !isPlace(cell)), bit),
+        };
+        return 1;
       }
     }
   }
@@ -198,7 +285,12 @@ function wing(state: LogicState): number {
       const inPivot = (options[pivot]! & shared) !== 0;
       if (inPivot !== (size === 3)) continue;
       const targets = PEERS[a]!.filter((cell) => cell !== pivot && sees(cell, b) && (!inPivot || sees(cell, pivot)));
-      if (exclude(state, targets, shared)) return 1;
+      if (!exclude(state, targets, shared)) continue;
+      // Клетки приёма своих вариантов не теряют: сами себя они не видят.
+      const cells = [pivot, a, b];
+      const others = cells.map((cell): Candidates => [cell, ALL_DIGITS & ~options[cell]!]);
+      state.reason = { digits: shared, cells, area: [], unit: null, across: null, premise: () => others };
+      return 1;
     }
   }
   return 0;
@@ -210,6 +302,14 @@ const strongLinks = (state: LogicState, bit: number): Array<[number, number]> =>
     (cells): cells is [number, number] => cells.length === 2,
   );
 
+/** Где у цифры нет других мест, кроме a и b: на этом держится сильная связь. */
+function linkPremise(options: readonly number[], a: number, b: number, bit: number): Candidates[] {
+  const unit = UNITS.find(
+    (cells) => cells.includes(a) && cells.includes(b) && cells.every((c) => c === a || c === b || !(options[c]! & bit)),
+  )!;
+  return each(unit.filter((cell) => cell !== a && cell !== b), bit);
+}
+
 /** Турбо-рыба (Skyscraper, 2-String Kite): две сильные связи цифры, соединённые видимыми друг другу концами. */
 function turbot(state: LogicState): number {
   for (const bit of DIGIT_BITS) {
@@ -218,8 +318,23 @@ function turbot(state: LogicState): number {
       for (const [a, x] of [first, [first[1], first[0]]] as Array<[number, number]>) {
         for (const [z, y] of [second, [second[1], second[0]]] as Array<[number, number]>) {
           if (a === z || a === y || x === z || !sees(x, y)) continue;
-          const targets = PEERS[a]!.filter((cell) => cell !== x && cell !== y && sees(cell, z));
-          if (exclude(state, targets, bit)) return 1;
+          const targets = PEERS[a]!.filter((cell) => cell !== x && cell !== y && sees(cell, z) && state.options[cell]! & bit);
+          if (targets.length === 0) continue;
+          const links = [...linkPremise(state.options, a, x, bit), ...linkPremise(state.options, y, z, bit)];
+          const digit = lowestDigit(bit);
+          state.reason = {
+            digits: bit,
+            ends: [
+              [a, digit],
+              [z, digit],
+            ],
+            cells: [a, x, y, z],
+            area: [],
+            unit: null,
+            across: null,
+            premise: () => links,
+          };
+          return exclude(state, targets, bit);
         }
       }
     }
@@ -276,9 +391,14 @@ function chain(state: LogicState): number {
 
   let shortest = Infinity;
   let found: Array<[number, number]> = [];
+  /** Кандидаты найденной цепочки от конца к началу. */
+  let path: number[] = [];
   // Отметки — номер начала цепочки: массивы не нужно очищать.
   const isTrue = new Int16Array(NODES).fill(-1);
   const isFalse = new Int16Array(NODES).fill(-1);
+  // От какого кандидата пришли.
+  const trueFrom = new Int16Array(NODES);
+  const falseFrom = new Int16Array(NODES);
   for (let start = 0; start < NODES; start++) {
     if (strong[start]!.length === 0) continue;
     isFalse[start] = start;
@@ -289,6 +409,7 @@ function chain(state: LogicState): number {
         for (const next of strong[node]!) {
           if (isTrue[next] === start) continue;
           isTrue[next] = start;
+          trueFrom[next] = node;
           right.push(next);
         }
       }
@@ -297,6 +418,12 @@ function chain(state: LogicState): number {
         if (targets.length === 0) continue;
         shortest = length;
         found = targets;
+        path = [end];
+        for (let wrongNode = trueFrom[end]!; ; wrongNode = trueFrom[path[path.length - 1]!]!) {
+          path.push(wrongNode);
+          if (wrongNode === start) break;
+          path.push(falseFrom[wrongNode]!);
+        }
         break;
       }
       wrong = [];
@@ -304,14 +431,39 @@ function chain(state: LogicState): number {
         for (const next of weakOf(node)) {
           if (isFalse[next] === start) continue;
           isFalse[next] = start;
+          falseFrom[next] = node;
           wrong.push(next);
         }
       }
     }
   }
   if (found.length === 0) return 0;
+  state.reason = chainReason(state.options, path.reverse());
   for (const [cell, mask] of found) exclude(state, [cell], mask);
   return shortest;
+}
+
+/** path — кандидаты от начала: неверный, верный, неверный, верный…; сильные связи — от неверного к верному. */
+function chainReason(options: readonly number[], path: readonly number[]): Reason {
+  const premise: Candidates[] = [];
+  for (let i = 0; i + 1 < path.length; i += 2) {
+    const [a, b] = [path[i]!, path[i + 1]!];
+    if (cellOf(a) === cellOf(b)) premise.push([cellOf(a), ALL_DIGITS & ~bitOf(a) & ~bitOf(b)]);
+    else premise.push(...linkPremise(options, cellOf(a), cellOf(b), bitOf(a)));
+  }
+  const [first, last] = [path[0]!, path[path.length - 1]!];
+  return {
+    digits: bitOf(first) | bitOf(last),
+    ends: [
+      [cellOf(first), lowestDigit(bitOf(first))],
+      [cellOf(last), lowestDigit(bitOf(last))],
+    ],
+    cells: [...new Set(path.map(cellOf))],
+    area: [],
+    unit: null,
+    across: null,
+    premise: () => premise,
+  };
 }
 
 /** Противоречие: клетке не осталось цифры или цифре — места в группе. */
@@ -329,6 +481,15 @@ function followSingles(state: LogicState): void {
   while (found) found = hiddenSingle(state) || nakedSingle(state);
 }
 
+/** Ведёт ли цифра (бит) в клетке к противоречию. */
+function contradicts(state: LogicState, cell: number, bit: number, nested?: Technique['apply']): boolean {
+  const guess: LogicState = { ...state, values: [...state.values], options: [...state.options] };
+  place(guess, cell, bit);
+  followSingles(guess);
+  while (nested && guess.left > 0 && !isBroken(guess) && nested(guess)) followSingles(guess);
+  return guess.left > 0 && isBroken(guess);
+}
+
 /**
  * От противного: «допустим, здесь эта цифра» — и если простые следствия ведут к противоречию, её здесь нет. С nested
  * внутри предположения можно делать другое. Клетки с меньшим числом вариантов — первыми: их проще проверить.
@@ -340,15 +501,19 @@ const refutation = (nested?: Technique['apply']) => (state: LogicState): number 
   for (const cell of open) {
     for (let options = state.options[cell]!; options; options &= options - 1) {
       const bit = options & -options;
-      const guess: LogicState = { ...state, values: [...state.values], options: [...state.options] };
-      place(guess, cell, bit);
-      followSingles(guess);
-      while (nested && guess.left > 0 && !isBroken(guess) && nested(guess)) followSingles(guess);
-      if (guess.left > 0 && isBroken(guess)) return exclude(state, [cell], bit);
+      if (!contradicts(state, cell, bit, nested)) continue;
+      state.reason = { digits: bit, cells: [cell], area: [], unit: null, across: null, premise: () => null };
+      return exclude(state, [cell], bit);
     }
   }
   return 0;
 };
+
+const simpleRefutation = refutation();
+
+/** Держится ли рассуждение «от противного» и с вариантами options — для объяснения подсказки. */
+export const stillRefuted = (state: LogicState, options: number[], cell: number, bit: number, nested: boolean): boolean =>
+  contradicts({ ...state, options }, cell, bit, nested ? simpleRefutation : undefined);
 
 export const TECHNIQUES: readonly Technique[] = [
   { id: 'hiddenSingle', tier: 1, apply: hiddenSingle },
@@ -364,8 +529,8 @@ export const TECHNIQUES: readonly Technique[] = [
   { id: 'swordfish', tier: 3, apply: fish(3) },
   { id: 'nakedQuad', tier: 3, apply: nakedSet(4) },
   { id: 'chain', tier: 4, apply: chain },
-  { id: 'refutation', tier: 5, apply: refutation() },
-  { id: 'nested', tier: 6, apply: refutation(refutation()) },
+  { id: 'refutation', tier: 5, apply: simpleRefutation },
+  { id: 'nested', tier: 6, apply: refutation(simpleRefutation) },
 ];
 
 export interface LogicResult {
@@ -401,11 +566,4 @@ export function openings(digits: Digits): number {
     return unit.filter((cell) => state.options[cell]! & singles);
   });
   return new Set(cells).size;
-}
-
-/** Клетка, которую логика заполняет первой: её сейчас легче всего найти. */
-export function easiestCell(digits: Digits): number | null {
-  const state = createState(digits);
-  while (state.left > 0 && state.placed === null) if (!TECHNIQUES.some((technique) => technique.apply(state) > 0)) break;
-  return state.placed;
 }

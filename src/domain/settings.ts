@@ -35,6 +35,9 @@ export interface Settings extends RoundOptions, EquationOptions {
   autoColorCount: boolean;
   /** Режим «Судоку» — на экране режима (фича 009). */
   sudokuLevel: SudokuLevel;
+  /** Кнопки «Подсказка» и «Проверить» в игре (фича 014). */
+  sudokuHints: boolean;
+  sudokuCheck: boolean;
 }
 
 /** Язык по умолчанию — по языку системы (FR-016). */
@@ -68,6 +71,8 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     equationLevel: 'easy',
     equationTypes: EQUATION_TYPES,
     sudokuLevel: 'easy',
+    sudokuHints: true,
+    sudokuCheck: false,
   };
 }
 
@@ -109,6 +114,8 @@ const READERS: { [K in keyof Settings]: Read<Settings[K]> } = {
   equationLevel: oneOf(EQUATION_LEVELS),
   equationTypes: someOf(EQUATION_TYPES),
   sudokuLevel: oneOf(SUDOKU_LEVELS),
+  sudokuHints: flag,
+  sudokuCheck: flag,
 };
 
 /** Разбор сохранённых настроек (contracts/storage.md): неверное или отсутствующее поле — умолчание только для него. */
