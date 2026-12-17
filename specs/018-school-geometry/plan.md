@@ -13,7 +13,7 @@
 ## Technical Context
 
 **Language/Version**: TypeScript 5.9 (strict), React 19 · **Primary Dependencies**: без новых · **Storage**: поля настроек
-`geometryLevel`, `geometryTopics`, `geometrySeries`, `geometryTimer`; новый ключ `flip:v1:geometry-stats` · **Testing**: Vitest — 300
+`geometryLevel`, `planeTopics`, `geometrySeries`, `geometryTimer`; новый ключ `flip:v1:geometry-stats` · **Testing**: Vitest — 300
 случайных задач каждой темы и сложности: данные, ответ и каждое равенство разбора сверяются с измерением чертежа; подписи не
 пересекаются; экраны — отрисовкой в строку; вид — в WebKit · **Target Platform**: iOS Safari 16.4+ · **Project Type**: PWA ·
 **Performance Goals**: задача создаётся быстрее 16 мс · **Constraints**: офлайн; экран 375×667 без прокрутки · **Scale/Scope**: 6 тем ×

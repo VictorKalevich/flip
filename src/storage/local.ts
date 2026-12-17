@@ -1,10 +1,10 @@
 import { type Entries, STORAGE_PREFIX } from '../domain/backup';
 import { type CardsField, parseField, serializeField } from '../domain/cardsField';
-import { type EquationStats, parseEquationStats } from '../domain/equationStats';
 import { type Progress, parseProgress, serializeProgress } from '../domain/progress';
 import { type RecentGames, parseRecentGames } from '../domain/recentGames';
 import { type ResultsBook, parseBook } from '../domain/results';
 import { type Settings, parseSettings } from '../domain/settings';
+import { type SolvedStats, parseSolvedStats } from '../domain/solvedStats';
 import { type SudokuGames, parseGames, serializeGames } from '../domain/sudokuSaves';
 import { type SudokuStats, parseStats } from '../domain/sudokuStats';
 
@@ -17,7 +17,8 @@ const CARDS_FIELD_KEY = 'flip:v1:cards-game';
 const CARDS_RESULTS_KEY = 'flip:v1:cards-results';
 const COLORS_RESULTS_KEY = 'flip:v1:colors-results';
 const EQUATION_STATS_KEY = 'flip:v1:equations-stats';
-const SUDOKU_GAMES_KEY = 'flip:v1:sudoku-games';
+const GEOMETRY_STATS_KEY = 'flip:v1:geometry-stats';
+const SUDOKU_GAMES_KEY ='flip:v1:sudoku-games';
 const SUDOKU_STATS_KEY = 'flip:v1:sudoku-stats';
 const RECENT_GAMES_KEY = 'flip:v1:recent-games';
 
@@ -81,8 +82,10 @@ export const loadCardsResults = (): ResultsBook => parseBook(read(CARDS_RESULTS_
 export const saveCardsResults = (results: ResultsBook): void => write(CARDS_RESULTS_KEY, results);
 export const loadColorsResults = (): ResultsBook => parseBook(read(COLORS_RESULTS_KEY));
 export const saveColorsResults = (results: ResultsBook): void => write(COLORS_RESULTS_KEY, results);
-export const loadEquationStats = (): EquationStats => parseEquationStats(read(EQUATION_STATS_KEY));
-export const saveEquationStats = (stats: EquationStats): void => write(EQUATION_STATS_KEY, stats);
+export const loadEquationStats = (): SolvedStats => parseSolvedStats(read(EQUATION_STATS_KEY));
+export const saveEquationStats = (stats: SolvedStats): void => write(EQUATION_STATS_KEY, stats);
+export const loadGeometryStats = (): SolvedStats => parseSolvedStats(read(GEOMETRY_STATS_KEY));
+export const saveGeometryStats = (stats: SolvedStats): void => write(GEOMETRY_STATS_KEY, stats);
 export const loadSudokuGames = (): SudokuGames => parseGames(read(SUDOKU_GAMES_KEY));
 export const saveSudokuGames = (games: SudokuGames): void => write(SUDOKU_GAMES_KEY, serializeGames(games));
 export const loadSudokuStats = (): SudokuStats => parseStats(read(SUDOKU_STATS_KEY));

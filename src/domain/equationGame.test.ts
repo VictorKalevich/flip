@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { type EquationGame, type EquationOptions, equationSource } from './equationGame';
+import { EQUATION_LEVELS, EQUATION_TYPES, equationLines } from './equations';
+import { plainText } from './mathExpr';
+import { type Rng, mulberry32 } from './rng';
 import {
-  type EquationGame,
-  type EquationOptions,
   RECENT_LIMIT,
   SERIES_LENGTH,
   addThinking,
   isLast,
-  newEquationGame,
-  nextEquation,
-  previousEquation,
+  newTaskGame,
+  nextTask,
+  previousTask as previousEquation,
   seriesViews,
   toggleAnswer,
-} from './equationGame';
-import { EQUATION_LEVELS, EQUATION_TYPES, equationLines } from './equations';
-import { plainText } from './mathExpr';
-import { mulberry32 } from './rng';
+} from './taskGame';
 
 const ALL: EquationOptions = { equationTypes: EQUATION_TYPES, equationLevel: 'easy', equationSeries: false };
-const key = (g: EquationGame) => equationLines(g.equation).map(plainText).join('; ');
+const key = (g: EquationGame) => equationLines(g.task).map(plainText).join('; ');
+const newEquationGame = (options: EquationOptions, rng: Rng) => newTaskGame(equationSource(options), rng);
+const nextEquation = (game: EquationGame, options: EquationOptions, rng: Rng) => nextTask(game, equationSource(options), rng);
 
 function play(options: EquationOptions, count: number, seed = 1): EquationGame[] {
   const rng = mulberry32(seed);
@@ -50,14 +51,14 @@ describe('ход игры «Уравнения» (007)', () => {
 
   it('только отмеченные типы; один тип не идёт подряд, если отмечено несколько (FR-007)', () => {
     const games = play({ ...ALL, equationTypes: ['linear', 'logarithmic', 'radical'], equationLevel: 'hard' }, 200);
-    const types = games.map((g) => g.equation.type);
+    const types = games.map((g) => g.task.type);
     expect(new Set(types)).toEqual(new Set(['linear', 'logarithmic', 'radical']));
     expect(types.filter((t, i) => t === types[i - 1])).toEqual([]);
   });
 
   it('все отмеченные типы встречаются, у каждого — выбранная сложность', () => {
-    expect(new Set(play(ALL, 100).map((g) => g.equation.type))).toEqual(new Set(EQUATION_TYPES));
-    const fractions = play({ ...ALL, equationLevel: 'hard' }, 300).filter((g) => g.equation.roots.some((r) => r.d > 1));
+    expect(new Set(play(ALL, 100).map((g) => g.task.type))).toEqual(new Set(EQUATION_TYPES));
+    const fractions = play({ ...ALL, equationLevel: 'hard' }, 300).filter((g) => g.task.roots.some((r) => r.d > 1));
     expect(fractions.length).toBeGreaterThan(0);
   });
 
@@ -65,7 +66,7 @@ describe('ход игры «Уравнения» (007)', () => {
     'один тип — %s, %s: нет повторов среди последних 10 (FR-007)',
     (type, level) => {
       const games = play({ ...ALL, equationTypes: [type], equationLevel: level }, 200);
-      expect(new Set(games.map((g) => g.equation.type))).toEqual(new Set([type]));
+      expect(new Set(games.map((g) => g.task.type))).toEqual(new Set([type]));
       const keys = games.map(key);
       expect(keys.filter((k, i) => keys.slice(Math.max(0, i - RECENT_LIMIT), i).includes(k))).toEqual([]);
       expect(Math.max(...games.map((g) => g.recent.length))).toBe(RECENT_LIMIT);
@@ -76,7 +77,7 @@ describe('ход игры «Уравнения» (007)', () => {
     const noRng = () => {
       throw new Error('новое уравнение не нужно');
     };
-    const view = ({ equation, number, revealed }: EquationGame) => ({ equation, number, revealed });
+    const view = ({ task, number, revealed }: EquationGame) => ({ task, number, revealed });
     /** count задач подряд: у каждой показан ответ, у последней — скрыт. */
     const solve = (count: number, seed = 7) => {
       const rng = mulberry32(seed);
@@ -112,7 +113,7 @@ describe('ход игры «Уравнения» (007)', () => {
       expect(g.past).toEqual([]);
       for (const i of [7, 8, 9]) {
         g = nextEquation(g, ALL, noRng);
-        expect(g.equation).toBe(games[i]!.equation);
+        expect(g.task).toBe(games[i]!.task);
       }
       expect(g).toEqual(last);
     });
@@ -129,7 +130,7 @@ describe('ход игры «Уравнения» (007)', () => {
       const returned = nextEquation(nextEquation(previousEquation(previousEquation(last)), ALL, noRng), ALL, noRng);
       const fresh = nextEquation(returned, ALL, rng);
       expect(fresh).toMatchObject({ number: 6, revealed: false, future: [] });
-      expect(fresh.equation.type).not.toBe(last.equation.type);
+      expect(fresh.task.type).not.toBe(last.task.type);
       expect(last.recent).not.toContain(key(fresh));
       expect(fresh.past.map((p) => p.number)).toEqual([3, 4, 5]);
     });
@@ -182,7 +183,7 @@ describe('ход игры «Уравнения» (007)', () => {
       const numbers = Array.from({ length: 10 }, (_, i) => i + 1);
       expect(seriesViews(last).map((v) => v.number)).toEqual(numbers);
       expect(seriesViews(previousEquation(previousEquation(last))).map((v) => v.number)).toEqual(numbers);
-      expect(seriesViews(last).map((v) => v.equation)).toEqual(games.map((g) => g.equation));
+      expect(seriesViews(last).map((v) => v.task)).toEqual(games.map((g) => g.task));
     });
   });
 

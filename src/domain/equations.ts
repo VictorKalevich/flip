@@ -1,6 +1,7 @@
 import { EXAMPLES, type Fraction, type Parts, TEMPLATES, fractionExpr } from './equationTemplates';
 import { type Token, num, tokens } from './mathExpr';
 import { type Rng, pick } from './rng';
+import { TASK_LEVELS, type TaskLevel } from './taskGame';
 
 // Уравнения для решения в уме (specs/007-mental-equations, specs/015-equations-more). Как они создаются —
 // equationTemplates.ts.
@@ -18,8 +19,8 @@ export const EQUATION_TYPES = [
 ] as const;
 export type EquationType = (typeof EQUATION_TYPES)[number];
 
-export const EQUATION_LEVELS = ['easy', 'medium', 'hard'] as const;
-export type EquationLevel = (typeof EQUATION_LEVELS)[number];
+export const EQUATION_LEVELS = TASK_LEVELS;
+export type EquationLevel = TaskLevel;
 
 export interface Equation extends Parts {
   type: EquationType;
