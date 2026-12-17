@@ -33,11 +33,13 @@ export function Segmented<T extends string>({ options, value, labelledBy, onChan
 interface SwitchProps {
   checked: boolean;
   labelledBy: string;
+  describedBy?: string;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }
 
 /** Переключатель как в iOS (design.md «Переключатель»). */
-export function Switch({ checked, labelledBy, onChange }: SwitchProps) {
+export function Switch({ checked, labelledBy, describedBy, disabled, onChange }: SwitchProps) {
   return (
     <button
       type="button"
@@ -45,6 +47,8 @@ export function Switch({ checked, labelledBy, onChange }: SwitchProps) {
       className="switch"
       aria-checked={checked}
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
     >
       <span className="switch__thumb" />

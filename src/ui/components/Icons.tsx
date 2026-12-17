@@ -30,6 +30,15 @@ export function ChevronRight({ className = 'icon' }: IconProps) {
   );
 }
 
+export function Gear({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className} strokeWidth={2}>
+      <path d="M10.2 5.3L10.5 2.5H13.5L13.8 5.3L15.4 6L17.6 4.2L19.8 6.4L18 8.5L18.7 10.2L21.5 10.5V13.5L18.7 13.8L18 15.4L19.8 17.6L17.6 19.8L15.4 18L13.8 18.7L13.5 21.5H10.5L10.2 18.7L8.5 18L6.4 19.8L4.2 17.6L6 15.5L5.3 13.8L2.5 13.5V10.5L5.3 10.2L6 8.5L4.2 6.4L6.4 4.2L8.5 6z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
 export function Restart({ className = 'icon' }: IconProps) {
   return (
     <svg {...base} className={className}>

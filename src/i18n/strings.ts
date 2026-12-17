@@ -1,6 +1,7 @@
 import type { CardSetId } from '../domain/cardSets';
 import type { ColorId, Verdict } from '../domain/colorMemory';
 import type { EquationLevel, EquationType } from '../domain/equations';
+import type { Theme } from '../domain/settings';
 import type { SudokuLevel } from '../domain/sudokuGenerator';
 
 /** Русское склонение по числу: 1 карточка, 2 карточки, 5 карточек. */
@@ -17,7 +18,8 @@ const enCards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
 
 export const ru = {
   appTitle: 'Flip',
-  appSubtitle: 'Тренируем память',
+  unfinishedSudoku: (level: string, time: string) => `Судоку · ${level} · ${time}`,
+  unfinishedCards: (level: number) => `Карточки · Уровень ${level}`,
   modeCards: 'Карточки',
   modeCardsText: 'Найди все пары',
   levelBadge: (level: number, cards: number) => `Уровень ${level} · ${ruCards(cards)}`,
@@ -25,7 +27,16 @@ export const ru = {
   resetConfirm: 'Начать заново с 1-го уровня? Пройденные уровни сбросятся.',
   settings: 'Настройки',
   language: 'Язык',
+  theme: 'Тема',
+  themes: {
+    system: 'Системная',
+    light: 'Светлая',
+    dark: 'Тёмная',
+  } satisfies Record<Theme, string>,
   sound: 'Звук',
+  keepAwake: 'Не гасить экран',
+  keepAwakeText: 'Во время игры. Заряд расходуется быстрее',
+  keepAwakeUnavailable: 'Этот браузер так не умеет',
   pictures: 'Картинки',
   sets: {
     animals: 'Животные',
@@ -216,7 +227,8 @@ export type Strings = typeof ru;
 
 export const en: Strings = {
   appTitle: 'Flip',
-  appSubtitle: 'Train your memory',
+  unfinishedSudoku: (level, time) => `Sudoku · ${level} · ${time}`,
+  unfinishedCards: (level) => `Cards · Level ${level}`,
   modeCards: 'Cards',
   modeCardsText: 'Find all the pairs',
   levelBadge: (level, cards) => `Level ${level} · ${enCards(cards)}`,
@@ -224,7 +236,16 @@ export const en: Strings = {
   resetConfirm: 'Start over from level 1? Your progress will be reset.',
   settings: 'Settings',
   language: 'Language',
+  theme: 'Theme',
+  themes: {
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
+  },
   sound: 'Sound',
+  keepAwake: 'Keep screen on',
+  keepAwakeText: 'While playing. Uses more battery',
+  keepAwakeUnavailable: 'This browser cannot do that',
   pictures: 'Pictures',
   sets: {
     animals: 'Animals',

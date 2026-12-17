@@ -3,18 +3,22 @@ import { type CardSetId, cardSetById } from '../domain/cardSets';
 import { gridForLevel, pairsForGrid } from '../domain/levels';
 import { type MemoryGame, isWon, newGame } from '../domain/memoryGame';
 import { completeLevel } from '../domain/progress';
+import { type GameKey, gameToResume, rememberGame } from '../domain/recentGames';
 import type { Settings } from '../domain/settings';
 import { type SudokuGame, isAssisted, newSudokuGame } from '../domain/sudokuGame';
 import { type SudokuPuzzle, type SudokuSearch, runSearch, searchSudoku } from '../domain/sudokuGenerator';
 import { addPlayed, addResult } from '../domain/sudokuStats';
 import { strings } from '../i18n/i18n';
 import { setReloadAllowed } from '../pwa/registerUpdates';
+import { canKeepAwake, useWakeLock } from '../pwa/wakeLock';
 import {
   loadProgress,
+  loadRecentGames,
   loadSettings,
   loadSudokuGames,
   loadSudokuStats,
   saveProgress,
+  saveRecentGames,
   saveSettings,
   saveSudokuGames,
   saveSudokuStats,
@@ -26,13 +30,15 @@ import { ColorsModeScreen } from './screens/ColorsModeScreen';
 import { ColorsScreen } from './screens/ColorsScreen';
 import { EquationsModeScreen } from './screens/EquationsModeScreen';
 import { EquationsScreen } from './screens/EquationsScreen';
-import { HomeScreen } from './screens/HomeScreen';
+import { HomeScreen, type UnfinishedGame } from './screens/HomeScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { SudokuModeScreen } from './screens/SudokuModeScreen';
 import { SudokuScreen } from './screens/SudokuScreen';
 import { SudokuSearchScreen } from './screens/SudokuSearchScreen';
+import { useTheme } from './themeMode';
 
 type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
-type Screen = 'home' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
+type Screen = 'home' | 'settings' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
 
 const GAME_SCREENS: readonly Screen[] = ['sudoku', 'sudoku-search', 'cards', 'colors', 'equations'];
 /** Столько судоку подбирается сразу по нажатию; дольше — на экране подбора. */
@@ -54,7 +60,11 @@ export function App() {
   const [sudokuStats, setSudokuStats] = useState(loadSudokuStats);
   const [sudoku, setSudoku] = useState<{ id: number; game: SudokuGame } | null>(null);
   const [sudokuSearch, setSudokuSearch] = useState<SudokuSearch | null>(null);
+  const [recentGames, setRecentGames] = useState(loadRecentGames);
   const s = strings(settings.lang);
+
+  useTheme(settings.theme);
+  useWakeLock(settings.keepAwake && GAME_SCREENS.includes(screen));
 
   useEffect(() => {
     document.documentElement.lang = settings.lang;
@@ -72,9 +82,20 @@ export function App() {
     saveSettings(next);
   };
 
+  const remember = (key: GameKey) => {
+    const next = rememberGame(recentGames, key);
+    setRecentGames(next);
+    saveRecentGames(next);
+  };
+
+  const openCards = () => {
+    remember('cards');
+    setScreen('cards');
+  };
+
   const startLevel = (level: number) => {
     setSession(deal(level, settings.cardSet));
-    setScreen('cards');
+    openCards();
   };
 
   // Начатое поле продолжается, если не изменились уровень и набор картинок (001 FR-013).
@@ -82,7 +103,7 @@ export function App() {
     !!session && session.level === progress.level && session.cardSet === settings.cardSet && !isWon(session.game);
 
   const playCards = () => {
-    if (resumable) setScreen('cards');
+    if (resumable) openCards();
     else startLevel(progress.level);
   };
 
@@ -106,6 +127,7 @@ export function App() {
 
   const openSudoku = (game: SudokuGame) => {
     setSudoku({ id: ++sessionCount, game });
+    remember(`sudoku-${game.level}`);
     setScreen('sudoku');
   };
 
@@ -139,6 +161,40 @@ export function App() {
     setSudokuStats(stats);
     saveSudokuStats(stats);
   };
+
+  const unfinishedSudokus = Object.values(sudokuGames);
+  const resumeKey = gameToResume(recentGames, [
+    ...unfinishedSudokus.map((game) => `sudoku-${game.level}` as const),
+    ...(resumable ? (['cards'] as const) : []),
+  ]);
+  const lastSudoku = unfinishedSudokus.find((game) => `sudoku-${game.level}` === resumeKey);
+  const unfinished: UnfinishedGame | null = lastSudoku
+    ? { game: 'sudoku', level: lastSudoku.level, elapsedMs: lastSudoku.elapsedMs }
+    : resumeKey === 'cards'
+      ? { game: 'cards', level: progress.level }
+      : null;
+
+  const resumeLast = () => {
+    if (lastSudoku) {
+      // «Новая игра» после решения и «‹» — того же уровня.
+      changeSettings({ sudokuLevel: lastSudoku.level });
+      openSudoku(lastSudoku);
+    } else {
+      openCards();
+    }
+  };
+
+  if (screen === 'settings') {
+    return (
+      <SettingsScreen
+        s={s}
+        settings={settings}
+        canKeepAwake={canKeepAwake}
+        onSettingsChange={changeSettings}
+        onBack={() => setScreen('home')}
+      />
+    );
+  }
 
   if (screen === 'sudoku' && sudoku) {
     return (
@@ -265,11 +321,13 @@ export function App() {
       settings={settings}
       progress={progress}
       sudokuBest={sudokuStats[sudokuLevel].bestSeconds}
+      unfinished={unfinished}
+      onResume={resumeLast}
+      onOpenSettings={() => setScreen('settings')}
       onOpenSudoku={() => setScreen('sudoku-mode')}
       onOpenCards={() => setScreen('cards-mode')}
       onOpenColors={() => setScreen('colors-mode')}
       onOpenEquations={() => setScreen('equations-mode')}
-      onSettingsChange={changeSettings}
     />
   );
 }

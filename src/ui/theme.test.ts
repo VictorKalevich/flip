@@ -13,7 +13,7 @@ function tokens(block: string): Record<string, string> {
 }
 
 // Блок тёмной темы — последний в theme.css.
-const darkStart = css.indexOf('@media (prefers-color-scheme: dark)');
+const darkStart = css.indexOf(":root[data-theme='dark']");
 const light = tokens(css.slice(0, darkStart));
 const dark = tokens(css.slice(darkStart));
 

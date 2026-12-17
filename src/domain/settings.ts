@@ -12,11 +12,18 @@ import { SUDOKU_LEVELS, type SudokuLevel } from './sudokuGenerator';
 
 export type Lang = 'ru' | 'en';
 
+/** «Как в системе» или выбор игрока (фича 011). */
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
 /** Настройки режимов «Цвета» (`RoundOptions`) и «Уравнения» (`EquationOptions`) — на экранах режимов (фичи 004–007). */
 export interface Settings extends RoundOptions, EquationOptions {
-  /** Глобальные — на главном экране. */
+  /** Общие — на экране «Настройки» (фича 011). */
   lang: Lang;
+  theme: Theme;
   sound: boolean;
+  /** Не гасить экран во время игры. */
+  keepAwake: boolean;
   /** Режим «Карточки» — на экране режима. */
   cardSet: CardSetId;
   /** Режим «Судоку» — на экране режима (фича 009). */
@@ -28,10 +35,18 @@ export function detectLang(systemLang: string | undefined): Lang {
   return systemLang?.toLowerCase().startsWith('ru') ? 'ru' : 'en';
 }
 
+/** Та же логика — в скрипте index.html, до первой отрисовки (themeScript.test.ts). */
+export function resolveTheme(theme: Theme, systemDark: boolean): 'light' | 'dark' {
+  if (theme === 'system') return systemDark ? 'dark' : 'light';
+  return theme;
+}
+
 export function defaultSettings(systemLang: string | undefined): Settings {
   return {
     lang: detectLang(systemLang),
+    theme: 'system',
     sound: true,
+    keepAwake: false,
     cardSet: 'animals',
     memorizeSeconds: DEFAULT_MEMORIZE_SECONDS,
     colorCount: DEFAULT_COLOR_COUNT,
@@ -43,6 +58,40 @@ export function defaultSettings(systemLang: string | undefined): Settings {
   };
 }
 
+type Read<T> = (value: unknown) => T | undefined;
+
+const flag: Read<boolean> = (value) => (typeof value === 'boolean' ? value : undefined);
+const oneOf =
+  <T>(options: readonly T[]): Read<T> =>
+  (value) =>
+    options.find((option) => option === value);
+const when =
+  <T>(is: (value: unknown) => value is T): Read<T> =>
+  (value) =>
+    is(value) ? value : undefined;
+/** Известные значения в порядке списка; ни одного — умолчание. */
+const someOf =
+  <T>(options: readonly T[]): Read<readonly T[]> =>
+  (value) => {
+    const known = Array.isArray(value) ? options.filter((option) => value.includes(option)) : [];
+    return known.length > 0 ? known : undefined;
+  };
+
+const READERS: { [K in keyof Settings]: Read<Settings[K]> } = {
+  lang: oneOf<Lang>(['ru', 'en']),
+  theme: oneOf(THEMES),
+  sound: flag,
+  keepAwake: flag,
+  cardSet: when(isCardSetId),
+  memorizeSeconds: when(isMemorizeSeconds),
+  colorCount: when(isColorCount),
+  extraColors: flag,
+  uniqueColors: flag,
+  equationLevel: oneOf(EQUATION_LEVELS),
+  equationTypes: someOf(EQUATION_TYPES),
+  sudokuLevel: oneOf(SUDOKU_LEVELS),
+};
+
 /** Разбор сохранённых настроек (contracts/storage.md): неверное или отсутствующее поле — умолчание только для него. */
 export function parseSettings(raw: string | null, systemLang: string | undefined): Settings {
   const defaults = defaultSettings(systemLang);
@@ -53,19 +102,7 @@ export function parseSettings(raw: string | null, systemLang: string | undefined
     return defaults;
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return defaults;
-  const { lang, sound, cardSet, memorizeSeconds, colorCount, extraColors, uniqueColors } = data as Record<string, unknown>;
-  const { equationLevel, equationTypes, sudokuLevel } = data as Record<string, unknown>;
-  const savedTypes = Array.isArray(equationTypes) ? EQUATION_TYPES.filter((t) => equationTypes.includes(t)) : [];
-  return {
-    lang: lang === 'ru' || lang === 'en' ? lang : defaults.lang,
-    sound: typeof sound === 'boolean' ? sound : defaults.sound,
-    cardSet: isCardSetId(cardSet) ? cardSet : defaults.cardSet,
-    memorizeSeconds: isMemorizeSeconds(memorizeSeconds) ? memorizeSeconds : defaults.memorizeSeconds,
-    colorCount: isColorCount(colorCount) ? colorCount : defaults.colorCount,
-    extraColors: typeof extraColors === 'boolean' ? extraColors : defaults.extraColors,
-    uniqueColors: typeof uniqueColors === 'boolean' ? uniqueColors : defaults.uniqueColors,
-    equationLevel: EQUATION_LEVELS.find((level) => level === equationLevel) ?? defaults.equationLevel,
-    equationTypes: savedTypes.length > 0 ? savedTypes : defaults.equationTypes,
-    sudokuLevel: SUDOKU_LEVELS.find((level) => level === sudokuLevel) ?? defaults.sudokuLevel,
-  };
+  const saved = data as Record<string, unknown>;
+  const entries = Object.entries(READERS).map(([key, read]) => [key, read(saved[key]) ?? defaults[key as keyof Settings]]);
+  return Object.fromEntries(entries) as Settings;
 }

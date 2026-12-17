@@ -7,10 +7,22 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Flip" />
-    <meta name="theme-color" content="#F5F3FA" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#13111B" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F5F3FA" />
     <meta name="color-scheme" content="light dark" />
     <meta name="format-detection" content="telephone=no" />
+    <script>
+      // Тема до первой отрисовки, иначе она мелькает. Правило — resolveTheme (src/domain/settings.ts), сверяет themeScript.test.ts.
+      (function () {
+        var theme;
+        try {
+          theme = JSON.parse(localStorage.getItem('flip:v1:settings')).theme;
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
     <link rel="apple-touch-icon" href="/flip/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/flip/icon-192.png" />
     <title>Flip</title>
