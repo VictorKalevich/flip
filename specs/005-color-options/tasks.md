@@ -42,7 +42,7 @@ description: "Task list for 005-color-options"
 ## Phase 5: Polish
 
 - [X] T011 Проверка в браузере: обе темы, 390×844 и 375×667, зоны нажатия; `README.md`, версия 0.4.0
-- [ ] T012 Слияние в `main`, push, проверка деплоя, удаление ветки
+- [X] T012 Слияние в `main`, push, проверка деплоя, удаление ветки
 
 ## Dependencies
 
