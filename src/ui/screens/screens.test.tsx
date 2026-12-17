@@ -303,23 +303,35 @@ describe('EquationsScreen (007)', () => {
     expect(html).toContain('икс в квадрате минус 5 икс плюс 6 равно 0');
     expect(html).not.toContain('икс 1 равно 2');
     expect(html).not.toContain('timer');
-    expect(html).toMatch(/class="equation-answer"><\/div>/);
+    expect(html).toMatch(/class="equation-answer"[^>]*><\/div>/);
   });
 
-  it('«Следующее» — под «Показать ответ»; главная кнопка — показать ответ', () => {
+  it('ответ скрыт: внизу одна кнопка — «Показать ответ» (FR-008)', () => {
     const html = render();
+    expect(html.match(/class="btn/g)).toHaveLength(1);
     expect(html).toContain('class="btn btn--primary">Показать ответ<');
-    expect(html).toContain('class="btn">Следующее<');
-    expect(html.indexOf('Следующее')).toBeGreaterThan(html.indexOf('Показать ответ'));
+    expect(html).not.toContain('Следующее');
+    expect(html).not.toContain('Скрыть ответ');
   });
 
-  it('показан ответ: все корни, первая кнопка — «Скрыть ответ», главная — «Следующее»', () => {
+  it('ответ показан: все корни, та же кнопка — «Следующее», «Скрыть ответ» — бейдж на карточке', () => {
     const html = render(toggleAnswer(game));
     expect(html).toContain('икс 1 равно 2');
     expect(html).toContain('икс 2 равно 3');
-    expect(html).toContain('class="btn">Скрыть ответ<');
+    expect(html.match(/class="btn/g)).toHaveLength(1);
     expect(html).toContain('class="btn btn--primary">Следующее<');
+    expect(html).not.toContain('Показать ответ');
+    expect(html).toContain('class="badge badge--action">Скрыть ответ<');
+    expect(html.indexOf('Скрыть ответ')).toBeLessThan(html.indexOf('color-actions'));
     expect(render(toggleAnswer(game), en)).toContain('Hide answer');
+  });
+
+  it('VoiceOver объявляет уравнение и ответ, но не появление «Скрыть ответ»', () => {
+    const html = render(toggleAnswer(game));
+    expect(html.match(/aria-live="polite"/g)).toHaveLength(2);
+    expect(html).toMatch(/class="panel equation-card">/);
+    expect(html).toMatch(/class="equation"[^>]* aria-live="polite"/);
+    expect(html).toMatch(/class="equation-answer" aria-live="polite"/);
   });
 
   it('длина уравнения задаёт размер текста', () => {

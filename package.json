@@ -1,7 +1,7 @@
 {
   "name": "flip",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "description": "Flip — офлайн-игры на память и счёт в уме для iPhone",
   "scripts": {

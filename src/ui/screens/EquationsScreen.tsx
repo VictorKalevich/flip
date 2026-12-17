@@ -39,11 +39,11 @@ export function EquationsScreen({ s, soundOn, options, onBack, initialGame }: Eq
           </button>
         }
       />
-      <div className="panel equation-card" aria-live="polite">
-        <p key={game.number} className="equation" style={{ '--len': Math.ceil(textLength(equation)) } as CSSProperties}>
+      <div className="panel equation-card">
+        <p className="equation" style={{ '--len': Math.ceil(textLength(equation)) } as CSSProperties} aria-live="polite">
           <MathView tokens={equation} s={s} />
         </p>
-        <div className="equation-answer">
+        <div className="equation-answer" aria-live="polite">
           {game.revealed &&
             answerTokens(game.equation.roots).map((answer, i) => (
               <span key={i}>
@@ -51,21 +51,19 @@ export function EquationsScreen({ s, soundOn, options, onBack, initialGame }: Eq
               </span>
             ))}
         </div>
+        {game.revealed && (
+          <button type="button" className="badge badge--action" onClick={() => change(toggleAnswer(game))}>
+            {s.hideAnswer}
+          </button>
+        )}
       </div>
-      <div className="equation-actions">
+      <div className="color-actions">
         <button
           type="button"
-          className={game.revealed ? 'btn' : 'btn btn--primary'}
-          onClick={() => change(toggleAnswer(game))}
+          className="btn btn--primary"
+          onClick={() => change(game.revealed ? nextEquation(game, options, rng) : toggleAnswer(game))}
         >
-          {game.revealed ? s.hideAnswer : s.showAnswer}
-        </button>
-        <button
-          type="button"
-          className={game.revealed ? 'btn btn--primary' : 'btn'}
-          onClick={() => change(nextEquation(game, options, rng))}
-        >
-          {s.nextEquation}
+          {game.revealed ? s.nextEquation : s.showAnswer}
         </button>
       </div>
     </main>

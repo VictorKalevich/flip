@@ -71,6 +71,20 @@ describe('картинка карточки (фича 006)', () => {
   });
 });
 
+describe('«Скрыть ответ» поверх карточки уравнения (фича 007)', () => {
+  const app = files[1]!.css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (selector: string) => app.split(`\n${selector} {`)[1]?.split('}')[0] ?? '';
+
+  it('не занимает места — появление ничего не сдвигает', () => {
+    expect(rule('.equation-card')).toMatch(/position: relative;/);
+    expect(rule('.equation-card .badge--action')).toMatch(/position: absolute;/);
+  });
+
+  it('зона нажатия — до 44 pt, хотя бейдж 28', () => {
+    expect(rule('.badge--action::after')).toMatch(/inset: calc\(\(var\(--badge-h\) - var\(--tap-min\)\) \/ 2\) 0;/);
+  });
+});
+
 describe('шкалы токенов', () => {
   const theme = files[0]!.css;
   const root = theme.slice(theme.indexOf(':root'), theme.indexOf('@media'));
@@ -104,6 +118,7 @@ describe('шкалы токенов', () => {
     ['--topbar-h', '56px'],
     ['--switch-w', '51px'],
     ['--switch-h', '31px'],
+    ['--badge-h', '28px'],
     ['--content-max', '560px'],
     ['--dur-tap', '120ms'],
     ['--dur-ui', '220ms'],

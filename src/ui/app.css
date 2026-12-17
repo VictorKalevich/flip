@@ -173,6 +173,7 @@ p {
 }
 
 .btn:active,
+.badge--action:active,
 .mode-tile:active,
 .set-tile:active {
   transform: scale(0.97);
@@ -197,7 +198,7 @@ p {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  min-height: 28px;
+  min-height: var(--badge-h);
   padding: 0 var(--space-s);
   border-radius: var(--radius-pill);
   background: var(--primarySoft);
@@ -205,6 +206,17 @@ p {
   font-size: var(--text-s);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.badge--action {
+  position: relative;
+  transition: transform var(--dur-tap) var(--ease-out);
+}
+
+.badge--action::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--badge-h) - var(--tap-min)) / 2) 0;
 }
 
 /* Плитка режима */
@@ -1040,6 +1052,7 @@ p {
 
 /* Игра «Уравнения» (фича 007) */
 .equation-card {
+  position: relative;
   flex: 1;
   min-height: 0;
   container-type: inline-size;
@@ -1072,12 +1085,12 @@ p {
   animation: fade-in var(--dur-ui) var(--ease-out) both;
 }
 
-.equation-actions {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  margin-top: var(--space-m);
+/* Поверх карточки: появление ничего не сдвигает. */
+.equation-card .badge--action {
+  position: absolute;
+  top: var(--space-s);
+  right: var(--space-s);
+  animation: fade-in var(--dur-ui) var(--ease-out) backwards;
 }
 
 .balloons-layer {
