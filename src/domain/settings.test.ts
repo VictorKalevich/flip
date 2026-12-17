@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings, detectLang, parseSettings, resolveTheme } from './settings';
 
-const ALL_TYPES = ['linear', 'quadratic', 'power', 'exponential', 'logarithmic', 'radical'];
+const OLD_TYPES = ['linear', 'quadratic', 'power', 'exponential', 'logarithmic', 'radical'];
+const ALL_TYPES = [...OLD_TYPES, 'modulus', 'rational', 'system'];
 
 describe('detectLang', () => {
   it.each([
@@ -38,6 +39,8 @@ describe('defaultSettings', () => {
       autoColorCount: false,
       equationLevel: 'easy',
       equationTypes: ALL_TYPES,
+      equationSeries: false,
+      equationTimer: false,
       sudokuLevel: 'easy',
       sudokuHints: true,
       sudokuCheck: false,
@@ -98,6 +101,12 @@ describe('parseSettings', () => {
     ['"yes"', false],
   ])('«Не гасить экран» %s → %s (011 FR-004)', (saved, expected) => {
     expect(parseSettings(`{"keepAwake":${saved}}`, 'ru').keepAwake).toBe(expected);
+  });
+
+  it('серия и время «Уравнений»; список типов прежней версии не меняется (015)', () => {
+    expect(parseSettings('{"equationSeries":true,"equationTimer":true}', 'ru')).toMatchObject({ equationSeries: true, equationTimer: true });
+    expect(parseSettings('{"equationSeries":10,"equationTimer":"on"}', 'ru')).toMatchObject({ equationSeries: false, equationTimer: false });
+    expect(parseSettings(JSON.stringify({ equationTypes: OLD_TYPES }), 'ru').equationTypes).toEqual(OLD_TYPES);
   });
 
   it('подсказки и проверка в «Судоку» (014 FR-007)', () => {

@@ -94,7 +94,7 @@ export function HomeScreen({
           icon={<EquationsIcon />}
           title={s.modeEquations}
           text={s.modeEquationsText}
-          badge={s.modeEquationsBadge(s.equationLevels[settings.equationLevel])}
+          badge={(settings.equationTimer ? s.modeEquationsTimedBadge : s.modeEquationsBadge)(s.equationLevels[settings.equationLevel])}
           onClick={onOpenEquations}
         />
       </section>

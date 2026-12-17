@@ -450,6 +450,18 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+.stats__row {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-m);
+}
+
+.stats__count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Выбор из списка (фича 012) */
 .picker {
   position: relative;
@@ -1229,14 +1241,102 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-xl);
   margin-top: var(--space-xs);
+}
+
+.equation-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xl);
+  width: 100%;
+}
+
+/* С разбором (фича 015) содержимое может быть выше карточки; плашки остаются на месте. */
+.equation-content--explained {
+  gap: var(--space-s);
+  max-height: 100%;
+  margin: var(--space-xl) 0;
+  overflow-y: auto;
 }
 
 .equation {
   --text-equation: min(var(--text-3xl), calc(170cqi / var(--len)));
   font-size: var(--text-equation);
   font-weight: 700;
+}
+
+.equation--system {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.equation__brace {
+  width: 0.4em;
+  flex: none;
+  stroke-width: 2;
+}
+
+.equation-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-s) 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  text-align: center;
+}
+
+.equation-steps__note {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.equation-steps__lines {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-l);
+  font-size: var(--text-l);
+  font-weight: 600;
+}
+
+/* Итог серии (фича 015) */
+.series {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.series__total {
+  margin: var(--space-xs) 0 var(--space-s);
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.series__n,
+.series__time {
+  flex: none;
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.series__math {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-m);
+}
+
+.series__answer {
+  font-weight: 700;
+  color: var(--success);
 }
 
 .equation-answer {
@@ -1267,6 +1367,12 @@ p {
 
 .equation-card__hide {
   right: var(--space-s);
+}
+
+.equation-card .equation-card__explain {
+  top: auto;
+  bottom: var(--space-s);
+  align-self: center;
 }
 
 /* Экран 320 (увеличенный интерфейс iPhone SE): две плашки в ряд. */

@@ -33,6 +33,8 @@ export interface Settings extends RoundOptions, EquationOptions {
   moveLimit: boolean;
   /** Режим «Цвета»: количество цветов меняется по результату (фича 013). */
   autoColorCount: boolean;
+  /** Режим «Уравнения»: показывать и запоминать время (фича 015). */
+  equationTimer: boolean;
   /** Режим «Судоку» — на экране режима (фича 009). */
   sudokuLevel: SudokuLevel;
   /** Кнопки «Подсказка» и «Проверить» в игре (фича 014). */
@@ -70,6 +72,8 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     autoColorCount: false,
     equationLevel: 'easy',
     equationTypes: EQUATION_TYPES,
+    equationSeries: false,
+    equationTimer: false,
     sudokuLevel: 'easy',
     sudokuHints: true,
     sudokuCheck: false,
@@ -113,6 +117,8 @@ const READERS: { [K in keyof Settings]: Read<Settings[K]> } = {
   autoColorCount: flag,
   equationLevel: oneOf(EQUATION_LEVELS),
   equationTypes: someOf(EQUATION_TYPES),
+  equationSeries: flag,
+  equationTimer: flag,
   sudokuLevel: oneOf(SUDOKU_LEVELS),
   sudokuHints: flag,
   sudokuCheck: flag,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_SET_IDS } from '../domain/cardSets';
 import { EQUATION_LEVELS, EQUATION_TYPES, answerTokens } from '../domain/equations';
-import { type Expr, X, log, num, plus, pow, ratio, root, times, tokens } from '../domain/mathExpr';
+import { type Expr, X, Y, abs, log, num, plus, plusTimes, pow, ratio, root, times, tokens } from '../domain/mathExpr';
 import { SUDOKU_LEVELS } from '../domain/sudokuGenerator';
 import { LANG_NAMES, strings } from './i18n';
 import { spokenMath } from './spokenMath';
@@ -78,6 +78,13 @@ describe('формулы словами для VoiceOver (007 FR-010)', () => {
     ],
     [times(5, pow(num(2), X)), '5 умножить на 2 в степени икс', '5 times 2 to the power of x'],
     [log(num(2), X), 'логарифм по основанию 2 от икс', 'log base 2 of x'],
+    [plusTimes(X, 2, Y), 'икс плюс 2 игрек', 'x plus 2 y'],
+    [abs(X), 'модуль от икс', 'absolute value of x'],
+    [
+      abs(plus(X, -3)),
+      'модуль от открыть скобку икс минус 3 закрыть скобку',
+      'absolute value of open parenthesis x minus 3 close parenthesis',
+    ],
     [root(2, X), 'корень из икс', 'square root of x'],
     [
       root(3, plus(X, 7)),

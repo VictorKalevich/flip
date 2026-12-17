@@ -1,24 +1,33 @@
-import { EQUATION_EXAMPLES, EQUATION_LEVELS, EQUATION_TYPES, type EquationType, equationTokens } from '../../domain/equations';
+import { SERIES_LENGTH } from '../../domain/equationGame';
+import type { LevelSummary } from '../../domain/equationStats';
+import { EQUATION_EXAMPLES, EQUATION_LEVELS, EQUATION_TYPES, type EquationType, equationLines } from '../../domain/equations';
 import type { Settings } from '../../domain/settings';
 import type { Strings } from '../../i18n/i18n';
-import { CheckRow, Segmented } from '../components/Controls';
+import { clock } from '../clock';
+import { CheckRow, Segmented, Switch } from '../components/Controls';
 import { EquationsIcon } from '../components/Icons';
 import { MathView } from '../components/MathView';
 import { ModeScreen } from '../components/ModeScreen';
+import { StatsPanel } from '../components/StatsPanel';
 
 interface EquationsModeScreenProps {
   s: Strings;
   settings: Settings;
+  /** Сколько задач разобрано на выбранной сложности. */
+  summary: LevelSummary;
   onSettingsChange: (patch: Partial<Settings>) => void;
   onStart: () => void;
   onBack: () => void;
 }
 
-/** Экран режима «Уравнения»: сложность, типы уравнений, запуск (design.md «Экран режима», фича 007). */
-export function EquationsModeScreen({ s, settings, onSettingsChange, onStart, onBack }: EquationsModeScreenProps) {
-  const { equationLevel, equationTypes } = settings;
+const example = (type: EquationType) => equationLines(EQUATION_EXAMPLES[type]).flatMap((line, i) => (i > 0 ? [', ', ...line] : line));
+
+/** Экран режима «Уравнения»: сложность, типы, серия, время, статистика (design.md «Экран режима», фичи 007 и 015). */
+export function EquationsModeScreen({ s, settings, summary, onSettingsChange, onStart, onBack }: EquationsModeScreenProps) {
+  const { equationLevel, equationTypes, equationSeries, equationTimer } = settings;
   const setType = (type: EquationType, on: boolean) =>
     onSettingsChange({ equationTypes: EQUATION_TYPES.filter((t) => (t === type ? on : equationTypes.includes(t))) });
+  const time = (seconds: number | null) => (seconds === null ? '—' : clock(Math.round(seconds)));
 
   return (
     <ModeScreen
@@ -49,13 +58,54 @@ export function EquationsModeScreen({ s, settings, onSettingsChange, onStart, on
                   key={type}
                   checked={equationTypes.includes(type)}
                   label={s.equationTypeNames[type]}
-                  example={<MathView tokens={equationTokens(EQUATION_EXAMPLES[type])} s={s} />}
+                  example={<MathView tokens={example(type)} s={s} />}
                   onChange={(on) => setType(type, on)}
                 />
               ))}
             </div>
           </div>
+          <div className="row">
+            <span className="row__label" id="equation-series-label">
+              {s.equationSeries}
+            </span>
+            <Segmented
+              labelledBy="equation-series-label"
+              value={equationSeries ? 'series' : 'endless'}
+              options={[
+                { value: 'endless', label: s.endless },
+                { value: 'series', label: s.problems(SERIES_LENGTH) },
+              ]}
+              onChange={(value) => onSettingsChange({ equationSeries: value === 'series' })}
+            />
+          </div>
+          <div className="row">
+            <div>
+              <p className="row__label" id="equation-timer-label">
+                {s.equationTimer}
+              </p>
+              <p className="row__text" id="equation-timer-text">
+                {s.equationTimerText}
+              </p>
+            </div>
+            <Switch
+              labelledBy="equation-timer-label"
+              describedBy="equation-timer-text"
+              checked={equationTimer}
+              onChange={(on) => onSettingsChange({ equationTimer: on })}
+            />
+          </div>
         </>
+      }
+      more={
+        <StatsPanel
+          title={s.levelStats(s.equationLevels[equationLevel])}
+          figures={[
+            { label: s.statExplained, value: String(summary.total) },
+            { label: s.statBest, value: time(summary.best) },
+            { label: s.statAverage, value: time(summary.average) },
+          ]}
+          rows={summary.types.map(({ type, count }) => ({ label: s.equationTypeNames[type], value: String(count) }))}
+        />
       }
       actionLabel={s.start}
       blocked={equationTypes.length === 0 ? s.chooseType : undefined}

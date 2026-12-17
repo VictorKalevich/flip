@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   type Expr,
   X,
+  Y,
+  abs,
   difference,
   log,
   num,
@@ -48,6 +50,11 @@ describe('запись выражения (007 FR-010)', () => {
     ['√(x + 7)', root(2, plus(X, 7))],
     ['∛(x)', root(3, X)],
     ['2√(x) + 3', plus(times(2, root(2, X)), 3)],
+    ['x + 2y', plusTimes(X, 2, Y)],
+    ['|x − 3|', abs(plus(X, -3))],
+    ['3|x + 2| − 1', plus(times(3, abs(plus(X, 2))), -1)],
+    ['12/(x + 2)', ratio(num(12), plus(X, 2))],
+    ['(x^2 − x)/(x − 1)', ratio(plusTimes(pow(X, num(2)), -1, X), plus(X, -1))],
   ])('%s', (expected, expr) => {
     expect(text(expr)).toBe(expected);
   });
@@ -69,5 +76,6 @@ describe('запись выражения (007 FR-010)', () => {
     expect(textLength(['2', { sup: ['x'] }])).toBeCloseTo(1.65);
     expect(textLength([{ log: ['1', '0'] }, ' ', 'x'])).toBeCloseTo(3 + 1.3 + 2);
     expect(textLength([{ root: 2, body: ['x'] }])).toBe(2);
+    expect(textLength([{ abs: ['x'] }])).toBe(3);
   });
 });

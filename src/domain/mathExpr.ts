@@ -4,16 +4,26 @@
 export type Expr =
   | { kind: 'num'; value: number }
   | { kind: 'x' }
+  | { kind: 'y' }
   | { kind: 'sum'; left: Expr; right: Expr; minus: boolean }
   | { kind: 'product'; left: Expr; right: Expr }
   | { kind: 'ratio'; left: Expr; right: Expr }
   | { kind: 'pow'; base: Expr; exp: Expr }
   | { kind: 'log'; base: Expr; arg: Expr }
-  | { kind: 'root'; degree: 2 | 3; arg: Expr };
+  | { kind: 'root'; degree: 2 | 3; arg: Expr }
+  | { kind: 'abs'; arg: Expr };
 
-export type Token = string | { sup: Token[] } | { sub: Token[] } | { log: Token[] } | { root: 2 | 3; body: Token[] };
+export type Token =
+  | string
+  | { sup: Token[] }
+  | { sub: Token[] }
+  | { log: Token[] }
+  | { root: 2 | 3; body: Token[] }
+  | { abs: Token[] };
 
 export const X: Expr = { kind: 'x' };
+/** Второе неизвестное систем (фича 015). */
+export const Y: Expr = { kind: 'y' };
 export const num = (value: number): Expr => ({ kind: 'num', value });
 export const sum = (left: Expr, right: Expr): Expr => ({ kind: 'sum', left, right, minus: false });
 export const difference = (left: Expr, right: Expr): Expr => ({ kind: 'sum', left, right, minus: true });
@@ -22,6 +32,7 @@ export const ratio = (left: Expr, right: Expr): Expr => ({ kind: 'ratio', left, 
 export const pow = (base: Expr, exp: Expr): Expr => ({ kind: 'pow', base, exp });
 export const log = (base: Expr, arg: Expr): Expr => ({ kind: 'log', base, arg });
 export const root = (degree: 2 | 3, arg: Expr): Expr => ({ kind: 'root', degree, arg });
+export const abs = (arg: Expr): Expr => ({ kind: 'abs', arg });
 
 /** k · e; множитель 1 не пишется. */
 export const times = (k: number, e: Expr): Expr => (k === 1 ? e : product(num(k), e));
@@ -40,7 +51,7 @@ export function plus(e: Expr, n: number): Expr {
 
 const parens = (e: Expr): Token[] => ['(', ...tokens(e), ')'];
 
-const isAtom = (e: Expr) => e.kind === 'x' || (e.kind === 'num' && e.value >= 0);
+const isAtom = (e: Expr) => e.kind === 'x' || e.kind === 'y' || (e.kind === 'num' && e.value >= 0);
 
 const factor = (e: Expr): Token[] => (e.kind === 'sum' ? parens(e) : tokens(e));
 
@@ -56,7 +67,8 @@ export function tokens(e: Expr): Token[] {
     case 'num':
       return e.value < 0 ? ['−', String(-e.value)] : [String(e.value)];
     case 'x':
-      return ['x'];
+    case 'y':
+      return [e.kind];
     case 'sum':
       return [
         ...tokens(e.left),
@@ -73,6 +85,8 @@ export function tokens(e: Expr): Token[] {
       return [{ log: tokens(e.base) }, ...(isAtom(e.arg) ? [' ', ...tokens(e.arg)] : parens(e.arg))];
     case 'root':
       return [{ root: e.degree, body: tokens(e.arg) }];
+    case 'abs':
+      return [{ abs: tokens(e.arg) }];
   }
 }
 
@@ -84,6 +98,7 @@ export function plainText(list: readonly Token[]): string {
     .map((t) => {
       if (typeof t === 'string') return t;
       if ('root' in t) return `${ROOT_SIGNS[t.root]}(${plainText(t.body)})`;
+      if ('abs' in t) return `|${plainText(t.abs)}|`;
       if ('log' in t) return `log_${plainText(t.log)}`;
       if ('sub' in t) return `_${plainText(t.sub)}`;
       return t.sup.length === 1 ? `^${plainText(t.sup)}` : `^(${plainText(t.sup)})`;
@@ -99,6 +114,7 @@ export function textLength(list: readonly Token[]): number {
   return list.reduce((total, t) => {
     if (typeof t === 'string') return total + t.length;
     if ('root' in t) return total + 1 + textLength(t.body);
+    if ('abs' in t) return total + 2 + textLength(t.abs);
     if ('log' in t) return total + 'log'.length + INDEX_SCALE * textLength(t.log);
     return total + INDEX_SCALE * textLength('sub' in t ? t.sub : t.sup);
   }, 0);

@@ -54,12 +54,14 @@ export const addToBook = (book: ResultsBook, key: string, value: number, better:
 });
 
 export function parseBook(raw: string | null): ResultsBook {
-  let data: unknown;
   try {
-    data = JSON.parse(raw ?? '');
+    return parseBookData(JSON.parse(raw ?? ''));
   } catch {
     return {};
   }
+}
+
+export function parseBookData(data: unknown): ResultsBook {
   if (typeof data !== 'object' || data === null) return {};
   const entries = Object.entries(data).map(([key, saved]) => [key, parseResults(saved)] as const);
   return Object.fromEntries(entries.filter(([, results]) => results !== NO_RESULTS));

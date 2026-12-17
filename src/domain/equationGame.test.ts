@@ -3,17 +3,21 @@ import {
   type EquationGame,
   type EquationOptions,
   RECENT_LIMIT,
+  SERIES_LENGTH,
+  addThinking,
+  isLast,
   newEquationGame,
   nextEquation,
   previousEquation,
+  seriesViews,
   toggleAnswer,
 } from './equationGame';
-import { EQUATION_LEVELS, EQUATION_TYPES, equationTokens } from './equations';
+import { EQUATION_LEVELS, EQUATION_TYPES, equationLines } from './equations';
 import { plainText } from './mathExpr';
 import { mulberry32 } from './rng';
 
-const ALL: EquationOptions = { equationTypes: EQUATION_TYPES, equationLevel: 'easy' };
-const key = (g: EquationGame) => plainText(equationTokens(g.equation));
+const ALL: EquationOptions = { equationTypes: EQUATION_TYPES, equationLevel: 'easy', equationSeries: false };
+const key = (g: EquationGame) => equationLines(g.equation).map(plainText).join('; ');
 
 function play(options: EquationOptions, count: number, seed = 1): EquationGame[] {
   const rng = mulberry32(seed);
@@ -32,8 +36,8 @@ describe('ход игры «Уравнения» (007)', () => {
   it('ответ показывается и скрывается, уравнение не меняется (FR-008)', () => {
     const g = newEquationGame(ALL, mulberry32(1));
     const shown = toggleAnswer(g);
-    expect(shown).toEqual({ ...g, revealed: true });
-    expect(toggleAnswer(shown)).toEqual(g);
+    expect(shown).toEqual({ ...g, revealed: true, counted: true });
+    expect(toggleAnswer(shown)).toEqual({ ...g, counted: true });
   });
 
   it('следующее — новое уравнение, номер +1, ответ скрыт', () => {
@@ -45,7 +49,7 @@ describe('ход игры «Уравнения» (007)', () => {
   });
 
   it('только отмеченные типы; один тип не идёт подряд, если отмечено несколько (FR-007)', () => {
-    const games = play({ equationTypes: ['linear', 'logarithmic', 'radical'], equationLevel: 'hard' }, 200);
+    const games = play({ ...ALL, equationTypes: ['linear', 'logarithmic', 'radical'], equationLevel: 'hard' }, 200);
     const types = games.map((g) => g.equation.type);
     expect(new Set(types)).toEqual(new Set(['linear', 'logarithmic', 'radical']));
     expect(types.filter((t, i) => t === types[i - 1])).toEqual([]);
@@ -60,7 +64,7 @@ describe('ход игры «Уравнения» (007)', () => {
   it.each(EQUATION_TYPES.flatMap((type) => EQUATION_LEVELS.map((level) => [type, level] as const)))(
     'один тип — %s, %s: нет повторов среди последних 10 (FR-007)',
     (type, level) => {
-      const games = play({ equationTypes: [type], equationLevel: level }, 200);
+      const games = play({ ...ALL, equationTypes: [type], equationLevel: level }, 200);
       expect(new Set(games.map((g) => g.equation.type))).toEqual(new Set([type]));
       const keys = games.map(key);
       expect(keys.filter((k, i) => keys.slice(Math.max(0, i - RECENT_LIMIT), i).includes(k))).toEqual([]);
@@ -128,6 +132,57 @@ describe('ход игры «Уравнения» (007)', () => {
       expect(fresh.equation.type).not.toBe(last.equation.type);
       expect(last.recent).not.toContain(key(fresh));
       expect(fresh.past.map((p) => p.number)).toEqual([3, 4, 5]);
+    });
+  });
+
+  describe('время и счёт (015 FR-004, FR-005)', () => {
+    it('время идёт, пока ответ не показан; после — стоит, даже если ответ скрыли', () => {
+      const g = addThinking(addThinking(newEquationGame(ALL, mulberry32(1)), 250), 250);
+      expect(g).toMatchObject({ elapsedMs: 500, counted: false });
+      const shown = toggleAnswer(g);
+      expect(shown.counted).toBe(true);
+      expect(addThinking(shown, 250)).toBe(shown);
+      const hidden = toggleAnswer(shown);
+      expect(addThinking(hidden, 250)).toBe(hidden);
+    });
+
+    it('у следующей задачи время с нуля, у предыдущей — своё', () => {
+      const rng = mulberry32(1);
+      const first = toggleAnswer(addThinking(newEquationGame(ALL, rng), 700));
+      const second = addThinking(nextEquation(first, ALL, rng), 300);
+      expect(second).toMatchObject({ elapsedMs: 300, counted: false });
+      const back = previousEquation(second);
+      expect(back).toMatchObject({ elapsedMs: 700, counted: true });
+      expect(nextEquation(back, ALL, rng).elapsedMs).toBe(300);
+    });
+  });
+
+  describe('серия (015 US3)', () => {
+    const SERIES = { ...ALL, equationSeries: true };
+
+    it('без серии последней задачи нет', () => {
+      const games = play(ALL, SERIES_LENGTH + 2);
+      expect(games.every((g) => g.total === null && !isLast(g))).toBe(true);
+    });
+
+    it('десять задач, последняя отмечена; вернуться можно к любой', () => {
+      const games = play(SERIES, SERIES_LENGTH);
+      const last = games[SERIES_LENGTH - 1]!;
+      expect(last).toMatchObject({ number: 10, total: 10 });
+      expect(games.map(isLast)).toEqual([...Array(9).fill(false), true]);
+      let g = last;
+      while (g.past.length > 0) g = previousEquation(g);
+      expect(g.number).toBe(1);
+      expect(isLast(g)).toBe(false);
+    });
+
+    it('итог — все задачи серии по порядку, где бы игрок ни был', () => {
+      const games = play(SERIES, SERIES_LENGTH);
+      const last = toggleAnswer(games[SERIES_LENGTH - 1]!);
+      const numbers = Array.from({ length: 10 }, (_, i) => i + 1);
+      expect(seriesViews(last).map((v) => v.number)).toEqual(numbers);
+      expect(seriesViews(previousEquation(previousEquation(last))).map((v) => v.number)).toEqual(numbers);
+      expect(seriesViews(last).map((v) => v.equation)).toEqual(games.map((g) => g.equation));
     });
   });
 
