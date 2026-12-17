@@ -119,6 +119,8 @@ describe('прокрутка и поле судоку (фича 009)', () => {
   it('клавиши и действия — не ниже 44 pt', () => {
     expect(rule('.key')).toMatch(/min-height: var\(--control-h\);/);
     expect(rule('.tool')).toMatch(/min-height: var\(--row-h\);/);
+    // Равная ширина: смена подписи «Заполнить» — «Убрать» не сдвигает соседей.
+    expect(rule('.tool')).toMatch(/flex: 1 1 0;/);
   });
 });
 

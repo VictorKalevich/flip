@@ -73,12 +73,27 @@ export function Pencil({ className = 'icon' }: IconProps) {
   );
 }
 
+const NOTE_PLACES = [5.5, 12, 18.5].flatMap((y) => [5.5, 12, 18.5].map((x) => ({ x, y })));
+
 /** Все пометки сразу: точки на местах цифр. */
 export function NotesGrid({ className = 'icon' }: IconProps) {
-  const places = [5.5, 12, 18.5];
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      {places.flatMap((y) => places.map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="currentColor" />))}
+      {NOTE_PLACES.map(({ x, y }) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="currentColor" />
+      ))}
+    </svg>
+  );
+}
+
+/** Убрать все пометки: те же точки, перечёркнутые; на диагонали точек нет, чтобы черта читалась. */
+export function NotesGridOff({ className = 'icon' }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      {NOTE_PLACES.filter(({ x, y }) => x !== y).map(({ x, y }) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="currentColor" stroke="none" />
+      ))}
+      <path d="M4 4l16 16" />
     </svg>
   );
 }

@@ -86,6 +86,12 @@ export function fillNotes(game: SudokuGame): SudokuGame {
   return notes.every((mask, cell) => mask === game.notes[cell]) ? game : move(game, { notes });
 }
 
+export const hasNotes = (game: SudokuGame): boolean => game.notes.some((mask) => mask !== 0);
+
+/** Убирает все пометки, цифры остаются. */
+export const clearNotes = (game: SudokuGame): SudokuGame =>
+  isFinished(game) || !hasNotes(game) ? game : move(game, { notes: game.notes.map(() => 0) });
+
 export function undo(game: SudokuGame): SudokuGame {
   const previous = game.history[game.history.length - 1];
   return previous && !isFinished(game) ? { ...game, ...previous, history: game.history.slice(0, -1) } : game;

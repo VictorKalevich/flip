@@ -3,11 +3,13 @@ import { type SoundName, playSound } from '../../audio/sound';
 import {
   type SudokuGame,
   addTime,
+  clearNotes,
   digitsLeft,
   enterDigit,
   eraseCell,
   errorCells,
   fillNotes,
+  hasNotes,
   hintCell,
   isFinished,
   isSolved,
@@ -21,7 +23,7 @@ import { colOf, rowOf } from '../../domain/sudokuGrid';
 import { WIN_DELAY_MS } from '../../domain/timing';
 import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
-import { Backspace, Bulb, ChevronLeft, Eye, NotesGrid, Pencil, Undo } from '../components/Icons';
+import { Backspace, Bulb, ChevronLeft, Eye, NotesGrid, NotesGridOff, Pencil, Undo } from '../components/Icons';
 import { SudokuBoard } from '../components/SudokuBoard';
 import { SudokuResult } from '../components/SudokuResult';
 import { TopBar } from '../components/TopBar';
@@ -183,12 +185,23 @@ export function SudokuScreen({ s, soundOn, initialGame, best, onSave, onFinish, 
                 <Pencil />
                 <span>{s.notes}</span>
               </button>
-              {usesAutoNotes(game.level) && (
-                <button type="button" className="tool" onClick={() => act(fillNotes(latest.current))}>
-                  <NotesGrid />
-                  <span>{s.fillNotes}</span>
-                </button>
-              )}
+              {usesAutoNotes(game.level) &&
+                (hasNotes(game) ? (
+                  <button
+                    type="button"
+                    className="tool"
+                    aria-label={s.clearAllNotes}
+                    onClick={() => act(clearNotes(latest.current))}
+                  >
+                    <NotesGridOff />
+                    <span>{s.clearNotes}</span>
+                  </button>
+                ) : (
+                  <button type="button" className="tool" onClick={() => act(fillNotes(latest.current))}>
+                    <NotesGrid />
+                    <span>{s.fillNotes}</span>
+                  </button>
+                ))}
               <button type="button" className="tool" disabled={finished} onClick={hint}>
                 <Bulb />
                 <span>{s.hint}</span>

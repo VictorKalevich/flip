@@ -52,6 +52,7 @@ enterDigit(game, cell, digit)  цифра; та же цифра — стерет
 toggleNote(game, cell, digit)  только в пустой клетке
 eraseCell(game, cell)          цифру или все пометки
 fillNotes(game)                все возможные цифры во все пустые клетки
+clearNotes(game)               убрать все пометки; hasNotes(game) — есть ли они
 undo(game)                     предыдущее состояние; открытые подсказки остаются
 hintCell(game, selected)       выбранная пустая или неверная → первая неверная → easiestCell
 openHint(game, cell)           верная цифра, клетка — в hinted

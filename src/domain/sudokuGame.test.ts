@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   type SudokuGame,
   addTime,
+  clearNotes,
   digitsLeft,
   enterDigit,
   eraseCell,
   errorCells,
   fillNotes,
+  hasNotes,
   hintCell,
   isAssisted,
   isFinished,
@@ -88,6 +90,19 @@ describe('пометки', () => {
     expect(game.notes[3]).toBe(0);
     expect(fillNotes(game)).toBe(game);
     expect(undo(game).notes[2]).toBe(0);
+  });
+
+  it('«Убрать» стирает все пометки, цифры остаются; отмена возвращает', () => {
+    const filled = toggleNote(fillNotes(enterDigit(start('hard'), 3, 6)), 2, 1);
+    expect(hasNotes(filled)).toBe(true);
+    const cleared = clearNotes(filled);
+    expect(hasNotes(cleared)).toBe(false);
+    expect(cleared.values).toEqual(filled.values);
+    expect(undo(cleared).notes).toEqual(filled.notes);
+    expect(hasNotes(start())).toBe(false);
+    expect(clearNotes(cleared)).toBe(cleared);
+    const finished = revealAnswer(filled);
+    expect(clearNotes(finished)).toBe(finished);
   });
 
   it('все пометки сразу — начиная со «Сложного» (010 FR-006)', () => {

@@ -154,7 +154,6 @@ export const ru = {
 
   modeSudoku: 'Судоку',
   modeSudokuText: 'Расставь цифры от 1 до 9',
-  sudokuModeText: 'Цифры от 1 до 9 не повторяются в строках, столбцах и квадратах 3×3',
   sudokuLevel: 'Сложность',
   sudokuLevels: {
     easy: 'Лёгкий',
@@ -197,6 +196,8 @@ export const ru = {
   undo: 'Отменить',
   notes: 'Пометки',
   fillNotes: 'Заполнить',
+  clearNotes: 'Убрать',
+  clearAllNotes: 'Убрать все пометки',
   hint: 'Подсказка',
   answer: 'Ответ',
   hintConfirm: 'Открыть одну верную цифру? Игра с подсказками не засчитается как решённая.',
@@ -350,7 +351,6 @@ export const en: Strings = {
 
   modeSudoku: 'Sudoku',
   modeSudokuText: 'Place the digits 1 to 9',
-  sudokuModeText: 'Digits 1 to 9 never repeat in a row, a column or a 3×3 box',
   sudokuLevel: 'Difficulty',
   sudokuLevels: {
     easy: 'Easy',
@@ -393,6 +393,8 @@ export const en: Strings = {
   undo: 'Undo',
   notes: 'Notes',
   fillNotes: 'Fill in',
+  clearNotes: 'Clear',
+  clearAllNotes: 'Clear all notes',
   hint: 'Hint',
   answer: 'Answer',
   hintConfirm: 'Reveal one correct digit? Games with hints do not count as solved.',

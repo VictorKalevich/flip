@@ -35,7 +35,6 @@ export function SudokuModeScreen({ s, level, stats, saved, onLevelChange, onStar
       s={s}
       title={s.modeSudoku}
       icon={<SudokuIcon />}
-      text={s.sudokuModeText}
       settings={
         <div className="row row--check-list">
           <div className="option-head">

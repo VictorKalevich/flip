@@ -463,6 +463,8 @@ describe('Судоку (009)', () => {
       expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
       for (const text of [...Object.values(ru.sudokuLevels), ...Object.values(ru.sudokuLevelTexts)]) expect(html).toContain(text);
       expect(html).toMatch(/aria-checked="true"(?:(?!role="radio").)*Сложный/);
+      expect(html).toContain('class="mode-hero__icon"');
+      expect(html).not.toContain('mode-hero__text');
       expect(html.match(/class="btn/g)).toHaveLength(1);
       expect(html).toContain('class="btn btn--primary">Новая игра<');
       expect(html).not.toContain('Продолжить');
@@ -562,6 +564,15 @@ describe('Судоку (009)', () => {
       for (const level of ['extreme', 'insane', 'impossible'] as const) expect(render(start(level))).toContain('>Заполнить<');
       expect(render(start('easy'))).not.toContain('>Заполнить<');
       expect(render(start('medium'))).not.toContain('>Заполнить<');
+    });
+
+    it('есть пометки — вместо «Заполнить» на том же месте «Убрать» (009 FR-007)', () => {
+      const tools = (html: string) => [...html.matchAll(/<span>([^<]*)<\/span><\/button>/g)].map((m) => m[1]);
+      expect(tools(render())).toEqual(['Отменить', 'Пометки', 'Заполнить', 'Подсказка', 'Ответ']);
+      const noted = render(toggleNote(start(), 3, 6));
+      expect(tools(noted)).toEqual(['Отменить', 'Пометки', 'Убрать', 'Подсказка', 'Ответ']);
+      expect(noted).toContain('aria-label="Убрать все пометки"');
+      expect(tools(render(toggleNote(start('easy'), 3, 6)))).toEqual(['Отменить', 'Пометки', 'Подсказка', 'Ответ']);
     });
 
     it('цифра, стоящая 9 раз, и отмена без ходов недоступны', () => {

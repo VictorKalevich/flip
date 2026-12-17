@@ -7,7 +7,7 @@ interface ModeScreenProps {
   s: Strings;
   title: string;
   icon: ReactNode;
-  text: string;
+  text?: string;
   badge?: string;
   /** Строки панели «Настройки режима». */
   settings: ReactNode;
@@ -52,7 +52,7 @@ export function ModeScreen({
       />
       <div className="mode-hero">
         <span className="mode-hero__icon">{icon}</span>
-        <p className="mode-hero__text">{text}</p>
+        {text && <p className="mode-hero__text">{text}</p>}
         {badge && <span className="badge">{badge}</span>}
       </div>
       <section className="section" aria-labelledby="mode-settings-title">
