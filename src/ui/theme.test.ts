@@ -49,6 +49,7 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['success', 'surface'],
   ['danger', 'dangerSoft'],
   ['danger', 'surface'],
+  ['danger', 'bg'],
 ];
 
 const GRAPHIC_PAIRS: Array<[string, string]> = [

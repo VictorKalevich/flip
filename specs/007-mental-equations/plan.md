@@ -44,8 +44,8 @@
 
 ```text
 src/domain/rng.ts (randomInt, pick) · mathExpr.ts · equations.ts · equationGame.ts · settings.ts (+ тесты)
-src/i18n/strings.ts
-src/ui/components/MathView.tsx · Controls.tsx (CheckRow) · Icons.tsx (EquationsIcon) · ModeScreen.tsx (actionDisabled)
+src/i18n/strings.ts · spokenMath.ts (формула словами)
+src/ui/components/MathView.tsx · Controls.tsx (CheckRow) · Icons.tsx (EquationsIcon) · ModeScreen.tsx (blocked)
 src/ui/screens/EquationsModeScreen.tsx · EquationsScreen.tsx · HomeScreen.tsx · screens.test.tsx
 src/ui/App.tsx · app.css
 docs/design/design.md · specs/001-memory-cards/contracts/storage.md · README.md · CLAUDE.md · vite.config.ts (описание)

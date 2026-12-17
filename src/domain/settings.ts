@@ -6,11 +6,13 @@ import {
   isColorCount,
   isMemorizeSeconds,
 } from './colorMemory';
+import type { EquationOptions } from './equationGame';
+import { EQUATION_LEVELS, EQUATION_TYPES } from './equations';
 
 export type Lang = 'ru' | 'en';
 
-/** Настройки режима «Цвета» (`RoundOptions`) — на экране режима (фичи 004–006). */
-export interface Settings extends RoundOptions {
+/** Настройки режимов «Цвета» (`RoundOptions`) и «Уравнения» (`EquationOptions`) — на экранах режимов (фичи 004–007). */
+export interface Settings extends RoundOptions, EquationOptions {
   /** Глобальные — на главном экране. */
   lang: Lang;
   sound: boolean;
@@ -32,6 +34,8 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     colorCount: DEFAULT_COLOR_COUNT,
     extraColors: true,
     uniqueColors: true,
+    equationLevel: 'easy',
+    equationTypes: EQUATION_TYPES,
   };
 }
 
@@ -45,7 +49,9 @@ export function parseSettings(raw: string | null, systemLang: string | undefined
     return defaults;
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return defaults;
-  const { lang, sound, cardSet, memorizeSeconds, colorCount, extraColors, uniqueColors } = data as Record<string, unknown>;
+  const { lang, sound, cardSet, memorizeSeconds, colorCount, extraColors, uniqueColors, equationLevel, equationTypes } =
+    data as Record<string, unknown>;
+  const savedTypes = Array.isArray(equationTypes) ? EQUATION_TYPES.filter((t) => equationTypes.includes(t)) : [];
   return {
     lang: lang === 'ru' || lang === 'en' ? lang : defaults.lang,
     sound: typeof sound === 'boolean' ? sound : defaults.sound,
@@ -54,5 +60,7 @@ export function parseSettings(raw: string | null, systemLang: string | undefined
     colorCount: isColorCount(colorCount) ? colorCount : defaults.colorCount,
     extraColors: typeof extraColors === 'boolean' ? extraColors : defaults.extraColors,
     uniqueColors: typeof uniqueColors === 'boolean' ? uniqueColors : defaults.uniqueColors,
+    equationLevel: EQUATION_LEVELS.find((level) => level === equationLevel) ?? defaults.equationLevel,
+    equationTypes: savedTypes.length > 0 ? savedTypes : defaults.equationTypes,
   };
 }

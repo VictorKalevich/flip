@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { CARD_SETS, type CardSetId } from '../../domain/cardSets';
 import type { Strings } from '../../i18n/i18n';
+import { Check } from './Icons';
 
 interface SegmentedProps<T extends string> {
   options: ReadonlyArray<{ value: T; label: string; lang?: string }>;
@@ -46,6 +48,24 @@ export function Switch({ checked, labelledBy, onChange }: SwitchProps) {
       onClick={() => onChange(!checked)}
     >
       <span className="switch__thumb" />
+    </button>
+  );
+}
+
+interface CheckRowProps {
+  checked: boolean;
+  label: string;
+  example: ReactNode;
+  onChange: (checked: boolean) => void;
+}
+
+/** Строка списка с галочкой и примером (design.md «Строка с галочкой»). */
+export function CheckRow({ checked, label, example, onChange }: CheckRowProps) {
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} className="check-row" onClick={() => onChange(!checked)}>
+      <span className="check-row__box">{checked && <Check className="check-row__mark" />}</span>
+      <span className="row__label">{label}</span>
+      <span className="check-row__example">{example}</span>
     </button>
   );
 }

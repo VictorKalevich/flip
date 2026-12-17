@@ -14,12 +14,26 @@ interface ModeScreenProps {
   /** Дополнительные действия под панелью. */
   extra?: ReactNode;
   actionLabel: string;
+  /** Что нужно сделать перед запуском: подсказка над кнопкой, кнопка недоступна. */
+  blocked?: string;
   onAction: () => void;
   onBack: () => void;
 }
 
 /** Экран режима: описание, настройки режима и запуск (design.md «Экран режима», фича 004). */
-export function ModeScreen({ s, title, icon, text, badge, settings, extra, actionLabel, onAction, onBack }: ModeScreenProps) {
+export function ModeScreen({
+  s,
+  title,
+  icon,
+  text,
+  badge,
+  settings,
+  extra,
+  actionLabel,
+  blocked,
+  onAction,
+  onBack,
+}: ModeScreenProps) {
   return (
     <main className="screen screen--mode">
       <TopBar
@@ -43,7 +57,10 @@ export function ModeScreen({ s, title, icon, text, badge, settings, extra, actio
         {extra}
       </section>
       <div className="mode-actions">
-        <button type="button" className="btn btn--primary" onClick={onAction}>
+        <p className="mode-hint" role="status">
+          {blocked}
+        </p>
+        <button type="button" className="btn btn--primary" disabled={!!blocked} onClick={onAction}>
           {actionLabel}
         </button>
       </div>

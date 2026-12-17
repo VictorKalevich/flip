@@ -28,7 +28,7 @@ export default defineConfig({
       manifest: {
         name: 'Flip',
         short_name: 'Flip',
-        description: 'Игры на память: карточки и цвета. Работает без интернета.',
+        description: 'Игры на память и счёт в уме: карточки, цвета, уравнения. Работает без интернета.',
         lang: 'ru',
         display: 'standalone',
         orientation: 'any',

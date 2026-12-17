@@ -13,10 +13,10 @@ type Expr =
   | { kind: 'log'; base: Expr; arg: Expr }
   | { kind: 'root'; degree: 2 | 3; arg: Expr }
 
-type Token = string | { sup: Token[] } | { log: Token[] } | { root: 2 | 3; body: Token[] }
+type Token = string | { sup: Token[] } | { sub: Token[] } | { log: Token[] } | { root: 2 | 3; body: Token[] }
 tokens(expr: Expr): Token[]        // скобки и знаки расставлены; из токенов — запись, озвучивание, ключ, длина
 plainText(tokens: Token[]): string // «log_2(x + 3)», «x^(3/2)» — ключ уравнения
-textLength(tokens: Token[]): number // ширина в знаках: индекс — 0,6 знака
+textLength(tokens: Token[]): number // ширина в знаках: индекс — 0,65 знака
 ```
 
 Скобки: сумма как множитель, основание степени или аргумент логарифма; отношение как основание степени или аргумент

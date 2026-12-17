@@ -178,6 +178,12 @@ p {
   transform: scale(0.97);
 }
 
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
 /* Панель и плашка */
 .panel {
   background: var(--surface);
@@ -280,8 +286,58 @@ p {
   padding: var(--space-s) 0 var(--space-m);
 }
 
+.row--check-list {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2xs);
+  padding: var(--space-s) 0 0;
+}
+
 .row__label {
   font-size: var(--text-l);
+}
+
+/* Строка с галочкой (фича 007) */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  width: 100%;
+  min-height: var(--tap-min);
+  text-align: left;
+}
+
+.check-row + .check-row {
+  border-top: 1px solid var(--line);
+}
+
+.check-row__box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-round);
+  border: 2px solid var(--muted);
+  color: var(--primaryInk);
+  transition: background-color var(--dur-ui) var(--ease-out);
+}
+
+.check-row[aria-checked='true'] .check-row__box {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.check-row__mark {
+  width: 14px;
+  height: 14px;
+}
+
+.check-row__example {
+  margin-left: auto;
+  font-size: var(--text-m);
+  color: var(--muted);
 }
 
 /* Сегменты */
@@ -405,14 +461,16 @@ p {
 
 /* Экран режима (фича 004) */
 .screen--mode {
+  --mode-bottom: var(--space-xl);
   padding-top: var(--safe-top);
+  padding-bottom: 0;
 }
 
 /* iPhone SE: настройки и кнопка запуска видны без прокрутки. */
 @media (max-height: 700px) {
   .screen--mode {
+    --mode-bottom: var(--space-m);
     gap: var(--space-m);
-    padding-bottom: calc(var(--safe-bottom) + var(--space-m));
   }
 }
 
@@ -454,8 +512,25 @@ p {
   align-self: center;
 }
 
+/* Настройки выше экрана прокручиваются под кнопкой; тень цвета фона отделяет её от них, не занимая места. */
 .mode-actions {
+  position: sticky;
+  bottom: 0;
   margin-top: auto;
+  padding-bottom: calc(var(--safe-bottom) + var(--mode-bottom));
+  background: var(--bg);
+  box-shadow: 0 calc(var(--space-xs) * -1) 0 var(--bg);
+}
+
+.mode-hint {
+  text-align: center;
+  font-size: var(--text-m);
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.mode-hint:not(:empty) {
+  margin-bottom: var(--space-xs);
 }
 
 /* Шапка экрана игры */
@@ -912,6 +987,97 @@ p {
 
 .color-actions--hidden {
   visibility: hidden;
+}
+
+/* Запись формулы (фича 007): размеры — в долях текста, индексы не раздвигают строку */
+.math {
+  --text-index: 0.65em;
+  --text-degree: 0.5em;
+  white-space: pre;
+}
+
+.math__sup,
+.math__sub {
+  position: relative;
+  vertical-align: baseline;
+  font-size: var(--text-index);
+  line-height: 0;
+}
+
+.math__sup {
+  top: -0.65em;
+}
+
+.math__sub {
+  top: 0.35em;
+}
+
+.math__root {
+  display: inline-flex;
+  align-items: stretch;
+  line-height: 1.15;
+}
+
+.math__degree {
+  align-self: flex-start;
+  margin-right: -0.5em;
+  font-size: var(--text-degree);
+  line-height: 1;
+}
+
+.math__sign {
+  width: 0.55em;
+  height: auto;
+  overflow: visible;
+  stroke-width: 0.07em;
+}
+
+.math__radicand {
+  align-self: baseline;
+  padding: 0.06em 0.08em 0;
+  border-top: 0.07em solid currentColor;
+}
+
+/* Игра «Уравнения» (фича 007) */
+.equation-card {
+  flex: 1;
+  min-height: 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xl);
+  margin-top: var(--space-xs);
+}
+
+.equation {
+  --text-equation: min(var(--text-3xl), calc(170cqi / var(--len)));
+  font-size: var(--text-equation);
+  font-weight: 700;
+}
+
+.equation-answer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-l);
+  min-height: calc(var(--text-2xl) * 1.35);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  color: var(--success);
+}
+
+.equation-answer > span {
+  animation: fade-in var(--dur-ui) var(--ease-out) both;
+}
+
+.equation-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-m);
 }
 
 .balloons-layer {
