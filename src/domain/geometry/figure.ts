@@ -8,6 +8,10 @@ export interface FigurePart {
   points?: Readonly<Record<string, P>>;
   /** Ломаные через точки: «ABCA». */
   lines?: readonly string[];
+  /** Невидимые линии — пунктиром (фича 019). */
+  dashed?: readonly string[];
+  /** Кривые без имён: эллипсы оснований и контуры тел вращения. */
+  curves?: ReadonlyArray<{ points: readonly P[]; dashed?: boolean }>;
   circles?: ReadonlyArray<{ center: string; r: number }>;
   /** Прямые углы: «ACB» — с вершиной C. */
   right?: readonly string[];

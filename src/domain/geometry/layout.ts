@@ -40,6 +40,8 @@ export interface Layout {
   labels: readonly Label[];
   /** Всё, чего подписи не должны касаться, — для проверки. */
   obstacles: readonly Segment[];
+  /** Поле, с которым всё поместилось. */
+  pad: number;
 }
 
 export type Segment = readonly [P, P];
@@ -116,7 +118,13 @@ interface Scene {
   lines: Segment[];
 }
 
-function projection(figure: Figure, pad: number): Pick<Scene, 'project' | 'scale'> {
+/** Поле фигуры, общее для всех поворотов: центр и радиус в координатах чертежа (фича 019). */
+export interface Frame {
+  center: P;
+  radius: number;
+}
+
+function projection(figure: Figure, pad: number, frame?: Frame): Pick<Scene, 'project' | 'scale'> {
   const points = allPoints(figure);
   const circles = [...(figure.circles ?? []), ...(figure.extra?.circles ?? [])];
   const all = [
@@ -128,8 +136,10 @@ function projection(figure: Figure, pad: number): Pick<Scene, 'project' | 'scale
   ];
   const [xs, ys] = [all.map((p) => p[0]), all.map((p) => p[1])];
   const [left, right, bottom, top] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const scale = Math.min((FIELD.width - 2 * pad) / (right - left || 1), (FIELD.height - 2 * pad) / (top - bottom || 1));
-  const center: P = [(left + right) / 2, (bottom + top) / 2];
+  const scale = frame
+    ? (Math.min(FIELD.width, FIELD.height) / 2 - pad) / frame.radius
+    : Math.min((FIELD.width - 2 * pad) / (right - left || 1), (FIELD.height - 2 * pad) / (top - bottom || 1));
+  const center: P = frame?.center ?? [(left + right) / 2, (bottom + top) / 2];
   return {
     scale,
     project: (p) => [FIELD.width / 2 + (p[0] - center[0]) * scale, FIELD.height / 2 - (p[1] - center[1]) * scale],
@@ -151,6 +161,15 @@ function drawPart(scene: Scene, part: FigurePart, extra: boolean): void {
   for (const line of part.lines ?? []) {
     draw(extra ? 'extra' : 'line', at(line));
     lines.push(...chain(at(line)));
+  }
+  for (const line of part.dashed ?? []) {
+    draw(extra ? 'extra' : 'dashed', at(line));
+    lines.push(...chain(at(line)));
+  }
+  for (const curve of part.curves ?? []) {
+    const points = curve.points.map(project);
+    draw(extra ? 'extra' : curve.dashed ? 'dashed' : 'line', points);
+    lines.push(...chain(points));
   }
   for (const { center, r } of part.circles ?? []) {
     const c = at(center)[0]!;
@@ -282,7 +301,7 @@ function pointItem(scene: Scene, name: string, kind: Label['kind']): Item {
   const points = allPoints(figure);
   const at = project(points[name]!);
   const directions: number[] = [];
-  for (const line of [...(figure.lines ?? []), ...(figure.extra?.lines ?? [])]) {
+  for (const line of [...(figure.lines ?? []), ...(figure.dashed ?? []), ...(figure.extra?.lines ?? []), ...(figure.extra?.dashed ?? [])]) {
     for (const [a, b] of chain(pointsOf(figure, line).map(project))) {
       if (Math.abs(dist(a, at) + dist(at, b) - dist(a, b)) > 0.01) continue;
       for (const end of [a, b]) if (dist(end, at) > 0.5) directions.push(direction(sub(end, at)));
@@ -412,6 +431,7 @@ function placeAll(
   items: readonly Item[],
   obstacles: readonly Segment[],
   lines: readonly Segment[],
+  lenient: boolean,
 ): { labels: Label[]; segments: Segment[][] } | null {
   let order = items.map((_, i) => i);
   for (let round = 0; round < 8; round++) {
@@ -430,7 +450,10 @@ function placeAll(
     };
     const stuck = order.find((i) => {
       const { label, candidates } = items[i]!;
-      const found = candidates.find((c) => fits({ ...label, at: c.at }, c.segments ?? [], c.sight ?? []));
+      const found =
+        candidates.find((c) => fits({ ...label, at: c.at }, c.segments ?? [], c.sight ?? [])) ??
+        // Пока фигуру поворачивают, подпись ставится и там, где налезает: лучше так, чем без неё.
+        (lenient ? (candidates.find((c) => inField({ ...label, at: c.at })) ?? candidates[0]) : undefined);
       if (found) placed.set(i, found);
       return !found;
     });
@@ -448,10 +471,23 @@ function placeAll(
 
 const isNamed = (name: string) => /^[A-Z]/.test(name);
 
+export interface LayoutOptions {
+  /** Поле объёмной фигуры: масштаб не меняется при повороте. */
+  frame?: Frame;
+  /** Поля чертежа по очереди; при повороте — одно, то же, что в исходном виде. */
+  pads?: readonly number[];
+  /** Не отказываться, если подписи налезают (поворот). */
+  lenient?: boolean;
+}
+
 /** null — подписи не помещаются: задаче нужны другие числа. */
-export function layoutFigure(figure: Figure, requests: readonly LabelRequest[]): Layout | null {
-  for (const pad of PADS) {
-    const scene: Scene = { figure, ...projection(figure, pad), strokes: [], obstacles: [], lines: [] };
+export function layoutFigure(
+  figure: Figure,
+  requests: readonly LabelRequest[],
+  { frame, pads = PADS, lenient = false }: LayoutOptions = {},
+): Layout | null {
+  for (const pad of pads) {
+    const scene: Scene = { figure, ...projection(figure, pad, frame), strokes: [], obstacles: [], lines: [] };
     drawPart(scene, figure, false);
     if (figure.extra) drawPart(scene, figure.extra, true);
     const radius = drawAngles(scene, requests);
@@ -463,7 +499,7 @@ export function layoutFigure(figure: Figure, requests: readonly LabelRequest[]):
       ...Object.keys(figure.points).filter(isNamed).map((name) => pointItem(scene, name, 'point')),
       ...Object.keys(figure.extra?.points ?? {}).filter(isNamed).map((name) => pointItem(scene, name, 'extra')),
     ];
-    const placed = placeAll(items, scene.obstacles, scene.lines);
+    const placed = placeAll(items, scene.obstacles, scene.lines, lenient);
     if (!placed) continue;
     const dimensions = placed.segments.flat();
     return {
@@ -471,6 +507,7 @@ export function layoutFigure(figure: Figure, requests: readonly LabelRequest[]):
       strokes: [...scene.strokes, ...dimensions.map((s): Stroke => ({ kind: 'dimension', d: polyline(s) }))],
       labels: placed.labels,
       obstacles: [...scene.obstacles, ...dimensions],
+      pad,
     };
   }
   return null;
