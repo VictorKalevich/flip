@@ -1,7 +1,7 @@
 import { type GeometryGame, type GeometryOptions, geometrySource } from '../../domain/geometry/geometryGame';
-import type { PlaneTopic } from '../../domain/geometry/problem';
+import type { Topic } from '../../domain/geometry/problem';
 import type { Strings } from '../../i18n/i18n';
-import { GeometryFigure } from '../components/GeometryFigure';
+import { ProblemFigure } from '../components/GeometryFigure';
 import { ProblemAnswer, ProblemRow, ProblemSteps, ProblemText } from '../components/ProblemText';
 import { TaskScreen } from '../components/TaskScreen';
 
@@ -11,7 +11,7 @@ interface GeometryScreenProps {
   options: GeometryOptions;
   timed: boolean;
   /** Показан ответ новой задачи; seconds — если на время. */
-  onSolved: (topic: PlaneTopic, seconds: number | null) => void;
+  onSolved: (topic: Topic, seconds: number | null) => void;
   onBack: () => void;
   onMenu: () => void;
   /** Начальное состояние — для тестов отрисовки; в приложении — новая игра. */
@@ -33,7 +33,7 @@ export function GeometryScreen({ s, options, onSolved, ...screen }: GeometryScre
       renderTask={(problem, { revealed, explained }) => (
         <div className="problem">
           <ProblemText problem={problem} s={s} />
-          <GeometryFigure layout={problem.layout} revealed={revealed} explained={explained} s={s} />
+          <ProblemFigure problem={problem} revealed={revealed} explained={explained} s={s} />
           <div className="equation-answer problem__answer" aria-live="polite">
             {revealed && (
               <span>

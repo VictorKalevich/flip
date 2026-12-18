@@ -2,13 +2,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { defaultSettings } from '../../domain/settings';
 import { type GeometryGame, geometrySource } from '../../domain/geometry/geometryGame';
-import { PLANE_TOPICS, type PlaneTopic, type Problem, generateProblem } from '../../domain/geometry/problem';
+import { PLANE_TOPICS, type Problem, SOLID_TOPICS, type Topic, generateProblem } from '../../domain/geometry/problem';
 import { mulberry32 } from '../../domain/rng';
 import type { Settings } from '../../domain/settings';
 import type { LevelSummary } from '../../domain/solvedStats';
 import { isLast, newTaskGame, nextTask, seriesViews, toggleAnswer } from '../../domain/taskGame';
 import { en, ru } from '../../i18n/strings';
-import { GeometryFigure } from '../components/GeometryFigure';
+import { GeometryFigure, ProblemFigure } from '../components/GeometryFigure';
 import { ProblemRow } from '../components/ProblemText';
 import { SeriesSummary } from '../components/SeriesSummary';
 import { GeometryModeScreen } from './GeometryModeScreen';
@@ -110,7 +110,7 @@ describe('GeometryScreen (018 US1, US2)', () => {
 
 describe('GeometryFigure — чертёж (018 FR-006)', () => {
   const figure = (p: Problem, revealed = false, explained = false) =>
-    renderToStaticMarkup(<GeometryFigure layout={p.layout} revealed={revealed} explained={explained} s={ru} />);
+    renderToStaticMarkup(<GeometryFigure layout={p.layout} revealed={revealed} explained={explained} label="Чертёж" />);
 
   it('линии, знаки, подписи точек и данных', () => {
     const html = figure(hypotenuse);
@@ -127,10 +127,22 @@ describe('GeometryFigure — чертёж (018 FR-006)', () => {
     expect(figure(withExtra, true, true)).toMatch(/<svg class="figure figure--explained"/);
     expect(figure(withExtra)).toContain('class="figure__extra"');
   });
+
+  it('объёмный: невидимое — пунктиром, можно повернуть, подсказка о повороте (019 US2)', () => {
+    const cube = generateProblem('polyhedra', 'medium', mulberry32(2));
+    const html = renderToStaticMarkup(<ProblemFigure problem={cube} revealed={false} explained={false} s={ru} />);
+    expect(html).toContain('class="figure figure--turn"');
+    expect(html).toContain('aria-label="Чертёж, можно повернуть"');
+    expect(html).toContain('class="figure__dashed"');
+    expect(html).toContain('>Поверни пальцем<');
+    const flat = renderToStaticMarkup(<ProblemFigure problem={hypotenuse} revealed={false} explained={false} s={ru} />);
+    expect(flat).not.toContain('figure--turn');
+    expect(flat).not.toContain('Поверни пальцем');
+  });
 });
 
 describe('GeometryModeScreen (018 US3)', () => {
-  const EMPTY: LevelSummary<PlaneTopic> = { total: 0, best: null, average: null, types: [] };
+  const EMPTY: LevelSummary<Topic> = { total: 0, best: null, average: null, types: [] };
   const render = (patch: Partial<Settings> = {}, s = ru, summary = EMPTY) =>
     renderToStaticMarkup(
       <GeometryModeScreen
@@ -147,7 +159,7 @@ describe('GeometryModeScreen (018 US3)', () => {
     const html = render();
     expect(html).toContain('aria-pressed="true">Средние<');
     expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(PLANE_TOPICS.length);
-    for (const name of Object.values(ru.geometry.topicNames)) expect(html).toContain(`>${name}<`);
+    for (const topic of PLANE_TOPICS) expect(html).toContain(`>${ru.geometry.topicNames[topic]}<`);
     expect(html).toContain('касательные, хорды');
     expect(html).toContain('aria-pressed="true">Без конца<');
     expect(html).toContain('Реши задачу в уме или на бумаге и сверься с ответом');
@@ -158,6 +170,20 @@ describe('GeometryModeScreen (018 US3)', () => {
     expect(html).toMatch(/<button[^>]* disabled=""[^>]*>Начать</);
     expect(html).toContain('Выбери хотя бы одну тему');
     expect(render({ planeTopics: [] }, en)).toContain('Choose at least one topic');
+  });
+
+  it('раздел: «Школьная | 3D»; у «3D» — свои темы (019 US3)', () => {
+    const html = render();
+    expect(html).toContain('>Раздел<');
+    expect(html).toContain('aria-pressed="true">Школьная<');
+    expect(html).toContain('aria-pressed="false">3D<');
+    expect(html).not.toContain('>Многогранники<');
+    const solid = render({ geometrySection: 'solid' });
+    expect(solid.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(SOLID_TOPICS.length);
+    expect(solid).toContain('>Тела вращения<');
+    expect(solid).not.toContain('>Углы<');
+    expect(render({ geometrySection: 'solid', solidTopics: [] })).toContain('Выбери хотя бы одну тему');
+    expect(render({ geometrySection: 'solid', planeTopics: [] })).not.toContain('Выбери хотя бы одну тему');
   });
 
   it('сколько разобрано — по темам (US4)', () => {

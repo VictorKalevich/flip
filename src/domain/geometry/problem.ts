@@ -1,22 +1,36 @@
 import { type Rng, mulberry32, pick } from '../rng';
 import type { TaskLevel } from '../taskGame';
 import type { Draft, Templates } from './draft';
-import { type Figure, resolve } from './figure';
-import { type LabelRequest, type Layout, layoutFigure } from './layout';
+import { type Figure, lengthEnds, resolve } from './figure';
+import { type Frame, type LabelRequest, type Layout, layoutFigure } from './layout';
 import { ANGLES } from './plane/angles';
 import { AREA } from './plane/area';
 import { CIRCLE } from './plane/circle';
 import { SIMILARITY } from './plane/similarity';
 import { TRIANGLES } from './plane/triangles';
 import { TRIGONOMETRY } from './plane/trigonometry';
+import { type View, VIEWS, project } from './solid';
+import { POLYHEDRA } from './solid/polyhedra';
+import { REVOLUTION } from './solid/revolution';
+import { SECTIONS as SOLID_SECTIONS } from './solid/sections';
+import { SPATIAL } from './solid/spatial';
 import { type Num, valueText } from './value';
 import type { P } from './vec';
 
-// Задачи «Геометрии» (specs/018-school-geometry/plan.md): шаблон темы и сложности → проверка, что подписи помещаются.
+// Задачи «Геометрии» (specs/018-school-geometry/plan.md, specs/019-solid-geometry/plan.md): шаблон темы и сложности →
+// проверка, что подписи помещаются; у объёмной — ещё выбор исходного вида.
 
 export const PLANE_TOPICS = ['angles', 'triangles', 'similarity', 'circle', 'area', 'trigonometry'] as const;
 export type PlaneTopic = (typeof PLANE_TOPICS)[number];
-export type Topic = PlaneTopic;
+export const SOLID_TOPICS = ['polyhedra', 'revolution', 'spatial', 'sections'] as const;
+export type SolidTopic = (typeof SOLID_TOPICS)[number];
+export type Topic = PlaneTopic | SolidTopic;
+
+/** Разделы «Геометрии» и их темы. */
+export const SECTIONS = ['plane', 'solid'] as const;
+export type Section = (typeof SECTIONS)[number];
+export const TOPICS_OF: Readonly<Record<Section, readonly Topic[]>> = { plane: PLANE_TOPICS, solid: SOLID_TOPICS };
+export const ALL_TOPICS: readonly Topic[] = [...PLANE_TOPICS, ...SOLID_TOPICS];
 
 export const TEMPLATES: Readonly<Record<Topic, Readonly<Record<TaskLevel, Templates>>>> = {
   angles: ANGLES,
@@ -25,6 +39,10 @@ export const TEMPLATES: Readonly<Record<Topic, Readonly<Record<TaskLevel, Templa
   circle: CIRCLE,
   area: AREA,
   trigonometry: TRIGONOMETRY,
+  polyhedra: POLYHEDRA,
+  revolution: REVOLUTION,
+  spatial: SPATIAL,
+  sections: SOLID_SECTIONS,
 };
 
 export interface Problem extends Draft {
@@ -32,6 +50,9 @@ export interface Problem extends Draft {
   level: TaskLevel;
   kind: string;
   layout: Layout;
+  /** Объёмная задача: исходный вид и поле, общее для всех поворотов. */
+  view?: View;
+  frame?: Frame;
 }
 
 /** Сколько раз пробовать другие числа, прежде чем перебрать виды по порядку. */
@@ -44,17 +65,19 @@ const measureText = (figure: Figure, name: string, v: Num) => `${valueText(v)}${
 export const givenText = (figure: Figure, name: string, v: Num) => `${name} = ${measureText(figure, name, v)}`;
 export const answerText = ({ figure, find, answer }: Draft) => givenText(figure, find, answer);
 
-/** Что подписать на чертеже: данные, которые на нём видны, и искомое. */
-function labelsOf({ figure, given, find, answer }: Draft): LabelRequest[] {
-  const drawable = (name: string) => {
+/** Что подписать на чертеже: видимые на нём данные (длины и углы) и искомое, если его можно показать. */
+export function labelsOf({ figure, given, find, answer }: Draft): LabelRequest[] {
+  const shown = (name: string, asked: boolean) => {
+    if (typeof figure.names?.[name] === 'number') return false;
     const full = resolve(figure, name);
-    return !/^(sin|cos|tan) |^S\(|^P\(|^p\(|^ring\(|^sector\(/.test(full) && typeof figure.names?.[name] !== 'number';
+    if (full.startsWith('∠') || lengthEnds(full)) return true;
+    return asked && /^(S|P|C|ring|sector|arc)\(/.test(full);
   };
   return [
     ...Object.entries(given)
-      .filter(([name]) => drawable(name))
+      .filter(([name]) => shown(name, false))
       .map(([name, v]) => ({ name, text: measureText(figure, name, v) })),
-    { name: find, text: '?', value: measureText(figure, find, answer) },
+    ...(shown(find, true) ? [{ name: find, text: '?', value: measureText(figure, find, answer) }] : []),
   ];
 }
 
@@ -68,6 +91,17 @@ function mirror(figure: Figure): Figure {
 function attempt(topic: Topic, level: TaskLevel, kind: string, rng: Rng): Problem | null {
   const draft = TEMPLATES[topic][level][kind]!(rng);
   if (!draft) return null;
+  if (draft.solid) {
+    // Справа или слева — случайно; дальше — первый вид, в котором подписи помещаются.
+    const views = rng() < 0.5 ? VIEWS : [VIEWS[1]!, VIEWS[0]!, ...VIEWS.slice(2)];
+    for (const view of views) {
+      const { figure, frame } = project(draft.solid, view);
+      const placed = { ...draft, figure };
+      const layout = layoutFigure(figure, labelsOf(placed), { frame });
+      if (layout) return { ...placed, topic, level, kind, layout, view, frame };
+    }
+    return null;
+  }
   const figure = rng() < 0.5 ? mirror(draft.figure) : draft.figure;
   const placed = { ...draft, figure };
   const layout = layoutFigure(figure, labelsOf(placed));

@@ -24,7 +24,9 @@ import {
 
 export type Body =
   | { kind: 'cylinder' | 'cone'; base: string; top: string; r: number }
-  | { kind: 'sphere'; center: string; r: number };
+  | { kind: 'sphere'; center: string; r: number }
+  /** Сечение шара горизонтальной плоскостью: окружность на сфере, видна её передняя часть. */
+  | { kind: 'section'; center: string; r: number; sphere: string };
 
 export interface SolidPart {
   points?: Readonly<Record<string, P3>>;
@@ -120,6 +122,7 @@ type Place = 'front' | 'back' | 'inside' | 'outside';
 /** Где точка относительно тела вращения и смотрит ли её поверхность на зрителя. */
 function placeInBody(solid: Solid, body: Body, p: P3, toViewer: P3): Place {
   const all = allPoints3(solid);
+  if (body.kind === 'section') return 'outside';
   if (body.kind === 'sphere') {
     const d = sub3(p, all[body.center]!);
     const r = length3(d);
@@ -188,6 +191,10 @@ function split(points: readonly P3[], visible: (p: P3) => boolean): Array<{ poin
 function bodyCurves(solid: Solid, body: Body, view: View): Array<{ points: P3[]; dashed: boolean }> {
   const { toViewer } = viewBasis(view);
   const all = allPoints3(solid);
+  if (body.kind === 'section') {
+    const c = all[body.sphere]!;
+    return split(ring(all[body.center]!, body.r), (p) => dot3(sub3(p, c), toViewer) > 0);
+  }
   if (body.kind === 'sphere') {
     const c = all[body.center]!;
     const { right, up } = viewBasis(view);
@@ -227,6 +234,7 @@ function bounds(solid: Solid): { center: P3; radius: number } {
   const all = Object.values(allPoints3(solid));
   const points = allPoints3(solid);
   const extents = (solid.bodies ?? []).flatMap((body): P3[] => {
+    if (body.kind === 'section') return [];
     const centers = body.kind === 'sphere' ? [points[body.center]!] : [points[body.base]!, points[body.top]!];
     const reach: P3 = [body.r, body.r, body.kind === 'sphere' ? body.r : 0];
     return centers.flatMap((c) => [add3(c, reach), sub3(c, reach)]);

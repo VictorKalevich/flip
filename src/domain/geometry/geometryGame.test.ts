@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../rng';
 import { RECENT_LIMIT, newTaskGame, nextTask } from '../taskGame';
 import { type GeometryOptions, geometrySource } from './geometryGame';
-import { PLANE_TOPICS, problemKey } from './problem';
+import { PLANE_TOPICS, SOLID_TOPICS, problemKey } from './problem';
 
-const ALL: GeometryOptions = { planeTopics: PLANE_TOPICS, geometryLevel: 'medium', geometrySeries: false };
+const ALL: GeometryOptions = {
+  geometrySection: 'plane',
+  planeTopics: PLANE_TOPICS,
+  solidTopics: SOLID_TOPICS,
+  geometryLevel: 'medium',
+  geometrySeries: false,
+};
 
 function play(options: GeometryOptions, count: number) {
   const rng = mulberry32(3);
@@ -31,6 +37,12 @@ describe('ход игры «Геометрия» (018 US3)', () => {
 
   it('все отмеченные темы встречаются', () => {
     expect(new Set(play(ALL, 60).map((p) => p.topic))).toEqual(new Set(PLANE_TOPICS));
+  });
+
+  it('раздел «3D» — только его темы; у объёмной задачи есть исходный вид (019)', () => {
+    const problems = play({ ...ALL, geometrySection: 'solid', solidTopics: ['polyhedra', 'sections'] }, 30);
+    expect(new Set(problems.map((p) => p.topic))).toEqual(new Set(['polyhedra', 'sections']));
+    expect(problems.every((p) => p.solid && p.view && p.frame)).toBe(true);
   });
 
   it('серия — 10 задач', () => {

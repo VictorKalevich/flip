@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../rng';
 import { TASK_LEVELS, type TaskLevel } from '../taskGame';
-import { checkProblem, evaluate } from './checkProblem';
+import { checkProblem, evaluate, measurerOf } from './checkProblem';
 import { overlaps } from './layout';
-import { PLANE_TOPICS, type Problem, answerText, generateProblem, kindsOf, problemKey } from './problem';
+import { ALL_TOPICS, type Problem, type Topic, answerText, generateProblem, kindsOf, problemKey } from './problem';
 import { toNumber } from './value';
 
 const COUNT = 300;
 /** Действий разбора на сложности (FR-003, FR-009). */
 const MAX_STEPS: Record<TaskLevel, number> = { easy: 2, medium: 3, hard: 6 };
 
-const cases = PLANE_TOPICS.flatMap((topic) => TASK_LEVELS.map((level) => [topic, level] as const));
+const cases = ALL_TOPICS.flatMap((topic) => TASK_LEVELS.map((level) => [topic, level] as const));
 
-function play(topic: (typeof PLANE_TOPICS)[number], level: TaskLevel, count = COUNT, seed = 1): Problem[] {
+function play(topic: Topic, level: TaskLevel, count = COUNT, seed = 1): Problem[] {
   const rng = mulberry32(seed);
   const problems: Problem[] = [];
   for (let i = 0; i < count; i++) problems.push(generateProblem(topic, level, rng, problems.at(-1)?.kind ?? null));
   return problems;
 }
 
-describe('задачи школьной геометрии (018)', () => {
+describe('задачи школьной геометрии и 3D (018, 019)', () => {
   describe.each(cases)('%s, %s', (topic, level) => {
     const problems = play(topic, level);
 
@@ -49,14 +49,15 @@ describe('задачи школьной геометрии (018)', () => {
     });
 
     it('ответ удобный (FR-005)', () => {
-      for (const { answer, kind, find, figure } of problems) {
+      for (const problem of problems) {
+        const { answer, kind, find } = problem;
         if (typeof answer === 'number') {
           expect(Number.isInteger(answer), `${kind}: ${answer}`).toBe(true);
           continue;
         }
         expect(Number.isInteger(answer.n) && answer.d <= 5, kind).toBe(true);
         if (level !== 'hard') expect(answer.d === 1 && answer.root === 1, `${kind}: ${find}`).toBe(true);
-        expect(toNumber(answer)).toBeCloseTo(evaluate(figure, find), 6);
+        expect(toNumber(answer)).toBeCloseTo(evaluate(measurerOf(problem), find), 6);
       }
     });
   });

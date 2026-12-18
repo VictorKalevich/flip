@@ -1560,6 +1560,19 @@ p {
   fill: var(--success);
 }
 
+/* Объёмный чертёж поворачивается пальцем (фича 019): страница при этом не прокручивается. */
+.figure--turn {
+  touch-action: none;
+  cursor: grab;
+}
+
+.figure__hint {
+  flex: none;
+  margin-top: calc(var(--space-s) * -1);
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .figure__extra,
   .figure__extraMark,

@@ -41,8 +41,10 @@ describe('defaultSettings', () => {
       equationTypes: ALL_TYPES,
       equationSeries: false,
       equationTimer: false,
+      geometrySection: 'plane',
       geometryLevel: 'easy',
       planeTopics: ['angles', 'triangles', 'similarity', 'circle', 'area', 'trigonometry'],
+      solidTopics: ['polyhedra', 'revolution', 'spatial', 'sections'],
       geometrySeries: false,
       geometryTimer: false,
       sudokuLevel: 'easy',
@@ -118,6 +120,14 @@ describe('parseSettings', () => {
     expect(parseSettings(JSON.stringify(saved), 'ru')).toMatchObject({ ...saved, planeTopics: ['circle', 'area'] });
     const broken = parseSettings('{"planeTopics":[],"geometryLevel":"expert","geometrySeries":1}', 'ru');
     expect(broken).toMatchObject({ planeTopics: defaultSettings('ru').planeTopics, geometryLevel: 'easy', geometrySeries: false });
+  });
+
+  it('раздел «Геометрии» и темы «3D» (019 FR-007)', () => {
+    expect(parseSettings('{"geometrySection":"solid","solidTopics":["sections","x"]}', 'ru')).toMatchObject({
+      geometrySection: 'solid',
+      solidTopics: ['sections'],
+    });
+    expect(parseSettings('{"geometrySection":"cubes"}', 'ru').geometrySection).toBe('plane');
   });
 
   it('подсказки и проверка в «Судоку» (014 FR-007)', () => {
