@@ -1,5 +1,5 @@
 import type { Draft } from '../domain/geometry/draft';
-import type { AskId, FactId, NoteId } from '../domain/geometry/phrases';
+import type { AskId, FactId, NoteId, VerdictId } from '../domain/geometry/phrases';
 import { givenText } from '../domain/geometry/problem';
 import type { Section, Topic } from '../domain/geometry/problem';
 
@@ -28,7 +28,13 @@ export interface GeometryStrings {
   find: (what: string) => string;
   facts: Readonly<Record<FactId, Words>>;
   asks: Readonly<Record<AskId, Words>>;
+  /** Вопрос целиком, если «Найди …» не подходит (фича 020). */
+  questions: Readonly<Partial<Record<AskId, Words>>>;
+  /** Точки эпюра с координатами. */
+  points: (...list: string[]) => string;
   notes: Readonly<Record<NoteId, Words>>;
+  /** Ответ словом (фича 020). */
+  verdicts: Readonly<Record<VerdictId, Words>>;
 }
 
 /** «MAA₁» → точка M и ребро AA₁. */
@@ -47,7 +53,7 @@ export const geometryRu: GeometryStrings = {
   modeScreenText: 'Реши задачу в уме или на бумаге и сверься с ответом',
   topics: 'Темы',
   section: 'Раздел',
-  sectionNames: { plane: 'Школьная', solid: '3D' },
+  sectionNames: { plane: 'Школьная', solid: '3D', views: 'Черчение' },
   topicNames: {
     angles: 'Углы',
     triangles: 'Треугольники',
@@ -59,6 +65,8 @@ export const geometryRu: GeometryStrings = {
     revolution: 'Тела вращения',
     spatial: 'Расстояния и углы',
     sections: 'Сечения',
+    cubes: 'Виды',
+    epure: 'Эпюр',
   },
   topicHints: {
     angles: 'параллельные, сумма углов',
@@ -71,6 +79,8 @@ export const geometryRu: GeometryStrings = {
     revolution: 'цилиндр, конус, шар',
     spatial: 'в кубе и пирамиде',
     sections: 'плоскостью',
+    cubes: 'тела из кубиков',
+    epure: 'точки и прямые',
   },
   chooseTopic: 'Выбери хотя бы одну тему',
   next: 'Следующая',
@@ -144,6 +154,12 @@ export const geometryRu: GeometryStrings = {
     axialSection: (plane) => `${plane} — осевое сечение`,
     sphereSection: (o1, k) => `Шар пересечён плоскостью, ${o1} — центр сечения, ${k} — точка на его границе`,
     parallelSection: (plane) => `Сечение ${plane} параллельно основанию`,
+    cubesBody: () => 'Тело сложено из кубиков',
+    pictureGiven: () => 'Дано его наглядное изображение, стрелка — взгляд для вида спереди',
+    pictureAndView: () => 'Слева — наглядное изображение (стрелка — взгляд для вида спереди), справа — один из видов',
+    viewsGiven: () => 'Даны вид спереди и вид сверху',
+    threeViewsGiven: () => 'Даны три вида: спереди, сверху и слева',
+    coordinates: (name, x, y, z) => `${name}(${x}; ${y}; ${z})`,
   },
   asks: {
     areaTriangle: (abc) => `площадь треугольника ${abc}`,
@@ -179,7 +195,26 @@ export const geometryRu: GeometryStrings = {
     distanceLines: (one, other) => `расстояние между прямыми ${one} и ${other}`,
     areaSection: () => 'площадь сечения',
     perimeterSection: () => 'периметр сечения',
+    countCubes: () => 'число кубиков',
+    whichView: () => 'какой это вид',
+    findView: (view) => ({ front: 'вид спереди', top: 'вид сверху', left: 'вид слева' })[view as 'front'] ?? view,
+    threeViews: () => 'три вида',
+    distanceAxis: (p) => `расстояние от точки ${p} до оси x`,
+    trueLength: (ab) => `натуральную величину отрезка ${ab}`,
+    lineKind: (ab) => `вид прямой ${ab}`,
+    position: (one, other) => `взаимное положение прямых ${one} и ${other}`,
+    pointOnLine: (c, ab) => `лежит ли точка ${c} на прямой ${ab}`,
   },
+  questions: {
+    countCubes: () => 'Сколько в нём кубиков?',
+    whichView: () => 'Какой вид показан справа?',
+    findView: (view) => `Построй ${({ front: 'вид спереди', top: 'вид сверху', left: 'вид слева' })[view as 'front'] ?? view}.`,
+    threeViews: () => 'Построй виды спереди, сверху и слева.',
+    lineKind: (ab) => `Какая это прямая — ${ab}?`,
+    position: (one, other) => `Как расположены прямые ${one} и ${other}?`,
+    pointOnLine: (c, ab) => `Лежит ли точка ${c} на прямой ${ab}?`,
+  },
+  points: (...list) => (list.length === 1 ? `Дана точка ${list[0]}` : `Даны точки ${list.join(', ')}`),
   notes: {
     adjacentSum: () => 'Сумма смежных углов — 180°',
     verticalEqual: () => 'Вертикальные углы равны',
@@ -308,6 +343,58 @@ export const geometryRu: GeometryStrings = {
     regularHexagon: () => 'Сечение — правильный шестиугольник; его сторона — гипотенуза с катетами в пол-ребра',
     linearAngle: () => 'Обе прямые перпендикулярны общему ребру AD: это линейный угол',
     hexagonArea: () => 'Правильный шестиугольник — шесть правильных треугольников',
+    columnHeights: () => 'Высоты столбиков по рядам, от переднего к заднему',
+    viewHeights: (view) =>
+      ({
+        front: 'Спереди видна наибольшая высота каждого столбца',
+        top: 'Сверху видны все столбики: передний ряд — внизу',
+        left: 'Слева видна наибольшая высота каждого ряда; передний ряд — справа',
+      })[view as 'front'] ?? view,
+    rowsFromTop: () => 'Вид сверху показывает, какие клетки заняты, вид спереди — высоту столбцов',
+    heightsFromViews: () => 'Столбик не выше вида спереди в своём столбце и вида слева в своём ряду. Высоты по рядам, от переднего',
+    heightIsZ: () => 'Расстояние до π₁ — высота точки, координата z: на эпюре — от A₂ до оси x',
+    depthIsY: () => 'Расстояние до π₂ — глубина точки, координата y: на эпюре — от A₁ до оси x',
+    axisDistance: () => 'До оси x — гипотенуза с катетами y и z',
+    frontalTrue: () => 'Отрезок параллелен π₂: на ней он — в натуральную величину',
+    horizontalProjection: () => 'Горизонтальная проекция: разности x и y',
+    frontalProjection: () => 'Фронтальная проекция: разности x и z',
+    rightTriangleMethod: () => 'Способ прямоугольного треугольника: катеты — проекция и разность высот',
+    sameCoordinates: (kind) =>
+      ({
+        horizontal: 'Одинаковы высоты z: прямая параллельна π₁ — горизонталь',
+        frontal: 'Одинаковы глубины y: прямая параллельна π₂ — фронталь',
+        profile: 'Одинаковы x: прямая параллельна π₃ — профильная',
+        horizontalProjecting: 'Одинаковы x и y: прямая перпендикулярна π₁',
+        frontalProjecting: 'Одинаковы x и z: прямая перпендикулярна π₂',
+        general: 'У точек различаются все три координаты: прямая общего положения',
+      })[kind as 'general'] ?? kind,
+    positionRule: (kind) =>
+      ({
+        parallelLines: 'Одноимённые проекции параллельны — параллельны и прямые',
+        crossingLines: 'Точки пересечения проекций лежат на одной линии связи',
+        skewLines: 'Точки пересечения проекций не лежат на одной линии связи',
+      })[kind as 'skewLines'] ?? kind,
+    projectionsOnLine: () => 'Обе проекции точки — на проекциях прямой и делят их в одном отношении',
+    projectionOffLine: () => 'Одна из проекций точки не лежит на проекции прямой',
+  },
+  verdicts: {
+    viewFront: () => 'Вид спереди',
+    viewTop: () => 'Вид сверху',
+    viewLeft: () => 'Вид слева',
+    drawn: (view) =>
+      `${({ front: 'Вид спереди', top: 'Вид сверху', left: 'Вид слева', all: 'Три вида' })[view as 'all'] ?? view} — на чертеже`,
+    horizontal: () => 'Горизонталь',
+    frontal: () => 'Фронталь',
+    profile: () => 'Профильная прямая',
+    horizontalProjecting: () => 'Горизонтально-проецирующая',
+    frontalProjecting: () => 'Фронтально-проецирующая',
+    general: () => 'Прямая общего положения',
+    parallelLines: () => 'Параллельны',
+    crossingLines: () => 'Пересекаются',
+    skewLines: () => 'Скрещиваются',
+    onLine: () => 'Лежит',
+    offLine: () => 'Не лежит',
+    cubeCount: (n) => n,
   },
 };
 
@@ -317,7 +404,7 @@ export const geometryEn: GeometryStrings = {
   modeScreenText: 'Solve the problem in your head or on paper, then check the answer',
   topics: 'Topics',
   section: 'Section',
-  sectionNames: { plane: 'School', solid: '3D' },
+  sectionNames: { plane: 'School', solid: '3D', views: 'Drawing' },
   topicNames: {
     angles: 'Angles',
     triangles: 'Triangles',
@@ -329,6 +416,8 @@ export const geometryEn: GeometryStrings = {
     revolution: 'Solids of revolution',
     spatial: 'Distances and angles',
     sections: 'Sections',
+    cubes: 'Views',
+    epure: 'Monge diagram',
   },
   topicHints: {
     angles: 'parallels, angle sums',
@@ -341,6 +430,8 @@ export const geometryEn: GeometryStrings = {
     revolution: 'cylinder, cone, ball',
     spatial: 'in a cube and a pyramid',
     sections: 'by a plane',
+    cubes: 'bodies of cubes',
+    epure: 'points and lines',
   },
   chooseTopic: 'Choose at least one topic',
   next: 'Next',
@@ -414,6 +505,12 @@ export const geometryEn: GeometryStrings = {
     axialSection: (plane) => `${plane} is an axial section`,
     sphereSection: (o1, k) => `A plane cuts the ball, ${o1} is the center of the section, ${k} is on its boundary`,
     parallelSection: (plane) => `Section ${plane} is parallel to the base`,
+    cubesBody: () => 'A body is built of cubes',
+    pictureGiven: () => 'Its pictorial view is given, the arrow shows the direction of the front view',
+    pictureAndView: () => 'On the left is a pictorial view (the arrow shows the direction of the front view), on the right is one of its views',
+    viewsGiven: () => 'The front and top views are given',
+    threeViewsGiven: () => 'Three views are given: front, top and left',
+    coordinates: (name, x, y, z) => `${name}(${x}; ${y}; ${z})`,
   },
   asks: {
     areaTriangle: (abc) => `the area of triangle ${abc}`,
@@ -449,7 +546,26 @@ export const geometryEn: GeometryStrings = {
     distanceLines: (one, other) => `the distance between lines ${one} and ${other}`,
     areaSection: () => 'the area of the section',
     perimeterSection: () => 'the perimeter of the section',
+    countCubes: () => 'the number of cubes',
+    whichView: () => 'which view it is',
+    findView: (view) => ({ front: 'the front view', top: 'the top view', left: 'the left view' })[view as 'front'] ?? view,
+    threeViews: () => 'three views',
+    distanceAxis: (p) => `the distance from ${p} to the x axis`,
+    trueLength: (ab) => `the true length of segment ${ab}`,
+    lineKind: (ab) => `the kind of line ${ab}`,
+    position: (one, other) => `how lines ${one} and ${other} are placed`,
+    pointOnLine: (c, ab) => `whether ${c} lies on line ${ab}`,
   },
+  questions: {
+    countCubes: () => 'How many cubes does it have?',
+    whichView: () => 'Which view is shown on the right?',
+    findView: (view) => `Draw the ${view} view.`,
+    threeViews: () => 'Draw the front, top and left views.',
+    lineKind: (ab) => `What kind of line is ${ab}?`,
+    position: (one, other) => `How are lines ${one} and ${other} placed?`,
+    pointOnLine: (c, ab) => `Does point ${c} lie on line ${ab}?`,
+  },
+  points: (...list) => (list.length === 1 ? `Point ${list[0]} is given` : `Points ${list.join(', ')} are given`),
   notes: {
     adjacentSum: () => 'Angles of a linear pair add up to 180°',
     verticalEqual: () => 'Vertical angles are equal',
@@ -578,6 +694,59 @@ export const geometryEn: GeometryStrings = {
     regularHexagon: () => 'The section is a regular hexagon; its side is a hypotenuse with legs of half an edge',
     linearAngle: () => 'Both lines are perpendicular to the common edge AD: this is the plane angle',
     hexagonArea: () => 'A regular hexagon is six equilateral triangles',
+    columnHeights: () => 'Column heights by rows, from front to back',
+    viewHeights: (view) =>
+      ({
+        front: 'From the front you see the tallest cube of each column',
+        top: 'From the top you see every column; the front row is at the bottom',
+        left: 'From the left you see the tallest cube of each row; the front row is on the right',
+      })[view as 'front'] ?? view,
+    rowsFromTop: () => 'The top view shows which cells are taken, the front view shows column heights',
+    heightsFromViews: () =>
+      'A column is not taller than the front view in its column and the left view in its row. Heights by rows, from the front',
+    heightIsZ: () => 'The distance to π₁ is the height z: on the diagram, from A₂ to the x axis',
+    depthIsY: () => 'The distance to π₂ is the depth y: on the diagram, from A₁ to the x axis',
+    axisDistance: () => 'To the x axis — the hypotenuse with legs y and z',
+    frontalTrue: () => 'The segment is parallel to π₂: there it has its true length',
+    horizontalProjection: () => 'The horizontal projection: differences of x and y',
+    frontalProjection: () => 'The frontal projection: differences of x and z',
+    rightTriangleMethod: () => 'Right triangle method: the legs are the projection and the height difference',
+    sameCoordinates: (kind) =>
+      ({
+        horizontal: 'Equal heights z: the line is parallel to π₁ — a horizontal line',
+        frontal: 'Equal depths y: the line is parallel to π₂ — a frontal line',
+        profile: 'Equal x: the line is parallel to π₃ — a profile line',
+        horizontalProjecting: 'Equal x and y: the line is perpendicular to π₁',
+        frontalProjecting: 'Equal x and z: the line is perpendicular to π₂',
+        general: 'The points differ in all three coordinates: a line in general position',
+      })[kind as 'general'] ?? kind,
+    positionRule: (kind) =>
+      ({
+        parallelLines: 'Matching projections are parallel, so the lines are parallel',
+        crossingLines: 'The crossings of the projections lie on one connecting line',
+        skewLines: 'The crossings of the projections are not on one connecting line',
+      })[kind as 'skewLines'] ?? kind,
+    projectionsOnLine: () => 'Both projections of the point lie on the projections of the line in the same ratio',
+    projectionOffLine: () => 'One projection of the point is not on the projection of the line',
+  },
+  verdicts: {
+    viewFront: () => 'Front view',
+    viewTop: () => 'Top view',
+    viewLeft: () => 'Left view',
+    drawn: (view) =>
+      `${({ front: 'The front view is', top: 'The top view is', left: 'The left view is', all: 'The three views are' })[view as 'all'] ?? view} on the drawing`,
+    horizontal: () => 'A horizontal line',
+    frontal: () => 'A frontal line',
+    profile: () => 'A profile line',
+    horizontalProjecting: () => 'Perpendicular to π₁',
+    frontalProjecting: () => 'Perpendicular to π₂',
+    general: () => 'A line in general position',
+    parallelLines: () => 'Parallel',
+    crossingLines: () => 'Intersecting',
+    skewLines: () => 'Skew',
+    onLine: () => 'Yes, it does',
+    offLine: () => 'No, it does not',
+    cubeCount: (n) => n,
   },
 };
 
@@ -595,14 +764,18 @@ export function problemText(draft: Draft, g: GeometryStrings): string {
   // «Треугольник ABC» не нужен, если ABC и так назван в другой фразе.
   const named = (f: (typeof phrases)[number]) =>
     (f[0] === 'triangle' || f[0] === 'quadrilateral') && phrases.some((other) => other !== f && other.slice(1).includes(f[1]!));
+  // Координаты точек эпюра — одной фразой: «Даны точки A(1; 2; 3), B(…)».
+  const points = phrases.filter((f) => f[0] === 'coordinates').map(([id, ...args]) => unbroken(g.facts[id](...args)));
   const sentences = phrases
-    .filter((f) => !named(f))
+    .filter((f) => !named(f) && f[0] !== 'coordinates')
     .map(([id, ...args]) => g.facts[id](...args).replace(/ ([=∥⊥]) /g, `${NBSP}$1${NBSP}`));
+  if (points.length > 0) sentences.push(g.points(...points));
   const math = [
     ...facts.filter((f): f is string => typeof f === 'string'),
     ...Object.entries(given).map(([name, v]) => givenText(figure, name, v)),
   ].map((m) => unbroken(localMath(m, g)));
-  const question = g.find(ask ? g.asks[ask[0]](...ask.slice(1)) : unbroken(find));
+  const asked = ask && g.questions[ask[0]];
+  const question = asked ? asked(...ask.slice(1)) : g.find(ask ? g.asks[ask[0]](...ask.slice(1)) : unbroken(find));
   return [...sentences, math.join(', ')]
     .filter(Boolean)
     .map((s) => `${s}.`)

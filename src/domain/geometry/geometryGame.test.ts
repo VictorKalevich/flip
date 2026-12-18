@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../rng';
 import { RECENT_LIMIT, newTaskGame, nextTask } from '../taskGame';
 import { type GeometryOptions, geometrySource } from './geometryGame';
-import { PLANE_TOPICS, SOLID_TOPICS, problemKey } from './problem';
+import { PLANE_TOPICS, SOLID_TOPICS, VIEWS_TOPICS, problemKey } from './problem';
 
 const ALL: GeometryOptions = {
   geometrySection: 'plane',
   planeTopics: PLANE_TOPICS,
   solidTopics: SOLID_TOPICS,
+  viewsTopics: VIEWS_TOPICS,
   geometryLevel: 'medium',
   geometrySeries: false,
 };
@@ -43,6 +44,11 @@ describe('ход игры «Геометрия» (018 US3)', () => {
     const problems = play({ ...ALL, geometrySection: 'solid', solidTopics: ['polyhedra', 'sections'] }, 30);
     expect(new Set(problems.map((p) => p.topic))).toEqual(new Set(['polyhedra', 'sections']));
     expect(problems.every((p) => p.solid && p.view && p.frame)).toBe(true);
+  });
+
+  it('раздел «Черчение» — только его темы (020)', () => {
+    const problems = play({ ...ALL, geometrySection: 'views' }, 30);
+    expect(new Set(problems.map((p) => p.topic))).toEqual(new Set(VIEWS_TOPICS));
   });
 
   it('серия — 10 задач', () => {

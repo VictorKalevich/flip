@@ -45,6 +45,7 @@ describe('defaultSettings', () => {
       geometryLevel: 'easy',
       planeTopics: ['angles', 'triangles', 'similarity', 'circle', 'area', 'trigonometry'],
       solidTopics: ['polyhedra', 'revolution', 'spatial', 'sections'],
+      viewsTopics: ['cubes', 'epure'],
       geometrySeries: false,
       geometryTimer: false,
       sudokuLevel: 'easy',
@@ -128,6 +129,14 @@ describe('parseSettings', () => {
       solidTopics: ['sections'],
     });
     expect(parseSettings('{"geometrySection":"cubes"}', 'ru').geometrySection).toBe('plane');
+  });
+
+  it('раздел «Черчение» и его темы (020 FR-001)', () => {
+    expect(parseSettings('{"geometrySection":"views","viewsTopics":["epure","x"]}', 'ru')).toMatchObject({
+      geometrySection: 'views',
+      viewsTopics: ['epure'],
+    });
+    expect(parseSettings('{"viewsTopics":[]}', 'ru').viewsTopics).toEqual(['cubes', 'epure']);
   });
 
   it('подсказки и проверка в «Судоку» (014 FR-007)', () => {

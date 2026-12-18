@@ -22,12 +22,14 @@ interface GeometryModeScreenProps {
 function withTopic(options: GeometryOptions, topic: Topic, on: boolean): Partial<Settings> {
   const all = TOPICS_OF[options.geometrySection];
   const picked = all.filter((t) => (t === topic ? on : sectionTopics(options).includes(t)));
-  return options.geometrySection === 'solid'
-    ? { solidTopics: picked as Settings['solidTopics'] }
-    : { planeTopics: picked as Settings['planeTopics'] };
+  return {
+    plane: { planeTopics: picked as Settings['planeTopics'] },
+    solid: { solidTopics: picked as Settings['solidTopics'] },
+    views: { viewsTopics: picked as Settings['viewsTopics'] },
+  }[options.geometrySection];
 }
 
-/** Экран режима «Геометрия»: раздел, сложность, темы, серия, время, статистика (design.md «Экран режима», фичи 018, 019). */
+/** Экран режима «Геометрия»: раздел, сложность, темы, серия, время, статистика (design.md «Экран режима», фичи 018–020). */
 export function GeometryModeScreen({ s, settings, summary, onSettingsChange, onStart, onBack }: GeometryModeScreenProps) {
   const { geometryLevel, geometrySection, geometrySeries, geometryTimer } = settings;
   const g = s.geometry;

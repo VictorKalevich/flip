@@ -10,8 +10,12 @@ export interface FigurePart {
   lines?: readonly string[];
   /** Невидимые линии — пунктиром (фича 019). */
   dashed?: readonly string[];
-  /** Кривые без имён: эллипсы оснований и контуры тел вращения. */
+  /** Кривые без имён: эллипсы оснований и контуры тел вращения; рёбра видов (фича 020). */
   curves?: ReadonlyArray<{ points: readonly P[]; dashed?: boolean }>;
+  /** Тонкие линии: ось и линии связи эпюра (фича 020). */
+  thin?: readonly string[];
+  /** Рамки места под ответ-чертёж: левый нижний и правый верхний углы. */
+  slots?: ReadonlyArray<readonly [P, P]>;
   circles?: ReadonlyArray<{ center: string; r: number }>;
   /** Прямые углы: «ACB» — с вершиной C. */
   right?: readonly string[];
@@ -31,12 +35,20 @@ export interface Figure extends FigurePart {
   names?: Readonly<Record<string, string | number>>;
   /** Построения разбора — видны вместе с ним. */
   extra?: FigurePart;
+  /** Ответ-чертёж — виден, когда показан ответ (фича 020). */
+  answer?: FigurePart;
+  /** Подписи без измерения: «x» у оси эпюра. */
+  notes?: ReadonlyArray<{ text: string; at: P }>;
 }
 
 const POINT = /[A-Za-z][₁₂]?/g;
 export const pointNames = (path: string): string[] => path.match(POINT) ?? [];
 
-export const allPoints = (figure: Figure): Readonly<Record<string, P>> => ({ ...figure.points, ...figure.extra?.points });
+export const allPoints = (figure: Figure): Readonly<Record<string, P>> => ({
+  ...figure.points,
+  ...figure.extra?.points,
+  ...figure.answer?.points,
+});
 
 export function pointsOf(figure: Figure, path: string): P[] {
   const points = allPoints(figure);

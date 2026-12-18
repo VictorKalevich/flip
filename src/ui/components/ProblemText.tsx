@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Step } from '../../domain/geometry/draft';
+import { type Step, isVerdict } from '../../domain/geometry/draft';
 import { chunks, parseNotation } from '../../domain/geometry/notation';
 import { type Problem, answerText } from '../../domain/geometry/problem';
 import { localMath, problemText, unbroken } from '../../i18n/geometry';
@@ -23,7 +23,10 @@ export function ProblemText({ problem, s }: { problem: Problem; s: Strings }) {
   );
 }
 
+/** Ответ записью или словом; ответ-чертёж — на чертеже, здесь — его название (фича 020). */
 export function ProblemAnswer({ problem, s }: { problem: Problem; s: Strings }) {
+  const { answer } = problem;
+  if (isVerdict(answer)) return <>{s.geometry.verdicts[answer.verdict](...(answer.args ?? []))}</>;
   return <GeometryText text={unbroken(localMath(answerText(problem), s.geometry))} s={s} />;
 }
 

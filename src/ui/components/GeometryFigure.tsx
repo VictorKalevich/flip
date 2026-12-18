@@ -19,7 +19,9 @@ interface GeometryFigureProps {
 
 /** Чертёж (design.md «Чертёж»): что где стоит, решил домен (layout.ts); здесь — только рисунок. */
 export function GeometryFigure({ layout, revealed, explained, label, turn }: GeometryFigureProps) {
-  const classes = ['figure', explained && 'figure--explained', turn && 'figure--turn'].filter(Boolean).join(' ');
+  const classes = ['figure', revealed && 'figure--revealed', explained && 'figure--explained', turn && 'figure--turn']
+    .filter(Boolean)
+    .join(' ');
   return (
     <svg
       className={classes}

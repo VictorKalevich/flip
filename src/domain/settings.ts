@@ -11,7 +11,7 @@ import {
 import type { EquationOptions } from './equationGame';
 import { EQUATION_LEVELS, EQUATION_TYPES } from './equations';
 import type { GeometryOptions } from './geometry/geometryGame';
-import { PLANE_TOPICS, SECTIONS, SOLID_TOPICS } from './geometry/problem';
+import { PLANE_TOPICS, SECTIONS, SOLID_TOPICS, VIEWS_TOPICS } from './geometry/problem';
 import { MATCH_KINDS, type MatchKind } from './levels';
 import { SUDOKU_LEVELS, type SudokuLevel } from './sudokuGenerator';
 
@@ -82,6 +82,7 @@ export function defaultSettings(systemLang: string | undefined): Settings {
     geometryLevel: 'easy',
     planeTopics: PLANE_TOPICS,
     solidTopics: SOLID_TOPICS,
+    viewsTopics: VIEWS_TOPICS,
     geometrySeries: false,
     geometryTimer: false,
     sudokuLevel: 'easy',
@@ -133,6 +134,7 @@ const READERS: { [K in keyof Settings]: Read<Settings[K]> } = {
   geometryLevel: oneOf(EQUATION_LEVELS),
   planeTopics: someOf(PLANE_TOPICS),
   solidTopics: someOf(SOLID_TOPICS),
+  viewsTopics: someOf(VIEWS_TOPICS),
   geometrySeries: flag,
   geometryTimer: flag,
   sudokuLevel: oneOf(SUDOKU_LEVELS),

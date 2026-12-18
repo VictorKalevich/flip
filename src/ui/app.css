@@ -1560,6 +1560,45 @@ p {
   fill: var(--success);
 }
 
+/* Виды и эпюр (фича 020): линии связи и ось, место ответа-чертежа, ответ-чертёж после «Ответа». */
+.figure__link {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.figure__slot {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.figure__answer,
+.figure__answerDashed {
+  stroke: var(--success);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+
+.figure__answerDashed {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.figure--revealed .figure__answer,
+.figure--revealed .figure__answerDashed {
+  opacity: 1;
+}
+
+.figure--revealed .figure__slot {
+  opacity: 0;
+}
+
+.figure__label--note {
+  fill: var(--muted);
+  font-weight: 700;
+}
+
 /* Объёмный чертёж поворачивается пальцем (фича 019): страница при этом не прокручивается. */
 .figure--turn {
   touch-action: none;
@@ -1576,7 +1615,9 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .figure__extra,
   .figure__extraMark,
-  .figure__label--extra {
+  .figure__label--extra,
+  .figure__answer,
+  .figure__answerDashed {
     transition: none;
   }
 }

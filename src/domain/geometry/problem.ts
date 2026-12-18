@@ -1,6 +1,6 @@
 import { type Rng, mulberry32, pick } from '../rng';
 import type { TaskLevel } from '../taskGame';
-import type { Draft, Templates } from './draft';
+import { type Draft, type Templates, isVerdict } from './draft';
 import { type Figure, lengthEnds, pointNames, resolve } from './figure';
 import { type Frame, type LabelRequest, type Layout, layoutFigure } from './layout';
 import { ANGLES } from './plane/angles';
@@ -14,6 +14,8 @@ import { POLYHEDRA } from './solid/polyhedra';
 import { REVOLUTION } from './solid/revolution';
 import { SECTIONS as SOLID_SECTIONS } from './solid/sections';
 import { SPATIAL } from './solid/spatial';
+import { CUBES } from './views/cubes';
+import { EPURE } from './views/epure';
 import { type Num, valueText } from './value';
 import type { P } from './vec';
 
@@ -24,13 +26,15 @@ export const PLANE_TOPICS = ['angles', 'triangles', 'similarity', 'circle', 'are
 export type PlaneTopic = (typeof PLANE_TOPICS)[number];
 export const SOLID_TOPICS = ['polyhedra', 'revolution', 'spatial', 'sections'] as const;
 export type SolidTopic = (typeof SOLID_TOPICS)[number];
-export type Topic = PlaneTopic | SolidTopic;
+export const VIEWS_TOPICS = ['cubes', 'epure'] as const;
+export type ViewsTopic = (typeof VIEWS_TOPICS)[number];
+export type Topic = PlaneTopic | SolidTopic | ViewsTopic;
 
 /** Разделы «Геометрии» и их темы. */
-export const SECTIONS = ['plane', 'solid'] as const;
+export const SECTIONS = ['plane', 'solid', 'views'] as const;
 export type Section = (typeof SECTIONS)[number];
-export const TOPICS_OF: Readonly<Record<Section, readonly Topic[]>> = { plane: PLANE_TOPICS, solid: SOLID_TOPICS };
-export const ALL_TOPICS: readonly Topic[] = [...PLANE_TOPICS, ...SOLID_TOPICS];
+export const TOPICS_OF: Readonly<Record<Section, readonly Topic[]>> = { plane: PLANE_TOPICS, solid: SOLID_TOPICS, views: VIEWS_TOPICS };
+export const ALL_TOPICS: readonly Topic[] = [...PLANE_TOPICS, ...SOLID_TOPICS, ...VIEWS_TOPICS];
 
 export const TEMPLATES: Readonly<Record<Topic, Readonly<Record<TaskLevel, Templates>>>> = {
   angles: ANGLES,
@@ -43,6 +47,8 @@ export const TEMPLATES: Readonly<Record<Topic, Readonly<Record<TaskLevel, Templa
   revolution: REVOLUTION,
   spatial: SPATIAL,
   sections: SOLID_SECTIONS,
+  cubes: CUBES,
+  epure: EPURE,
 };
 
 export interface Problem extends Draft {
@@ -63,13 +69,14 @@ const measureText = (figure: Figure, name: string, v: Num) => `${valueText(v)}${
 
 /** Данное в условии: «∠A = 50°», «AB = 13», «sin A = 3/5». */
 export const givenText = (figure: Figure, name: string, v: Num) => `${name} = ${measureText(figure, name, v)}`;
-export const answerText = ({ figure, find, answer }: Draft) => givenText(figure, find, answer);
+/** Ответ записью: «∠C = 70°»; ответ словом — в словаре (src/i18n/geometry.ts). */
+export const answerText = ({ figure, find, answer }: Draft) => (isVerdict(answer) ? '' : givenText(figure, find, answer));
 
 /** Что подписать на чертеже: видимые на нём данные (длины и углы) и искомое, если его можно показать. */
-export function labelsOf({ figure, given, find, answer, solid }: Draft): LabelRequest[] {
-  // На объёмном чертеже подписывается только то, что начерчено до разбора: иначе «?» висит в воздухе.
+export function labelsOf({ figure, given, find, answer, solid, space, askAt }: Draft): LabelRequest[] {
+  // На объёмном чертеже и эпюре подписывается только то, что начерчено до разбора: иначе «?» висит в воздухе.
   const drawn = (a: string, b: string) =>
-    !solid ||
+    (!solid && !space) ||
     [...(figure.lines ?? []), ...(figure.dashed ?? [])].some((path) => {
       const names = pointNames(path);
       return names.some((n, i) => (n === a && names[i + 1] === b) || (n === b && names[i + 1] === a));
@@ -85,11 +92,16 @@ export function labelsOf({ figure, given, find, answer, solid }: Draft): LabelRe
     if (ends) return drawn(...ends);
     return asked && /^(S|P|C|ring|sector|arc)\(/.test(full);
   };
+  const asked: LabelRequest[] = askAt
+    ? [{ name: '', text: '?', value: '', at: askAt }]
+    : !isVerdict(answer) && shown(find, true)
+      ? [{ name: find, text: '?', value: measureText(figure, find, answer) }]
+      : [];
   return [
     ...Object.entries(given)
       .filter(([name]) => shown(name, false))
       .map(([name, v]) => ({ name, text: measureText(figure, name, v) })),
-    ...(shown(find, true) ? [{ name: find, text: '?', value: measureText(figure, find, answer) }] : []),
+    ...asked,
   ];
 }
 
@@ -114,7 +126,9 @@ function attempt(topic: Topic, level: TaskLevel, kind: string, rng: Rng): Proble
     }
     return null;
   }
-  const figure = rng() < 0.5 ? mirror(draft.figure) : draft.figure;
+  // Виды и эпюр не отражаются: у них право и лево что-то значат.
+  const fixed = draft.space !== undefined || draft.key !== undefined;
+  const figure = !fixed && rng() < 0.5 ? mirror(draft.figure) : draft.figure;
   const placed = { ...draft, figure };
   const layout = layoutFigure(figure, labelsOf(placed));
   return layout && { ...placed, topic, level, kind, layout };
@@ -139,5 +153,5 @@ export function generateProblem(topic: Topic, level: TaskLevel, rng: Rng, previo
 }
 
 /** Одинаковый ключ — та же задача. */
-export const problemKey = ({ kind, given, facts, find }: Draft & { kind: string }) =>
-  JSON.stringify([kind, given, facts, find]);
+export const problemKey = ({ kind, given, facts, find, key }: Draft & { kind: string }) =>
+  JSON.stringify([kind, given, facts, find, key]);
