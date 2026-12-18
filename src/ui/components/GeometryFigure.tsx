@@ -59,7 +59,7 @@ interface ProblemFigureProps {
 
 /** Чертёж задачи; объёмный поворачивается пальцем (фича 019), подписи следуют за ним. */
 export function ProblemFigure({ problem, revealed, explained, s }: ProblemFigureProps) {
-  const { solid, frame } = problem;
+  const { solid } = problem;
   const [view, setView] = useState<View | undefined>(problem.view);
   const drag = useRef<{ x: number; y: number; from: View; moved: boolean } | null>(null);
 
@@ -67,10 +67,11 @@ export function ProblemFigure({ problem, revealed, explained, s }: ProblemFigure
 
   const layout = useMemo(() => {
     if (!solid || !view || view === problem.view) return problem.layout;
-    const { figure } = project(solid, view);
+    // Центр поля — свой у каждого вида, радиус один: фигура не уезжает и не меняет размер.
+    const { figure, frame } = project(solid, view);
     const options = { frame, pads: [problem.layout.pad], lenient: true };
     return layoutFigure(figure, labelsOf({ ...problem, figure }), options) ?? problem.layout;
-  }, [solid, view, problem, frame]);
+  }, [solid, view, problem]);
 
   if (!solid || !view) {
     return <GeometryFigure layout={layout} revealed={revealed} explained={explained} label={s.geometry.figure} />;
@@ -78,8 +79,13 @@ export function ProblemFigure({ problem, revealed, explained, s }: ProblemFigure
 
   const turn = {
     onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
       drag.current = { x: e.clientX, y: e.clientY, from: view, moved: false };
+      try {
+        // Палец ушёл за край чертежа — поворот продолжается (spec 019, Edge Cases).
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // указатель уже отпущен
+      }
     },
     onPointerMove: (e: PointerEvent<SVGSVGElement>) => {
       const d = drag.current;

@@ -1,7 +1,7 @@
 import { type Rng, mulberry32, pick } from '../rng';
 import type { TaskLevel } from '../taskGame';
 import type { Draft, Templates } from './draft';
-import { type Figure, lengthEnds, resolve } from './figure';
+import { type Figure, lengthEnds, pointNames, resolve } from './figure';
 import { type Frame, type LabelRequest, type Layout, layoutFigure } from './layout';
 import { ANGLES } from './plane/angles';
 import { AREA } from './plane/area';
@@ -66,11 +66,23 @@ export const givenText = (figure: Figure, name: string, v: Num) => `${name} = ${
 export const answerText = ({ figure, find, answer }: Draft) => givenText(figure, find, answer);
 
 /** Что подписать на чертеже: видимые на нём данные (длины и углы) и искомое, если его можно показать. */
-export function labelsOf({ figure, given, find, answer }: Draft): LabelRequest[] {
+export function labelsOf({ figure, given, find, answer, solid }: Draft): LabelRequest[] {
+  // На объёмном чертеже подписывается только то, что начерчено до разбора: иначе «?» висит в воздухе.
+  const drawn = (a: string, b: string) =>
+    !solid ||
+    [...(figure.lines ?? []), ...(figure.dashed ?? [])].some((path) => {
+      const names = pointNames(path);
+      return names.some((n, i) => (n === a && names[i + 1] === b) || (n === b && names[i + 1] === a));
+    });
   const shown = (name: string, asked: boolean) => {
     if (typeof figure.names?.[name] === 'number') return false;
     const full = resolve(figure, name);
-    if (full.startsWith('∠') || lengthEnds(full)) return true;
+    if (full.startsWith('∠')) {
+      const [a, v, b] = pointNames(full.slice(1));
+      return drawn(a!, v!) && drawn(v!, b!);
+    }
+    const ends = lengthEnds(full);
+    if (ends) return drawn(...ends);
     return asked && /^(S|P|C|ring|sector|arc)\(/.test(full);
   };
   return [

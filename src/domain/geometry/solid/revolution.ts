@@ -194,27 +194,33 @@ const hard: Templates = {
   },
 
   squareSection: (rng) => {
-    const r = randomInt(rng, 2, 14);
+    const r = randomInt(rng, 2, 8);
     const side = 2 * r;
+    // Спрашивается объём, боковая или полная поверхность: числа небольшие, а задач — больше.
+    const [ask, value, note, line] = pick(
+      [
+        ['volumeCylinder', 2 * r ** 3, 'cylinderVolume', `V = π · ${r}² · ${side} = ${2 * r ** 3}π`],
+        ['lateralCylinder', 4 * r * r, 'cylinderLateral', `S = 2π · ${r} · ${side} = ${4 * r * r}π`],
+        ['fullCylinder', 6 * r * r, 'cylinderFull', `S = 2π · ${r} · ${side} + 2π · ${r}² = ${6 * r * r}π`],
+      ] as const,
+      rng,
+    );
+    const find = ask === 'volumeCylinder' ? 'V' : 'S';
     return {
       facts: [['cylinder', 'O', 'O₁'], ['squareSection', 'ABB₁A₁'], `S_{ABB₁A₁} = ${side * side}`],
       given: {},
-      find: 'V',
-      ask: ['volumeCylinder'],
-      answer: pi(2 * r ** 3),
+      find,
+      ask: [ask],
+      answer: pi(value),
       figure: { points: {} },
       solid: {
         points: { O: [0, 0, 0], 'O₁': [0, 0, side], A: [0, -r, 0], B: [0, r, 0], 'A₁': [0, -r, side], 'B₁': [0, r, side] },
         bodies: [{ kind: 'cylinder', base: 'O', top: 'O₁', r }],
         lines: ['ABB₁A₁A', 'OO₁'],
         fill: 'ABB₁A₁',
-        names: { V: 2 * PI * r ** 3 },
+        names: { [find]: PI * value },
       },
-      steps: [
-        by('squareSide', `AB = √{${side * side}} = ${side}`),
-        by('half', `OA = AB/2 = ${r}`, `OO₁ = AB = ${side}`),
-        by('cylinderVolume', `V = π · ${r}² · ${side} = ${2 * r ** 3}π`),
-      ],
+      steps: [by('squareSide', `AB = √{${side * side}} = ${side}`), by('half', `OA = AB/2 = ${r}`, `OO₁ = AB = ${side}`), by(note, line)],
     };
   },
 

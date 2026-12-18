@@ -218,6 +218,7 @@ export type NoteId =
   | 'cylinderVolume'
   | 'coneVolume'
   | 'cylinderLateral'
+  | 'cylinderFull'
   | 'sphereArea'
   | 'coneLateral'
   | 'sphereVolume'
