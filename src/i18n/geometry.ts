@@ -1,7 +1,7 @@
 import type { Draft } from '../domain/geometry/draft';
 import type { AskId, FactId, NoteId } from '../domain/geometry/phrases';
 import { givenText } from '../domain/geometry/problem';
-import type { PlaneTopic } from '../domain/geometry/problem';
+import type { Section, Topic } from '../domain/geometry/problem';
 
 // Слова «Геометрии» (specs/018-school-geometry/research.md, R3): домен отдаёт коды фраз и запись, здесь — слова.
 // Аргументы фраз — имена точек и числа, в том порядке, в каком их передаёт шаблон.
@@ -13,17 +13,28 @@ export interface GeometryStrings {
   modeText: string;
   modeScreenText: string;
   topics: string;
-  topicNames: Readonly<Record<PlaneTopic, string>>;
-  topicHints: Readonly<Record<PlaneTopic, string>>;
+  section: string;
+  sectionNames: Readonly<Record<Section, string>>;
+  topicNames: Readonly<Record<Topic, string>>;
+  topicHints: Readonly<Record<Topic, string>>;
   chooseTopic: string;
   next: string;
   figure: string;
+  /** Объёмный чертёж (фича 019). */
+  figure3: string;
+  turnHint: string;
   /** Как пишется тангенс. */
   tan: string;
   find: (what: string) => string;
   facts: Readonly<Record<FactId, Words>>;
   asks: Readonly<Record<AskId, Words>>;
   notes: Readonly<Record<NoteId, Words>>;
+}
+
+/** «MAA₁» → точка M и ребро AA₁. */
+function splitPairs(pairs: readonly string[]): [string[], string[]] {
+  const points = pairs.map((p) => /^[A-Z][₁₂]?/.exec(String(p))?.[0] ?? String(p));
+  return [points, pairs.map((p, i) => String(p).slice(points[i]!.length))];
 }
 
 /** «A, B и C». */
@@ -35,6 +46,8 @@ export const geometryRu: GeometryStrings = {
   modeText: 'Задачи с чертежом и разбором',
   modeScreenText: 'Реши задачу в уме или на бумаге и сверься с ответом',
   topics: 'Темы',
+  section: 'Раздел',
+  sectionNames: { plane: 'Школьная', solid: '3D' },
   topicNames: {
     angles: 'Углы',
     triangles: 'Треугольники',
@@ -42,6 +55,10 @@ export const geometryRu: GeometryStrings = {
     circle: 'Окружность',
     area: 'Площади',
     trigonometry: 'Синусы и косинусы',
+    polyhedra: 'Многогранники',
+    revolution: 'Тела вращения',
+    spatial: 'Расстояния и углы',
+    sections: 'Сечения',
   },
   topicHints: {
     angles: 'параллельные, сумма углов',
@@ -50,10 +67,16 @@ export const geometryRu: GeometryStrings = {
     circle: 'касательные, хорды',
     area: 'фигуры, Герон',
     trigonometry: 'теоремы',
+    polyhedra: 'куб, призма, пирамида',
+    revolution: 'цилиндр, конус, шар',
+    spatial: 'в кубе и пирамиде',
+    sections: 'плоскостью',
   },
   chooseTopic: 'Выбери хотя бы одну тему',
   next: 'Следующая',
   figure: 'Чертёж',
+  figure3: 'Чертёж, можно повернуть',
+  turnHint: 'Поверни пальцем',
   tan: 'tg',
   find: (what) => `Найди ${what}.`,
   facts: {
@@ -98,6 +121,29 @@ export const geometryRu: GeometryStrings = {
     circlesTouch: (o, p) => `Окружности с центрами ${o} и ${p} касаются внешним образом`,
     commonTangent: (ab) => `${ab} — их общая касательная`,
     concentric: (o) => `Две окружности с общим центром ${o}`,
+    cube: (name) => `${name} — куб`,
+    box: (name) => `${name} — прямоугольный параллелепипед`,
+    rightPrism: (name, c) => `${name} — прямая призма, угол ${c} основания прямой`,
+    regularPrism: (name) => `${name} — правильная треугольная призма`,
+    regularPyramid: (name) => `${name} — правильная ${name.length > 4 ? 'четырёхугольная' : 'треугольная'} пирамида`,
+    tetrahedron: (name) => `${name} — правильный тетраэдр`,
+    height3: (so) => `${so} — высота`,
+    apothem: (sm) => `${sm} — апофема`,
+    cylinder: (o, o1) => `Цилиндр, ${o} и ${o1} — центры его оснований`,
+    cone: (s, o) => `Конус с вершиной ${s}, ${o} — центр основания`,
+    sphere: (o) => `Шар с центром ${o}`,
+    onRim: (_center, ...points) => (points.length > 1 ? `Точки ${list(points, 'и')} лежат на поверхности` : `Точка ${points[0]} лежит на поверхности`),
+    sectionThrough: (...points) => `Через точки ${list(points, 'и')} проведена плоскость`,
+    pointOnEdge: (p, edge) => `Точка ${p} лежит на ребре ${edge}`,
+    squareSection: (plane) => `Осевое сечение ${plane} — квадрат`,
+    inscribedSphere: (o) => `В куб вписан шар с центром ${o}`,
+    midpoints: (...pairs) => {
+      const [points, edges] = splitPairs(pairs);
+      return `${list(points, 'и')} — середины рёбер ${list(edges, 'и')}`;
+    },
+    axialSection: (plane) => `${plane} — осевое сечение`,
+    sphereSection: (o1, k) => `Шар пересечён плоскостью, ${o1} — центр сечения, ${k} — точка на его границе`,
+    parallelSection: (plane) => `Сечение ${plane} параллельно основанию`,
   },
   asks: {
     areaTriangle: (abc) => `площадь треугольника ${abc}`,
@@ -114,6 +160,25 @@ export const geometryRu: GeometryStrings = {
     perimeter: (abc) => `периметр треугольника ${abc}`,
     circumradius: () => 'радиус описанной окружности',
     inradius: () => 'радиус вписанной окружности',
+    volumeBox: () => 'объём параллелепипеда',
+    surfaceCube: () => 'площадь поверхности куба',
+    volumePyramid: () => 'объём пирамиды',
+    volumePrism: () => 'объём призмы',
+    lateralPyramid: () => 'площадь боковой поверхности пирамиды',
+    volumeCylinder: () => 'объём цилиндра',
+    volumeCone: () => 'объём конуса',
+    lateralCylinder: () => 'площадь боковой поверхности цилиндра',
+    surfaceSphere: () => 'площадь сферы',
+    lateralCone: () => 'площадь боковой поверхности конуса',
+    volumeSphere: () => 'объём шара',
+    fullCylinder: () => 'площадь полной поверхности цилиндра',
+    angleLinePlane: (line, plane) => `угол между прямой ${line} и плоскостью ${plane}`,
+    anglePlanes: (one, other) => `угол между плоскостями ${one} и ${other}`,
+    distancePointPlane: (p, plane) => `расстояние от точки ${p} до плоскости ${plane}`,
+    distancePointLine: (p, line) => `расстояние от точки ${p} до прямой ${line}`,
+    distanceLines: (one, other) => `расстояние между прямыми ${one} и ${other}`,
+    areaSection: () => 'площадь сечения',
+    perimeterSection: () => 'периметр сечения',
   },
   notes: {
     adjacentSum: () => 'Сумма смежных углов — 180°',
@@ -210,6 +275,39 @@ export const geometryRu: GeometryStrings = {
     neighbourOfParallelogram: () => 'Соседние углы параллелограмма в сумме дают 180°, противоположные стороны равны',
     sideFromArea: () => 'Выражаем сторону из формулы площади',
     quadraticRoot: () => 'Решаем квадратное уравнение и берём положительный корень',
+    boxVolume: () => 'Объём параллелепипеда — произведение трёх его измерений',
+    cubeSurface: () => 'У куба шесть равных граней-квадратов',
+    pyramidVolume: () => 'Объём пирамиды — треть произведения площади основания на высоту',
+    prismVolume: () => 'Объём призмы — площадь основания, умноженная на высоту',
+    boxDiagonal: () => 'Квадрат диагонали параллелепипеда равен сумме квадратов трёх его измерений',
+    apothemFoot: () => 'Апофема попадает в середину стороны, поэтому OM — половина стороны',
+    lateralArea: () => 'Боковая поверхность — четыре равных треугольника',
+    cubeEdge: () => 'Ребро куба — число, куб которого равен объёму',
+    spaceDiagonal: (edge, plane) => `${edge} перпендикулярно плоскости ${plane}: треугольник прямоугольный`,
+    squareDiagonal: () => 'Диагональ квадрата — сторона, умноженная на √2; центр делит её пополам',
+    centroidDistance: () => 'Центр правильного треугольника удалён от вершины на сторону, делённую на √3',
+    equilateralArea: () => 'Площадь правильного треугольника — квадрат стороны, умноженный на √3/4',
+    cylinderVolume: () => 'Объём цилиндра — πR²h',
+    coneVolume: () => 'Объём конуса — треть πR²h',
+    cylinderLateral: () => 'Боковая поверхность цилиндра — 2πRh',
+    cylinderFull: () => 'Полная поверхность — боковая и два основания: 2πRh + 2πR²',
+    sphereArea: () => 'Площадь сферы — 4πR²',
+    coneLateral: () => 'Боковая поверхность конуса — πRl',
+    sphereVolume: () => 'Объём шара — 4πR³/3',
+    squareSide: () => 'Сторона квадрата — корень из его площади',
+    sphereInCube: () => 'Диаметр вписанного шара равен ребру куба',
+    projectionAngle: () => 'Катеты прямоугольного треугольника равны — значит, угол 45°',
+    edgePerpendicular: () => 'Ребро перпендикулярно двум пересекающимся прямым грани — значит, и всей грани',
+    threePerpendiculars: () => 'Прямая перпендикулярна грани, а значит, и любой прямой в ней',
+    commonPerpendicular: () => 'Отрезок перпендикулярен обеим прямым — это их общий перпендикуляр',
+    diagonalThird: () => 'Диагональ AC₁ перпендикулярна плоскости A₁BD и делится ею в отношении 1 : 2',
+    diameter3: () => 'Диаметр — два радиуса',
+    parallelSection: () => 'Сечение, параллельное основанию, — равный ему квадрат',
+    squareArea: () => 'Площадь квадрата — квадрат стороны',
+    faceDiagonals: () => 'Стороны сечения — диагонали граней куба',
+    regularHexagon: () => 'Сечение — правильный шестиугольник; его сторона — гипотенуза с катетами в пол-ребра',
+    linearAngle: () => 'Обе прямые перпендикулярны общему ребру AD: это линейный угол',
+    hexagonArea: () => 'Правильный шестиугольник — шесть правильных треугольников',
   },
 };
 
@@ -218,6 +316,8 @@ export const geometryEn: GeometryStrings = {
   modeText: 'Problems with a drawing and a solution',
   modeScreenText: 'Solve the problem in your head or on paper, then check the answer',
   topics: 'Topics',
+  section: 'Section',
+  sectionNames: { plane: 'School', solid: '3D' },
   topicNames: {
     angles: 'Angles',
     triangles: 'Triangles',
@@ -225,6 +325,10 @@ export const geometryEn: GeometryStrings = {
     circle: 'Circles',
     area: 'Areas',
     trigonometry: 'Sines and cosines',
+    polyhedra: 'Polyhedra',
+    revolution: 'Solids of revolution',
+    spatial: 'Distances and angles',
+    sections: 'Sections',
   },
   topicHints: {
     angles: 'parallels, angle sums',
@@ -233,10 +337,16 @@ export const geometryEn: GeometryStrings = {
     circle: 'tangents, chords',
     area: 'shapes, Heron',
     trigonometry: 'the laws',
+    polyhedra: 'cube, prism, pyramid',
+    revolution: 'cylinder, cone, ball',
+    spatial: 'in a cube and a pyramid',
+    sections: 'by a plane',
   },
   chooseTopic: 'Choose at least one topic',
   next: 'Next',
   figure: 'Drawing',
+  figure3: 'Drawing, can be rotated',
+  turnHint: 'Turn it with your finger',
   tan: 'tan',
   find: (what) => `Find ${what}.`,
   facts: {
@@ -281,6 +391,29 @@ export const geometryEn: GeometryStrings = {
     circlesTouch: (o, p) => `Circles with centers ${o} and ${p} touch externally`,
     commonTangent: (ab) => `${ab} is their common tangent`,
     concentric: (o) => `Two circles with common center ${o}`,
+    cube: (name) => `${name} is a cube`,
+    box: (name) => `${name} is a rectangular box`,
+    rightPrism: (name, c) => `${name} is a right prism, angle ${c} of the base is a right angle`,
+    regularPrism: (name) => `${name} is a regular triangular prism`,
+    regularPyramid: (name) => `${name} is a regular ${name.length > 4 ? 'square' : 'triangular'} pyramid`,
+    tetrahedron: (name) => `${name} is a regular tetrahedron`,
+    height3: (so) => `${so} is the height`,
+    apothem: (sm) => `${sm} is an apothem`,
+    cylinder: (o, o1) => `A cylinder, ${o} and ${o1} are the centers of its bases`,
+    cone: (s, o) => `A cone with apex ${s}, ${o} is the center of the base`,
+    sphere: (o) => `A ball with center ${o}`,
+    onRim: (_center, ...points) => (points.length > 1 ? `Points ${list(points, 'and')} lie on the surface` : `Point ${points[0]} lies on the surface`),
+    sectionThrough: (...points) => `A plane passes through ${list(points, 'and')}`,
+    pointOnEdge: (p, edge) => `Point ${p} lies on edge ${edge}`,
+    squareSection: (plane) => `The axial section ${plane} is a square`,
+    inscribedSphere: (o) => `A ball with center ${o} is inscribed in the cube`,
+    midpoints: (...pairs) => {
+      const [points, edges] = splitPairs(pairs);
+      return `${list(points, 'and')} are the midpoints of edges ${list(edges, 'and')}`;
+    },
+    axialSection: (plane) => `${plane} is an axial section`,
+    sphereSection: (o1, k) => `A plane cuts the ball, ${o1} is the center of the section, ${k} is on its boundary`,
+    parallelSection: (plane) => `Section ${plane} is parallel to the base`,
   },
   asks: {
     areaTriangle: (abc) => `the area of triangle ${abc}`,
@@ -297,6 +430,25 @@ export const geometryEn: GeometryStrings = {
     perimeter: (abc) => `the perimeter of triangle ${abc}`,
     circumradius: () => 'the radius of the circumscribed circle',
     inradius: () => 'the radius of the inscribed circle',
+    volumeBox: () => 'the volume of the box',
+    surfaceCube: () => 'the surface area of the cube',
+    volumePyramid: () => 'the volume of the pyramid',
+    volumePrism: () => 'the volume of the prism',
+    lateralPyramid: () => 'the lateral surface area of the pyramid',
+    volumeCylinder: () => 'the volume of the cylinder',
+    volumeCone: () => 'the volume of the cone',
+    lateralCylinder: () => 'the lateral surface area of the cylinder',
+    surfaceSphere: () => 'the area of the sphere',
+    lateralCone: () => 'the lateral surface area of the cone',
+    volumeSphere: () => 'the volume of the ball',
+    fullCylinder: () => 'the total surface area of the cylinder',
+    angleLinePlane: (line, plane) => `the angle between line ${line} and plane ${plane}`,
+    anglePlanes: (one, other) => `the angle between planes ${one} and ${other}`,
+    distancePointPlane: (p, plane) => `the distance from ${p} to plane ${plane}`,
+    distancePointLine: (p, line) => `the distance from ${p} to line ${line}`,
+    distanceLines: (one, other) => `the distance between lines ${one} and ${other}`,
+    areaSection: () => 'the area of the section',
+    perimeterSection: () => 'the perimeter of the section',
   },
   notes: {
     adjacentSum: () => 'Angles of a linear pair add up to 180°',
@@ -393,6 +545,39 @@ export const geometryEn: GeometryStrings = {
     neighbourOfParallelogram: () => 'Neighbouring angles of a parallelogram add up to 180°, opposite sides are equal',
     sideFromArea: () => 'Express the side from the area formula',
     quadraticRoot: () => 'Solve the quadratic equation and take the positive root',
+    boxVolume: () => 'The volume of a box is the product of its three dimensions',
+    cubeSurface: () => 'A cube has six equal square faces',
+    pyramidVolume: () => 'The volume of a pyramid is a third of the base area times the height',
+    prismVolume: () => 'The volume of a prism is the base area times the height',
+    boxDiagonal: () => 'The square of the diagonal of a box is the sum of the squares of its dimensions',
+    apothemFoot: () => 'The apothem meets the side at its midpoint, so OM is half the side',
+    lateralArea: () => 'The lateral surface is four equal triangles',
+    cubeEdge: () => 'The edge of the cube is the number whose cube is the volume',
+    spaceDiagonal: (edge, plane) => `${edge} is perpendicular to plane ${plane}: the triangle is right`,
+    squareDiagonal: () => 'The diagonal of a square is the side times √2; the center halves it',
+    centroidDistance: () => 'The center of an equilateral triangle is the side over √3 from a vertex',
+    equilateralArea: () => 'The area of an equilateral triangle is the side squared times √3/4',
+    cylinderVolume: () => 'The volume of a cylinder is πR²h',
+    coneVolume: () => 'The volume of a cone is a third of πR²h',
+    cylinderLateral: () => 'The lateral surface of a cylinder is 2πRh',
+    cylinderFull: () => 'The total surface is the lateral one plus two bases: 2πRh + 2πR²',
+    sphereArea: () => 'The area of a sphere is 4πR²',
+    coneLateral: () => 'The lateral surface of a cone is πRl',
+    sphereVolume: () => 'The volume of a ball is 4πR³/3',
+    squareSide: () => 'The side of a square is the square root of its area',
+    sphereInCube: () => 'The diameter of the inscribed ball equals the edge of the cube',
+    projectionAngle: () => 'The legs of the right triangle are equal, so the angle is 45°',
+    edgePerpendicular: () => 'The edge is perpendicular to two crossing lines of the face, so to the whole face',
+    threePerpendiculars: () => 'The line is perpendicular to the face, so to every line in it',
+    commonPerpendicular: () => 'The segment is perpendicular to both lines: it is their common perpendicular',
+    diagonalThird: () => 'Diagonal AC₁ is perpendicular to plane A₁BD, which cuts it in the ratio 1 : 2',
+    diameter3: () => 'A diameter is two radii',
+    parallelSection: () => 'A section parallel to the base is an equal square',
+    squareArea: () => 'The area of a square is its side squared',
+    faceDiagonals: () => 'The sides of the section are diagonals of the cube faces',
+    regularHexagon: () => 'The section is a regular hexagon; its side is a hypotenuse with legs of half an edge',
+    linearAngle: () => 'Both lines are perpendicular to the common edge AD: this is the plane angle',
+    hexagonArea: () => 'A regular hexagon is six equilateral triangles',
   },
 };
 

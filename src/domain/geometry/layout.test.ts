@@ -66,6 +66,34 @@ describe('размещение чертежа (018 R5, SC-003)', () => {
     expect(place({ ...circle, fill: 'S(O)', names: { S: 'S(O)' } }, [ask('S', '25π'), given('OA', '5')]).fill).toMatch(/A/);
   });
 
+  it('пунктир и кривые рисуются и мешают подписям (019)', () => {
+    const figure: Figure = {
+      ...triangle,
+      dashed: ['AB'],
+      curves: [{ points: [[0, 0], [7, -3], [14, 0]], dashed: true }],
+    };
+    const layout = place(figure, []);
+    expect(kinds(layout).filter((k) => k === 'dashed')).toHaveLength(2);
+  });
+
+  it('с полем фигуры масштаб задан радиусом, а не проекцией (019)', () => {
+    const frame = { center: [7, 6] as const, radius: 20 };
+    const small = place(triangle, []);
+    const framed = layoutFigure(triangle, [], { frame })!;
+    const span = (l: typeof small) => {
+      const xs = l.labels.filter((x) => x.kind === 'point').map((x) => x.at[0]);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(span(framed)).toBeLessThan(span(small));
+  });
+
+  it('мягкий режим ставит подписи даже там, где тесно (019)', () => {
+    const thin: Figure = { points: { A: [0, 0], B: [100, 0.4], C: [200, 0] }, lines: ['ABCA'] };
+    const labels = [given('∠A', '10°'), given('∠C', '10°')];
+    expect(layoutFigure(thin, labels)).toBeNull();
+    expect(layoutFigure(thin, labels, { lenient: true })!.labels).toHaveLength(5);
+  });
+
   it('некуда поставить — чертёж не принят', () => {
     const thin: Figure = { points: { A: [0, 0], B: [100, 0.4], C: [200, 0] }, lines: ['ABCA'] };
     expect(layoutFigure(thin, [given('∠A', '10°'), given('∠C', '10°')])).toBeNull();
