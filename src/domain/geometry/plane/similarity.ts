@@ -282,8 +282,9 @@ const hard: Templates = {
         'EF ∥ AD',
       ],
       given: { AD: a, BC: b },
-      find: 'EF',
-      answer: 2 * part,
+      // EF целиком подписать негде: его пересекают диагонали. Спрашиваем половину — OF.
+      find: 'OF',
+      answer: part,
       figure: {
         points: { A, B, C, D, O, E: between(A, B, t), F: between(D, C, t) },
         lines: ['AEBCFDA', 'AOC', 'BOD', 'EOF'],
@@ -291,9 +292,8 @@ const hard: Templates = {
       },
       steps: [
         by('similarCross', `OC/AO = BC/AD = ${b}/${a}`),
-        by('similarCut', `OF/AD = OC/AC = ${b}/(${a} + ${b})`, `OF = ${a} · ${b}/${a + b} = ${part}`),
-        by('similarCut', `EO/AD = BO/BD = ${b}/(${a} + ${b})`, `EO = ${part}`),
-        by('sumOfParts', `EF = ${part} + ${part} = ${2 * part}`),
+        by('ratioAndSum', `OC/AC = ${b}/(${a} + ${b})`),
+        by('similarCut', 'OF/AD = OC/AC', `OF = ${a} · ${b}/${a + b} = ${part}`),
       ],
     };
   },
@@ -321,7 +321,7 @@ const hard: Templates = {
         names: { x: 'KL' },
       },
       steps: [
-        by('squareTop', `KL/AC = (BH − KL)/BH`, `x/${base} = (${height} − x)/${height}`),
+        by(['squareTop', 'KL'], `KL/AC = (BH − KL)/BH`, `x/${base} = (${height} − x)/${height}`),
         by('solveX', `x · (${base} + ${height}) = ${base} · ${height}`, `x = ${base * height}/${base + height} = ${x}`),
       ],
     };
@@ -375,7 +375,7 @@ const hard: Templates = {
         names: { x: 'KB' },
       },
       steps: [
-        by('extendedSimilar', 'KB/KA = BC/AD', `x/(x + ${ab}) = ${bc}/${ad} = ${p}/${q}`),
+        by(['extendedSimilar', 'KB'], 'KB/KA = BC/AD', `x/(x + ${ab}) = ${bc}/${ad} = ${p}/${q}`),
         by('solveX', `${q}x = ${p}x + ${p} · ${ab}`, `x = ${p * ab}/${q - p} = ${kb}`),
       ],
     };

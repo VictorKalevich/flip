@@ -148,6 +148,8 @@ export const geometryRu: GeometryStrings = {
     areaTwoWays: () => 'Площадь — это и половина произведения гипотенузы на высоту к ней',
     commonAltitude: (part) => `Обозначим ${part} = x и выразим высоту из двух прямоугольных треугольников`,
     solveX: () => 'Решаем уравнение',
+    ratioX: (one, other, p, q) => `Обозначим ${one} = ${p}x, ${other} = ${q}x; произведения отрезков хорд равны`,
+    cosineLawX: (side, triangle) => `Обозначим ${side} = x; теорема косинусов в треугольнике ${triangle}`,
     medianFormula: () => 'Формула медианы: m² = (2a² + 2b² − c²)/4',
     half: () => 'Делим пополам',
     double: () => 'Диагонали делятся точкой пересечения пополам',
@@ -162,8 +164,8 @@ export const geometryRu: GeometryStrings = {
     legProduct: () => 'Катет — среднее пропорциональное гипотенузы и своей проекции на неё',
     bisectorRatio: () => 'Биссектриса делит сторону в отношении прилежащих сторон',
     sideRatio: () => 'Коэффициент подобия — отношение соответственных сторон',
-    squareTop: () => 'Треугольник над квадратом подобен ABC: стороны относятся как высоты',
-    extendedSimilar: () => 'Треугольники KBC и KAD подобны: BC ∥ AD',
+    squareTop: (side) => `Обозначим ${side} = x. Треугольник над квадратом подобен ABC: стороны относятся как высоты`,
+    extendedSimilar: (side) => `Обозначим ${side} = x. Треугольники KBC и KAD подобны: BC ∥ AD`,
     inscribedHalf: () => 'Вписанный угол равен половине центрального, опирающегося на ту же дугу',
     centralDouble: () => 'Центральный угол вдвое больше вписанного, опирающегося на ту же дугу',
     tangentRadius: () => 'Касательная перпендикулярна радиусу, проведённому в точку касания',
@@ -329,6 +331,8 @@ export const geometryEn: GeometryStrings = {
     areaTwoWays: () => 'The area is also half the hypotenuse times the altitude to it',
     commonAltitude: (part) => `Let ${part} = x and express the altitude from both right triangles`,
     solveX: () => 'Solve the equation',
+    ratioX: (one, other, p, q) => `Let ${one} = ${p}x and ${other} = ${q}x; the products of chord segments are equal`,
+    cosineLawX: (side, triangle) => `Let ${side} = x; law of cosines in triangle ${triangle}`,
     medianFormula: () => 'Median formula: m² = (2a² + 2b² − c²)/4',
     half: () => 'Halve it',
     double: () => 'The diagonals bisect each other',
@@ -343,8 +347,8 @@ export const geometryEn: GeometryStrings = {
     legProduct: () => 'A leg is the geometric mean of the hypotenuse and its projection on it',
     bisectorRatio: () => 'A bisector divides the opposite side in the ratio of the adjacent sides',
     sideRatio: () => 'The scale factor is the ratio of corresponding sides',
-    squareTop: () => 'The triangle above the square is similar to ABC: sides are in the ratio of the altitudes',
-    extendedSimilar: () => 'Triangles KBC and KAD are similar: BC ∥ AD',
+    squareTop: (side) => `Let ${side} = x. The triangle above the square is similar to ABC: sides are in the ratio of the altitudes`,
+    extendedSimilar: (side) => `Let ${side} = x. Triangles KBC and KAD are similar: BC ∥ AD`,
     inscribedHalf: () => 'An inscribed angle is half the central angle on the same arc',
     centralDouble: () => 'A central angle is twice the inscribed angle on the same arc',
     tangentRadius: () => 'A tangent is perpendicular to the radius at the point of tangency',
@@ -402,8 +406,12 @@ export const unbroken = (text: string) => text.replace(/ /g, NBSP);
 /** Условие: утверждения, данные и вопрос. Запись данных не разрывается. */
 export function problemText(draft: Draft, g: GeometryStrings): string {
   const { facts, given, find, ask, figure } = draft;
-  const sentences = facts
-    .filter((f) => typeof f !== 'string')
+  const phrases = facts.filter((f) => typeof f !== 'string');
+  // «Треугольник ABC» не нужен, если ABC и так назван в другой фразе.
+  const named = (f: (typeof phrases)[number]) =>
+    (f[0] === 'triangle' || f[0] === 'quadrilateral') && phrases.some((other) => other !== f && other.slice(1).includes(f[1]!));
+  const sentences = phrases
+    .filter((f) => !named(f))
     .map(([id, ...args]) => g.facts[id](...args).replace(/ ([=∥⊥]) /g, `${NBSP}$1${NBSP}`));
   const math = [
     ...facts.filter((f): f is string => typeof f === 'string'),

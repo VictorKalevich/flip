@@ -1401,16 +1401,41 @@ p {
 }
 
 /* Игра «Геометрия» (фича 018): условие, чертёж, ответ и разбор; место под плашки сверху и снизу — всегда */
+.equation-content--fill {
+  flex: 1;
+  min-height: 0;
+}
+
 .problem {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--space-s);
   width: 100%;
-  padding: var(--space-2xl) 0 var(--space-2xl);
+  height: 100%;
+  padding: var(--space-3xl) 0;
+}
+
+/* Чертёж берёт место, которое осталось от условия и ответа; с разбором — свой размер, карточка прокручивается. */
+.problem .figure {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.equation-content--explained .problem {
+  height: auto;
+  justify-content: flex-start;
+}
+
+.equation-content--explained .problem .figure {
+  flex: none;
+  max-height: none;
 }
 
 .problem__text {
+  flex: none;
   max-width: 100%;
   text-align: center;
   font-size: var(--text-l);
@@ -1418,8 +1443,14 @@ p {
 }
 
 .problem__answer {
+  flex: none;
   min-height: calc(var(--text-xl) * 1.35);
   font-size: var(--text-xl);
+}
+
+/* Прокрутка к разбору оставляет место под плашку «Скрыть разбор». */
+.problem-steps {
+  scroll-margin: var(--space-3xl) 0;
 }
 
 .problem-steps__line {

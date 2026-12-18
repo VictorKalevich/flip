@@ -95,6 +95,8 @@ export type NoteId =
   | 'areaTwoWays'
   | 'commonAltitude'
   | 'solveX'
+  | 'ratioX'
+  | 'cosineLawX'
   | 'medianFormula'
   | 'half'
   | 'double'

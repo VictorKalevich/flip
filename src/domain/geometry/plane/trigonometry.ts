@@ -281,7 +281,7 @@ const hard: Templates = {
       figure: { points: { A: [0, 0], B, C: [ac, 0], D }, lines: ['ABCDA', 'AC'], angles: { B: 'ABC', D: 'ADC' }, names: { x: 'CD' } },
       steps: [
         by('cosineLaw', `AC² = ${ab}² + ${bc}² − 2 · ${ab} · ${bc} · cos 60° = ${ac * ac}`),
-        by('cosineLaw', `${ac * ac} = ${ad}² + x² − 2 · ${ad} · x · cos 120°`),
+        by(['cosineLawX', 'CD', 'ACD'], `${ac * ac} = ${ad}² + x² − 2 · ${ad} · x · cos 120°`),
         by('quadraticRoot', `x² + ${ad}x − ${ac * ac - ad * ad} = 0`, `x = ${cd}`),
       ],
     };

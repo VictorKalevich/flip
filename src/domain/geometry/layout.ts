@@ -50,6 +50,8 @@ interface Candidate {
   at: P;
   /** Выносная линия, если подпись ставится с ней. */
   segments?: readonly Segment[];
+  /** Между отрезком и выносной линией не должно быть других линий: иначе непонятно, к чему она. */
+  sight?: readonly Segment[];
 }
 
 interface Item {
@@ -110,6 +112,8 @@ interface Scene {
   scale: number;
   strokes: Stroke[];
   obstacles: Segment[];
+  /** Линии и окружности без знаков. */
+  lines: Segment[];
 }
 
 function projection(figure: Figure, pad: number): Pick<Scene, 'project' | 'scale'> {
@@ -137,18 +141,22 @@ const circlePath = (c: P, r: number) =>
 
 /** Линии, окружности и знаки одной стадии. */
 function drawPart(scene: Scene, part: FigurePart, extra: boolean): void {
-  const { figure, project, scale, strokes, obstacles } = scene;
+  const { figure, project, scale, strokes, obstacles, lines } = scene;
   const at = (path: string) => pointsOf(figure, path).map(project);
   const draw = (kind: Stroke['kind'], points: readonly P[]) => {
     strokes.push({ kind, d: polyline(points) });
     obstacles.push(...chain(points));
   };
   const mark = extra ? 'extraMark' : 'mark';
-  for (const line of part.lines ?? []) draw(extra ? 'extra' : 'line', at(line));
+  for (const line of part.lines ?? []) {
+    draw(extra ? 'extra' : 'line', at(line));
+    lines.push(...chain(at(line)));
+  }
   for (const { center, r } of part.circles ?? []) {
     const c = at(center)[0]!;
     strokes.push({ kind: extra ? 'extra' : 'line', d: circlePath(c, r * scale) });
     obstacles.push(...chain(arcPoints(c, r * scale, 0, 360)));
+    lines.push(...chain(arcPoints(c, r * scale, 0, 360)));
   }
   for (const corner of part.right ?? []) {
     const [a, v, b] = at(corner) as [P, P, P];
@@ -385,6 +393,12 @@ function lengthCandidates(scene: Scene, name: string, ends: [string, string], bo
           [add(p, cap), sub(p, cap)],
           [add(q, cap), sub(q, cap)],
         ],
+        // Начало чуть в стороне от отрезка: иначе погрешность «пересекает» сам отрезок.
+        sight: [
+          [add(a, mul(side, 1.5)), p],
+          [add(middle(a, b), mul(side, 1.5)), middle(p, q)],
+          [add(b, mul(side, 1.5)), q],
+        ],
       };
     }),
   );
@@ -393,13 +407,19 @@ function lengthCandidates(scene: Scene, name: string, ends: [string, string], bo
 const inField = ({ at, width, height }: Box) =>
   at[0] - width / 2 >= 1 && at[0] + width / 2 <= FIELD.width - 1 && at[1] - height / 2 >= 1 && at[1] + height / 2 <= FIELD.height - 1;
 
-function placeAll(items: readonly Item[], obstacles: readonly Segment[]): { labels: Label[]; segments: Segment[][] } | null {
+/** lines — сами линии фигуры, без знаков: только они мешают видеть, к чему выносная линия. */
+function placeAll(
+  items: readonly Item[],
+  obstacles: readonly Segment[],
+  lines: readonly Segment[],
+): { labels: Label[]; segments: Segment[][] } | null {
   let order = items.map((_, i) => i);
   for (let round = 0; round < 8; round++) {
     const placed = new Map<number, Candidate>();
-    const fits = (box: Box, segments: readonly Segment[]) => {
+    const fits = (box: Box, segments: readonly Segment[], sight: readonly Segment[]) => {
       if (!inField(box) || obstacles.some((s) => crossesBox(box, s))) return false;
       if (segments.some((s) => obstacles.some((o) => segmentsCross(s, o)))) return false;
+      if (sight.some((s) => lines.some((o) => segmentsCross(s, o)))) return false;
       if (segments.some(([p, q]) => [p, q].some((e) => e[0] < 1 || e[1] < 1 || e[0] > FIELD.width - 1 || e[1] > FIELD.height - 1))) return false;
       for (const [i, other] of placed) {
         const otherBox = { ...items[i]!.label, at: other.at };
@@ -410,7 +430,7 @@ function placeAll(items: readonly Item[], obstacles: readonly Segment[]): { labe
     };
     const stuck = order.find((i) => {
       const { label, candidates } = items[i]!;
-      const found = candidates.find((c) => fits({ ...label, at: c.at }, c.segments ?? []));
+      const found = candidates.find((c) => fits({ ...label, at: c.at }, c.segments ?? [], c.sight ?? []));
       if (found) placed.set(i, found);
       return !found;
     });
@@ -431,7 +451,7 @@ const isNamed = (name: string) => /^[A-Z]/.test(name);
 /** null — подписи не помещаются: задаче нужны другие числа. */
 export function layoutFigure(figure: Figure, requests: readonly LabelRequest[]): Layout | null {
   for (const pad of PADS) {
-    const scene: Scene = { figure, ...projection(figure, pad), strokes: [], obstacles: [] };
+    const scene: Scene = { figure, ...projection(figure, pad), strokes: [], obstacles: [], lines: [] };
     drawPart(scene, figure, false);
     if (figure.extra) drawPart(scene, figure.extra, true);
     const radius = drawAngles(scene, requests);
@@ -443,7 +463,7 @@ export function layoutFigure(figure: Figure, requests: readonly LabelRequest[]):
       ...Object.keys(figure.points).filter(isNamed).map((name) => pointItem(scene, name, 'point')),
       ...Object.keys(figure.extra?.points ?? {}).filter(isNamed).map((name) => pointItem(scene, name, 'extra')),
     ];
-    const placed = placeAll(items, scene.obstacles);
+    const placed = placeAll(items, scene.obstacles, scene.lines);
     if (!placed) continue;
     const dimensions = placed.segments.flat();
     return {

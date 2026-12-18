@@ -40,6 +40,8 @@ export interface TaskScreenProps<T> {
   onMenu: () => void;
   /** Начальное состояние — для тестов отрисовки; в приложении — новая игра. */
   initialGame?: TaskGame<T>;
+  /** Задача занимает всю карточку: чертёж ужимается под высоту экрана. */
+  fill?: boolean;
 }
 
 /** Экран игры с задачами — «Уравнения» и «Геометрия» (design.md «Игра „Уравнения“»). Правила — src/domain/taskGame.ts. */
@@ -57,6 +59,7 @@ export function TaskScreen<T>({
   onBack,
   onMenu,
   initialGame,
+  fill = false,
 }: TaskScreenProps<T>) {
   const [game, setGame] = useState(() => initialGame ?? newTaskGame(source, rng));
   const [explained, setExplained] = useState(false);
@@ -101,7 +104,9 @@ export function TaskScreen<T>({
       ) : (
         <>
           <div className="panel equation-card">
-            <div className={explained ? 'equation-content equation-content--explained' : 'equation-content'}>
+            <div
+              className={['equation-content', fill && 'equation-content--fill', explained && 'equation-content--explained'].filter(Boolean).join(' ')}
+            >
               {renderTask(task, { revealed, explained: revealed && explained })}
             </div>
             {game.past.length > 0 && (

@@ -24,6 +24,7 @@ export function GeometryScreen({ s, options, onSolved, ...screen }: GeometryScre
     <TaskScreen
       {...screen}
       s={s}
+      fill
       title={s.geometry.mode}
       level={options.geometryLevel}
       nextLabel={s.geometry.next}

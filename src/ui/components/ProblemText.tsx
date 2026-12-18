@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { Step } from '../../domain/geometry/draft';
 import { chunks, parseNotation } from '../../domain/geometry/notation';
 import { type Problem, answerText } from '../../domain/geometry/problem';
@@ -26,10 +27,15 @@ export function ProblemAnswer({ problem, s }: { problem: Problem; s: Strings }) 
   return <GeometryText text={unbroken(localMath(answerText(problem), s.geometry))} s={s} />;
 }
 
-/** Разбор: свойство и вычисления. */
+/** Разбор: свойство и вычисления. Открылся под чертежом — прокручивается в поле зрения. */
 export function ProblemSteps({ steps, s }: { steps: readonly Step[]; s: Strings }) {
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, []);
   return (
-    <ol className="equation-steps problem-steps">
+    <ol ref={list} className="equation-steps problem-steps">
       {steps.map(({ note: [id, ...args], lines }, i) => (
         <li key={i}>
           <p className="equation-steps__note">{s.geometry.notes[id](...args)}</p>
