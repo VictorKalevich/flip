@@ -63,7 +63,14 @@ export type FactId =
   | 'midpoints'
   | 'axialSection'
   | 'sphereSection'
-  | 'parallelSection';
+  | 'parallelSection'
+  // Черчение (фича 020)
+  | 'cubesBody'
+  | 'pictureGiven'
+  | 'pictureAndView'
+  | 'viewsGiven'
+  | 'threeViewsGiven'
+  | 'coordinates';
 
 export type AskId =
   | 'areaTriangle'
@@ -99,7 +106,17 @@ export type AskId =
   | 'distancePointLine'
   | 'distanceLines'
   | 'areaSection'
-  | 'perimeterSection';
+  | 'perimeterSection'
+  // Черчение (фича 020)
+  | 'countCubes'
+  | 'whichView'
+  | 'findView'
+  | 'threeViews'
+  | 'distanceAxis'
+  | 'trueLength'
+  | 'lineKind'
+  | 'position'
+  | 'pointOnLine';
 
 export type NoteId =
   // Углы
@@ -235,6 +252,41 @@ export type NoteId =
   | 'faceDiagonals'
   | 'regularHexagon'
   | 'hexagonArea'
-  | 'linearAngle';
+  | 'linearAngle'
+  // Черчение (фича 020)
+  | 'columnHeights'
+  | 'viewHeights'
+  | 'rowsFromTop'
+  | 'heightsFromViews'
+  | 'heightIsZ'
+  | 'depthIsY'
+  | 'axisDistance'
+  | 'frontalTrue'
+  | 'horizontalProjection'
+  | 'frontalProjection'
+  | 'rightTriangleMethod'
+  | 'sameCoordinates'
+  | 'positionRule'
+  | 'projectionsOnLine'
+  | 'projectionOffLine';
+
+/** Ответы словом (фича 020). */
+export type VerdictId =
+  | 'viewFront'
+  | 'viewTop'
+  | 'viewLeft'
+  | 'drawn'
+  | 'horizontal'
+  | 'frontal'
+  | 'profile'
+  | 'horizontalProjecting'
+  | 'frontalProjecting'
+  | 'general'
+  | 'parallelLines'
+  | 'crossingLines'
+  | 'skewLines'
+  | 'onLine'
+  | 'offLine'
+  | 'cubeCount';
 
 export type Phrase<Id extends string> = readonly [Id, ...string[]];

@@ -1,4 +1,4 @@
-import type { Draft } from './draft';
+import { type Draft, isVerdict } from './draft';
 import { allPoints, measure, pointNames } from './figure';
 import type { FactId } from './phrases';
 import { type Solid, allPoints3, measure3 } from './solid';
@@ -21,7 +21,9 @@ interface Geo {
 }
 
 function geoOf(draft: Draft): Geo {
-  const { solid, figure } = draft;
+  const { figure, space } = draft;
+  // Эпюр (фича 020): измеряются точки в пространстве, а не их проекции на листе.
+  const solid = draft.solid ?? (space && { points: space, names: figure.names });
   const points: Readonly<Record<string, readonly number[]>> = solid ? allPoints3(solid) : allPoints(figure);
   return {
     point: (name) => {
@@ -31,7 +33,7 @@ function geoOf(draft: Draft): Geo {
     },
     measure: solid ? (name) => measure3(solid, name) : (name) => measure(figure, name),
     circles: [...(figure.circles ?? []), ...(figure.extra?.circles ?? [])],
-    solid,
+    solid: draft.solid,
   };
 }
 
@@ -376,6 +378,12 @@ const FACTS: Record<FactId, (g: Geo, ...args: string[]) => boolean> = {
     const points = pointNames(plane!).map(g.point);
     return points.every((p) => near(p[2]!, points[0]![2]!));
   },
+  cubesBody: () => true,
+  pictureGiven: () => true,
+  pictureAndView: () => true,
+  viewsGiven: () => true,
+  threeViewsGiven: () => true,
+  coordinates: (g, name, ...xyz) => g.point(name!).every((v, k) => near(v, Number(xyz[k]))),
   /** Точки — середины рёбер: «M AA₁», «N BB₁»… парами. */
   midpoints: (g, ...pairs) => pairs.every((pair) => {
     const [m, ...edge] = pointNames(pair);
@@ -432,7 +440,9 @@ export function checkProblem(draft: Draft): string[] {
   for (const [name, v] of Object.entries(given)) {
     attempt(() => (near(g.measure(name), toNumber(v)) ? null : `данное ${name}: ${g.measure(name)} ≠ ${toNumber(v)}`));
   }
-  attempt(() => (near(g.measure(find), toNumber(answer)) ? null : `ответ ${find}: ${g.measure(find)} ≠ ${toNumber(answer)}`));
+  // Ответ словом или чертежом проверяют тесты своей темы: здесь — только число.
+  const value = isVerdict(answer) ? null : toNumber(answer);
+  if (value !== null) attempt(() => (near(g.measure(find), value) ? null : `ответ ${find}: ${g.measure(find)} ≠ ${value}`));
   for (const fact of facts) {
     attempt(() => {
       if (typeof fact === 'string') return checkRelation(g, fact);
@@ -455,9 +465,11 @@ export function checkProblem(draft: Draft): string[] {
   for (const { lines } of steps) for (const line of lines) attempt(() => checkRelation(g, line));
   const last = steps.at(-1)?.lines.at(-1);
   attempt(() => {
+    if (steps.length === 0) return 'нет разбора';
+    if (value === null) return null;
     if (!last) return 'нет разбора';
     const result = evaluate(g.measure, last.split(' = ').at(-1)!);
-    return near(result, toNumber(answer)) ? null : `разбор не приходит к ответу: ${last}`;
+    return near(result, value) ? null : `разбор не приходит к ответу: ${last}`;
   });
   return errors;
 }

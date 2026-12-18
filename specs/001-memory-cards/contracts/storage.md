@@ -37,7 +37,9 @@
 - `geometryLevel`, `geometrySeries`, `geometryTimer` (фича 018) — как `equationLevel`, `equationSeries`, `equationTimer`, для «Геометрии».
 - `planeTopics` (фича 018): массив из `"angles" | "triangles" | "similarity" | "circle" | "area" | "trigonometry"` — отмеченные темы
   школьной геометрии. Неизвестные отбрасываются; нет поля, не массив или пусто — все.
-- `geometrySection` (фича 019): `"plane" | "solid"` — раздел «Геометрии». Нет поля или неверное значение — `"plane"`.
+- `geometrySection` (фича 019): `"plane" | "solid"`, с фичи 020 ещё `"views"` — раздел «Геометрии». Нет поля или неверное значение —
+  `"plane"`.
+- `viewsTopics` (фича 020): массив из `"cubes" | "epure"` — темы раздела «Черчение», как `planeTopics`.
 - `solidTopics` (фича 019): массив из `"polyhedra" | "revolution" | "spatial" | "sections"` — темы раздела «3D», как `planeTopics`.
 - `sudokuLevel` (фича 009): `"easy" | "medium" | "hard" | "extreme" | "insane" | "impossible"` (два последних — фича 010) —
   сложность «Судоку». Нет поля или неверное значение — `"easy"`.

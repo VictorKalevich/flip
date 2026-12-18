@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../rng';
 import { TASK_LEVELS, type TaskLevel } from '../taskGame';
 import { checkProblem, evaluate, measurerOf } from './checkProblem';
+import { isVerdict } from './draft';
 import { overlaps } from './layout';
 import { ALL_TOPICS, type Problem, type Topic, answerText, generateProblem, kindsOf, problemKey } from './problem';
 import { toNumber } from './value';
@@ -40,10 +41,11 @@ describe('задачи школьной геометрии и 3D (018, 019)', ()
       expect(problems.filter((p, i) => p.kind === problems[i - 1]?.kind)).toEqual([]);
     });
 
-    it(`разбор — от 1 до ${MAX_STEPS[level]} действий, каждое с вычислением`, () => {
+    it(`разбор — от 1 до ${MAX_STEPS[level]} действий, каждое с вычислением; у ответа словом — довод`, () => {
       for (const p of problems) {
         expect(p.steps.length, p.kind).toBeGreaterThanOrEqual(1);
         expect(p.steps.length, p.kind).toBeLessThanOrEqual(MAX_STEPS[level]);
+        if (isVerdict(p.answer)) continue;
         for (const step of p.steps) expect(step.lines.length, p.kind).toBeGreaterThan(0);
       }
     });
@@ -51,6 +53,7 @@ describe('задачи школьной геометрии и 3D (018, 019)', ()
     it('ответ удобный (FR-005)', () => {
       for (const problem of problems) {
         const { answer, kind, find } = problem;
+        if (isVerdict(answer)) continue;
         if (typeof answer === 'number') {
           expect(Number.isInteger(answer), `${kind}: ${answer}`).toBe(true);
           continue;

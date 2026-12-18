@@ -18,15 +18,17 @@ export interface LabelRequest {
   name: string;
   text: string;
   value?: string;
+  /** Место подписи без измерения — «?» в рамке ответа-чертежа (фича 020). */
+  at?: P;
 }
 
 export interface Stroke {
-  kind: 'line' | 'dashed' | 'mark' | 'dimension' | 'extra' | 'extraMark';
+  kind: 'line' | 'dashed' | 'mark' | 'dimension' | 'extra' | 'extraMark' | 'link' | 'slot' | 'answer' | 'answerDashed';
   d: string;
 }
 
 export interface Label {
-  kind: 'point' | 'given' | 'ask' | 'extra';
+  kind: 'point' | 'given' | 'ask' | 'extra' | 'note';
   text: string;
   value?: string;
   at: P;
@@ -127,12 +129,16 @@ export interface Frame {
 function projection(figure: Figure, pad: number, frame?: Frame): Pick<Scene, 'project' | 'scale'> {
   const points = allPoints(figure);
   const circles = [...(figure.circles ?? []), ...(figure.extra?.circles ?? [])];
+  const parts = [figure, figure.extra, figure.answer];
   const all = [
     ...Object.values(points),
     ...circles.flatMap(({ center, r }) => {
       const c = points[center]!;
       return [add(c, [r, r]), sub(c, [r, r])];
     }),
+    ...parts.flatMap((part) => (part?.curves ?? []).flatMap((c) => c.points)),
+    ...parts.flatMap((part) => (part?.slots ?? []).flat()),
+    ...(figure.notes ?? []).map((n) => n.at),
   ];
   const [xs, ys] = [all.map((p) => p[0]), all.map((p) => p[1])];
   const [left, right, bottom, top] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -149,27 +155,33 @@ function projection(figure: Figure, pad: number, frame?: Frame): Pick<Scene, 'pr
 const circlePath = (c: P, r: number) =>
   `M${point([c[0] - r, c[1]])}A${round(r)} ${round(r)} 0 1 0 ${point([c[0] + r, c[1]])}A${round(r)} ${round(r)} 0 1 0 ${point([c[0] - r, c[1]])}Z`;
 
+/** Стадия чертежа: данное, построения разбора, ответ-чертёж. */
+type Stage = 'main' | 'extra' | 'answer';
+
 /** Линии, окружности и знаки одной стадии. */
-function drawPart(scene: Scene, part: FigurePart, extra: boolean): void {
+function drawPart(scene: Scene, part: FigurePart, stage: Stage): void {
   const { figure, project, scale, strokes, obstacles, lines } = scene;
+  const extra = stage === 'extra';
   const at = (path: string) => pointsOf(figure, path).map(project);
   const draw = (kind: Stroke['kind'], points: readonly P[]) => {
     strokes.push({ kind, d: polyline(points) });
-    obstacles.push(...chain(points));
+    // Ответ-чертёж появляется вместо «?» в рамке: подписям он не мешает.
+    if (stage !== 'answer') obstacles.push(...chain(points));
   };
+  const kindOf = (dashed: boolean): Stroke['kind'] =>
+    stage === 'answer' ? (dashed ? 'answerDashed' : 'answer') : extra ? 'extra' : dashed ? 'dashed' : 'line';
   const mark = extra ? 'extraMark' : 'mark';
-  for (const line of part.lines ?? []) {
-    draw(extra ? 'extra' : 'line', at(line));
-    lines.push(...chain(at(line)));
-  }
-  for (const line of part.dashed ?? []) {
-    draw(extra ? 'extra' : 'dashed', at(line));
-    lines.push(...chain(at(line)));
-  }
-  for (const curve of part.curves ?? []) {
-    const points = curve.points.map(project);
-    draw(extra ? 'extra' : curve.dashed ? 'dashed' : 'line', points);
-    lines.push(...chain(points));
+  const stroke = (points: readonly P[], dashed: boolean) => {
+    draw(kindOf(dashed), points);
+    if (stage !== 'answer') lines.push(...chain(points));
+  };
+  for (const line of part.lines ?? []) stroke(at(line), false);
+  for (const line of part.dashed ?? []) stroke(at(line), true);
+  for (const curve of part.curves ?? []) stroke(curve.points.map(project), !!curve.dashed);
+  for (const line of part.thin ?? []) draw('link', at(line));
+  for (const [low, high] of part.slots ?? []) {
+    const [a, b] = [project(low), project(high)];
+    draw('slot', [a, [b[0], a[1]], b, [a[0], b[1]], a]);
   }
   for (const { center, r } of part.circles ?? []) {
     const c = at(center)[0]!;
@@ -301,7 +313,8 @@ function pointItem(scene: Scene, name: string, kind: Label['kind']): Item {
   const points = allPoints(figure);
   const at = project(points[name]!);
   const directions: number[] = [];
-  for (const line of [...(figure.lines ?? []), ...(figure.dashed ?? []), ...(figure.extra?.lines ?? []), ...(figure.extra?.dashed ?? [])]) {
+  const paths = [figure, figure.extra].flatMap((part) => [...(part?.lines ?? []), ...(part?.dashed ?? []), ...(part?.thin ?? [])]);
+  for (const line of paths) {
     for (const [a, b] of chain(pointsOf(figure, line).map(project))) {
       if (Math.abs(dist(a, at) + dist(at, b) - dist(a, b)) > 0.01) continue;
       for (const end of [a, b]) if (dist(end, at) > 0.5) directions.push(direction(sub(end, at)));
@@ -340,6 +353,10 @@ function measureItem(scene: Scene, request: LabelRequest, radius: Map<string, nu
     width: Math.max(widthOf(request.text, size), widthOf(request.value ?? '', size)),
     height: size,
   };
+  if (request.at) {
+    const at = project(request.at);
+    return { label, candidates: [0, 6, 12].flatMap((r) => STEPS.map((step): Candidate => ({ at: r === 0 ? at : polar(step, r, at) }))) };
+  }
   const full = resolve(figure, request.name);
 
   if (full.startsWith('∠')) {
@@ -488,14 +505,21 @@ export function layoutFigure(
 ): Layout | null {
   for (const pad of pads) {
     const scene: Scene = { figure, ...projection(figure, pad, frame), strokes: [], obstacles: [], lines: [] };
-    drawPart(scene, figure, false);
-    if (figure.extra) drawPart(scene, figure.extra, true);
+    const project = scene.project;
+    drawPart(scene, figure, 'main');
+    if (figure.extra) drawPart(scene, figure.extra, 'extra');
+    if (figure.answer) drawPart(scene, figure.answer, 'answer');
     const radius = drawAngles(scene, requests);
     const measured = requests.map((request) => measureItem(scene, request, radius));
-    const angles = measured.filter((_, i) => resolve(figure, requests[i]!.name).startsWith('∠'));
+    const angles = measured.filter((_, i) => !requests[i]!.at && resolve(figure, requests[i]!.name).startsWith('∠'));
+    const notes = (figure.notes ?? []).map(({ text, at }): Item => {
+      const label = { kind: 'note' as const, text, width: widthOf(text, TEXT), height: TEXT };
+      return { label, candidates: [0, 5, 9].flatMap((r) => STEPS.map((step) => ({ at: r === 0 ? project(at) : polar(step, r, project(at)) }))) };
+    });
     const items = [
       ...angles,
       ...measured.filter((item) => !angles.includes(item)),
+      ...notes,
       ...Object.keys(figure.points).filter(isNamed).map((name) => pointItem(scene, name, 'point')),
       ...Object.keys(figure.extra?.points ?? {}).filter(isNamed).map((name) => pointItem(scene, name, 'extra')),
     ];

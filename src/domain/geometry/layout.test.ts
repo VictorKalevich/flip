@@ -94,6 +94,22 @@ describe('размещение чертежа (018 R5, SC-003)', () => {
     expect(layoutFigure(thin, labels, { lenient: true })!.labels).toHaveLength(5);
   });
 
+  it('виды и эпюр: линии связи, рамка с «?», ответ-чертёж и подпись оси (020)', () => {
+    const sheet: Figure = {
+      points: { A: [0, 4], B: [0, -3], u: [-3, 0], w: [1, 0] },
+      thin: ['AB', 'uw'],
+      curves: [{ points: [[2, 1], [4, 1], [4, 3]] }],
+      slots: [[[5, 0], [8, 3]]],
+      answer: { curves: [{ points: [[5, 0], [8, 3]] }, { points: [[5, 3], [8, 0]], dashed: true }] },
+      notes: [{ text: 'x', at: [-3.3, 0.4] }],
+    };
+    const layout = place(sheet, [{ name: '', text: '?', value: '', at: [6.5, 1.5] }]);
+    expect(kinds(layout)).toEqual(expect.arrayContaining(['link', 'slot', 'answer', 'answerDashed', 'line']));
+    expect(layout.labels.find((l) => l.kind === 'note')).toMatchObject({ text: 'x' });
+    // Чертёж только из кривых и рамок помещается в поле целиком.
+    expect(layout.labels.find((l) => l.text === '?')!.at[0]).toBeGreaterThan(FIELD.width / 2);
+  });
+
   it('некуда поставить — чертёж не принят', () => {
     const thin: Figure = { points: { A: [0, 0], B: [100, 0.4], C: [200, 0] }, lines: ['ABCA'] };
     expect(layoutFigure(thin, [given('∠A', '10°'), given('∠C', '10°')])).toBeNull();

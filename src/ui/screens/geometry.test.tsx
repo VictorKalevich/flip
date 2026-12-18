@@ -124,8 +124,18 @@ describe('GeometryFigure — чертёж (018 FR-006)', () => {
     let withExtra = generateProblem('area', 'hard', rng);
     while (!withExtra.figure.extra) withExtra = generateProblem('area', 'hard', rng);
     expect(figure(withExtra)).toMatch(/<svg class="figure"/);
-    expect(figure(withExtra, true, true)).toMatch(/<svg class="figure figure--explained"/);
+    expect(figure(withExtra, true, true)).toMatch(/<svg class="figure figure--revealed figure--explained"/);
     expect(figure(withExtra)).toContain('class="figure__extra"');
+  });
+
+  it('ответ-чертёж «Черчения» — в рамке, виден после «Ответа» (020)', () => {
+    const rng = mulberry32(5);
+    let drawn = generateProblem('cubes', 'easy', rng);
+    while (drawn.kind !== 'frontView') drawn = generateProblem('cubes', 'easy', rng);
+    expect(figure(drawn)).toContain('class="figure__slot"');
+    expect(figure(drawn)).toContain('class="figure__answer"');
+    expect(figure(drawn)).toMatch(/<svg class="figure"/);
+    expect(figure(drawn, true)).toMatch(/<svg class="figure figure--revealed"/);
   });
 
   it('объёмный: невидимое — пунктиром, можно повернуть, подсказка о повороте (019 US2)', () => {

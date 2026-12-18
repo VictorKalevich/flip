@@ -24,7 +24,7 @@ describe('слова «Геометрии» (018 FR-015)', () => {
           for (const g of [geometryRu, geometryEn]) {
             const text = problemText(problem, g);
             expect(text, problem.kind).toMatch(/^[A-ZА-ЯЁ△∠]/u);
-            expect(text, problem.kind).toMatch(/\.$/);
+            expect(text, problem.kind).toMatch(/[.?]$/);
             expect(text, problem.kind).not.toMatch(/undefined|NaN|\.\.| \./);
             expect(text, problem.kind).not.toMatch(/ = /);
             for (const step of problem.steps) expect(g.notes[step.note[0]](...step.note.slice(1)), problem.kind).not.toMatch(/undefined/);

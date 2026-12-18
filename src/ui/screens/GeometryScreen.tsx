@@ -1,5 +1,5 @@
 import { type GeometryGame, type GeometryOptions, geometrySource } from '../../domain/geometry/geometryGame';
-import type { Topic } from '../../domain/geometry/problem';
+import { type Topic, problemKey } from '../../domain/geometry/problem';
 import type { Strings } from '../../i18n/i18n';
 import { ProblemFigure } from '../components/GeometryFigure';
 import { ProblemAnswer, ProblemRow, ProblemSteps, ProblemText } from '../components/ProblemText';
@@ -33,7 +33,8 @@ export function GeometryScreen({ s, options, onSolved, ...screen }: GeometryScre
       renderTask={(problem, { revealed, explained }) => (
         <div className="problem">
           <ProblemText problem={problem} s={s} />
-          <ProblemFigure problem={problem} revealed={revealed} explained={explained} s={s} />
+          {/* Новая задача — новый чертёж: иначе её ответ и построения видны, пока гаснут. */}
+          <ProblemFigure key={problemKey(problem)} problem={problem} revealed={revealed} explained={explained} s={s} />
           <div className="equation-answer problem__answer" aria-live="polite">
             {revealed && (
               <span>

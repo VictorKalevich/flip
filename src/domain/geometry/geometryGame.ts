@@ -1,8 +1,18 @@
 import { pick } from '../rng';
 import type { TaskGame, TaskLevel, TaskSource } from '../taskGame';
-import { type PlaneTopic, type Problem, type Section, type SolidTopic, type Topic, generateProblem, problemKey } from './problem';
+import {
+  type PlaneTopic,
+  type Problem,
+  type Section,
+  type SolidTopic,
+  type Topic,
+  type ViewsTopic,
+  generateProblem,
+  problemKey,
+} from './problem';
 
-// Какая задача «Геометрии» следующая (specs/018-school-geometry, specs/019-solid-geometry); ход игры — taskGame.ts.
+// Какая задача «Геометрии» следующая (specs/018-school-geometry, specs/019-solid-geometry, specs/020-descriptive-geometry); ход
+// игры — taskGame.ts.
 
 export interface GeometryOptions {
   /** Раздел, из которого задачи (фича 019). */
@@ -10,6 +20,7 @@ export interface GeometryOptions {
   /** Отмеченные темы разделов; для игры нужна хотя бы одна в выбранном. */
   planeTopics: readonly PlaneTopic[];
   solidTopics: readonly SolidTopic[];
+  viewsTopics: readonly ViewsTopic[];
   geometryLevel: TaskLevel;
   /** Десять задач с итогом; иначе — без конца. */
   geometrySeries: boolean;
@@ -18,8 +29,8 @@ export interface GeometryOptions {
 export type GeometryGame = TaskGame<Problem>;
 
 /** Отмеченные темы выбранного раздела. */
-export const sectionTopics = ({ geometrySection, planeTopics, solidTopics }: GeometryOptions): readonly Topic[] =>
-  geometrySection === 'solid' ? solidTopics : planeTopics;
+export const sectionTopics = ({ geometrySection, planeTopics, solidTopics, viewsTopics }: GeometryOptions): readonly Topic[] =>
+  ({ plane: planeTopics, solid: solidTopics, views: viewsTopics })[geometrySection];
 
 export const geometrySource = (options: GeometryOptions): TaskSource<Problem> => {
   const topics = sectionTopics(options);
