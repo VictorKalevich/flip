@@ -1,20 +1,18 @@
-import { SERIES_LENGTH } from '../../domain/equationGame';
-import type { LevelSummary } from '../../domain/equationStats';
-import { EQUATION_EXAMPLES, EQUATION_LEVELS, EQUATION_TYPES, type EquationType, equationLines } from '../../domain/equations';
+import { EQUATION_EXAMPLES, EQUATION_TYPES, type EquationType, equationLines } from '../../domain/equations';
 import type { Settings } from '../../domain/settings';
+import type { LevelSummary } from '../../domain/solvedStats';
 import type { Strings } from '../../i18n/i18n';
-import { clock } from '../clock';
-import { CheckRow, Segmented, Switch } from '../components/Controls';
+import { CheckRow } from '../components/Controls';
 import { EquationsIcon } from '../components/Icons';
 import { MathView } from '../components/MathView';
 import { ModeScreen } from '../components/ModeScreen';
-import { StatsPanel } from '../components/StatsPanel';
+import { TaskSettings, TaskStats } from '../components/TaskSettings';
 
 interface EquationsModeScreenProps {
   s: Strings;
   settings: Settings;
   /** Сколько задач разобрано на выбранной сложности. */
-  summary: LevelSummary;
+  summary: LevelSummary<EquationType>;
   onSettingsChange: (patch: Partial<Settings>) => void;
   onStart: () => void;
   onBack: () => void;
@@ -27,7 +25,6 @@ export function EquationsModeScreen({ s, settings, summary, onSettingsChange, on
   const { equationLevel, equationTypes, equationSeries, equationTimer } = settings;
   const setType = (type: EquationType, on: boolean) =>
     onSettingsChange({ equationTypes: EQUATION_TYPES.filter((t) => (t === type ? on : equationTypes.includes(t))) });
-  const time = (seconds: number | null) => (seconds === null ? '—' : clock(Math.round(seconds)));
 
   return (
     <ModeScreen
@@ -36,18 +33,15 @@ export function EquationsModeScreen({ s, settings, summary, onSettingsChange, on
       icon={<EquationsIcon />}
       text={s.equationsModeText}
       settings={
-        <>
-          <div className="row row--stack">
-            <span className="row__label" id="equation-level-label">
-              {s.equationLevel}
-            </span>
-            <Segmented
-              labelledBy="equation-level-label"
-              value={equationLevel}
-              options={EQUATION_LEVELS.map((level) => ({ value: level, label: s.equationLevels[level] }))}
-              onChange={(level) => onSettingsChange({ equationLevel: level })}
-            />
-          </div>
+        <TaskSettings
+          s={s}
+          level={equationLevel}
+          series={equationSeries}
+          timer={equationTimer}
+          onLevel={(level) => onSettingsChange({ equationLevel: level })}
+          onSeries={(series) => onSettingsChange({ equationSeries: series })}
+          onTimer={(timer) => onSettingsChange({ equationTimer: timer })}
+        >
           <div className="row row--check-list">
             <span className="row__label" id="equation-types-label">
               {s.equationTypes}
@@ -64,49 +58,9 @@ export function EquationsModeScreen({ s, settings, summary, onSettingsChange, on
               ))}
             </div>
           </div>
-          <div className="row">
-            <span className="row__label" id="equation-series-label">
-              {s.equationSeries}
-            </span>
-            <Segmented
-              labelledBy="equation-series-label"
-              value={equationSeries ? 'series' : 'endless'}
-              options={[
-                { value: 'endless', label: s.endless },
-                { value: 'series', label: s.problems(SERIES_LENGTH) },
-              ]}
-              onChange={(value) => onSettingsChange({ equationSeries: value === 'series' })}
-            />
-          </div>
-          <div className="row">
-            <div>
-              <p className="row__label" id="equation-timer-label">
-                {s.equationTimer}
-              </p>
-              <p className="row__text" id="equation-timer-text">
-                {s.equationTimerText}
-              </p>
-            </div>
-            <Switch
-              labelledBy="equation-timer-label"
-              describedBy="equation-timer-text"
-              checked={equationTimer}
-              onChange={(on) => onSettingsChange({ equationTimer: on })}
-            />
-          </div>
-        </>
+        </TaskSettings>
       }
-      more={
-        <StatsPanel
-          title={s.levelStats(s.equationLevels[equationLevel])}
-          figures={[
-            { label: s.statExplained, value: String(summary.total) },
-            { label: s.statBest, value: time(summary.best) },
-            { label: s.statAverage, value: time(summary.average) },
-          ]}
-          rows={summary.types.map(({ type, count }) => ({ label: s.equationTypeNames[type], value: String(count) }))}
-        />
-      }
+      more={<TaskStats s={s} level={equationLevel} summary={summary} names={s.equationTypeNames} />}
       actionLabel={s.start}
       blocked={equationTypes.length === 0 ? s.chooseType : undefined}
       onAction={onStart}

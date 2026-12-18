@@ -6,6 +6,7 @@ import type { MatchKind } from '../domain/levels';
 import type { Theme } from '../domain/settings';
 import type { SudokuLevel } from '../domain/sudokuGenerator';
 import type { TechniqueId, UnitKind } from '../domain/sudokuLogic';
+import { type GeometryStrings, geometryEn, geometryRu } from './geometry';
 
 /** Цепочкам и «рыбам» нужны другие слова — chainText, turbotText и fishText. */
 type TechniqueTexts = Record<
@@ -305,7 +306,20 @@ export const ru = {
     squareRoot: (body: string) => `корень из ${body}`,
     cubeRoot: (body: string) => `кубический корень из ${body}`,
     modulus: (body: string) => `модуль от ${body}`,
+    ratio: 'относится к',
+    angle: 'угол',
+    triangle: 'треугольник',
+    parallel: 'параллельна',
+    perpendicular: 'перпендикулярна',
+    similar: 'подобен',
+    pi: 'пи',
+    sin: 'синус',
+    cos: 'косинус',
+    tan: 'тангенс',
+    degrees: (n: number) => `${n} ${plural(n, 'градус', 'градуса', 'градусов')}`,
   },
+
+  geometry: geometryRu as GeometryStrings,
 
   modeSudoku: 'Судоку',
   modeSudokuText: 'Расставь цифры от 1 до 9',
@@ -722,7 +736,20 @@ export const en: Strings = {
     squareRoot: (body) => `square root of ${body}`,
     cubeRoot: (body) => `cube root of ${body}`,
     modulus: (body) => `absolute value of ${body}`,
+    ratio: 'to',
+    angle: 'angle',
+    triangle: 'triangle',
+    parallel: 'is parallel to',
+    perpendicular: 'is perpendicular to',
+    similar: 'is similar to',
+    pi: 'pi',
+    sin: 'sine',
+    cos: 'cosine',
+    tan: 'tangent',
+    degrees: (n) => `${n} ${n === 1 ? 'degree' : 'degrees'}`,
   },
+
+  geometry: geometryEn,
 
   modeSudoku: 'Sudoku',
   modeSudokuText: 'Place the digits 1 to 9',

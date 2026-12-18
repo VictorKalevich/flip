@@ -6,6 +6,10 @@ import { spokenMath } from '../../i18n/spokenMath';
 interface MathViewProps {
   tokens: readonly Token[];
   s: Strings;
+  /** Переносить строки там, где пробелы обычные (запись — через неразрывные). */
+  wrap?: boolean;
+  /** Для VoiceOver, если отличается от показанного. */
+  spoken?: readonly Token[];
 }
 
 /** Знак корня тянется на высоту выражения; толщина линии — как у черты над ним (app.css `.math__root`). */
@@ -47,13 +51,13 @@ function draw(tokens: readonly Token[]): ReactNode {
 }
 
 /** Запись формулы (design.md «Запись формулы»): на экране — индексы и корень, для VoiceOver — слова. */
-export function MathView({ tokens, s }: MathViewProps) {
+export function MathView({ tokens, s, wrap = false, spoken = tokens }: MathViewProps) {
   return (
     <>
-      <span className="math" aria-hidden>
+      <span className={wrap ? 'math math--wrap' : 'math'} aria-hidden>
         {draw(tokens)}
       </span>
-      <span className="sr-only">{spokenMath(tokens, s)}</span>
+      <span className="sr-only">{spokenMath(spoken, s)}</span>
     </>
   );
 }

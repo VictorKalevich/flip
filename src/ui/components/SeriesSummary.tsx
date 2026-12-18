@@ -1,23 +1,21 @@
-import type { EquationView } from '../../domain/equationGame';
-import { answersOf, equationLines } from '../../domain/equations';
-import type { Token } from '../../domain/mathExpr';
+import type { ReactNode } from 'react';
+import type { TaskView } from '../../domain/taskGame';
 import type { Strings } from '../../i18n/i18n';
 import { clock } from '../clock';
-import { MathView } from './MathView';
 
-interface SeriesSummaryProps {
-  views: readonly EquationView[];
+interface SeriesSummaryProps<T> {
+  views: ReadonlyArray<TaskView<T>>;
   timed: boolean;
+  renderRow: (task: T) => ReactNode;
   s: Strings;
   onAgain: () => void;
   onMenu: () => void;
 }
 
-const inLine = (lines: readonly Token[][]): Token[] => lines.flatMap((line, i) => (i > 0 ? [', ', ...line] : line));
 const seconds = (ms: number) => Math.floor(ms / 1000);
 
 /** Итог серии: все задачи с ответами, время (design.md «Игра „Уравнения“», фича 015). */
-export function SeriesSummary({ views, timed, s, onAgain, onMenu }: SeriesSummaryProps) {
+export function SeriesSummary<T>({ views, timed, renderRow, s, onAgain, onMenu }: SeriesSummaryProps<T>) {
   const total = views.reduce((ms, { elapsedMs }) => ms + elapsedMs, 0);
   const problems = s.problems(views.length);
   return (
@@ -26,15 +24,10 @@ export function SeriesSummary({ views, timed, s, onAgain, onMenu }: SeriesSummar
         {timed ? s.summaryTime(problems, clock(seconds(total)), clock(seconds(total / views.length))) : problems}
       </p>
       <ol className="panel settings series">
-        {views.map(({ equation, number, elapsedMs }) => (
+        {views.map(({ task, number, elapsedMs }) => (
           <li key={number} className="row">
             <span className="series__n">{number}</span>
-            <div className="series__math">
-              <MathView tokens={inLine(equationLines(equation))} s={s} />
-              <p className="series__answer">
-                <MathView tokens={inLine(answersOf(equation))} s={s} />
-              </p>
-            </div>
+            <div className="series__math">{renderRow(task)}</div>
             {timed && <span className="series__time">{clock(seconds(elapsedMs))}</span>}
           </li>
         ))}

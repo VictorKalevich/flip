@@ -24,6 +24,8 @@ import { ColorsModeScreen } from './screens/ColorsModeScreen';
 import { ColorsScreen } from './screens/ColorsScreen';
 import { EquationsModeScreen } from './screens/EquationsModeScreen';
 import { EquationsScreen } from './screens/EquationsScreen';
+import { GeometryModeScreen } from './screens/GeometryModeScreen';
+import { GeometryScreen } from './screens/GeometryScreen';
 import { HomeScreen, type UnfinishedGame } from './screens/HomeScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { SudokuModeScreen } from './screens/SudokuModeScreen';
@@ -34,11 +36,12 @@ import { useTheme } from './themeMode';
 import { useCards } from './useCards';
 import { useColors } from './useColors';
 import { useEquations } from './useEquations';
+import { useGeometry } from './useGeometry';
 
-type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations';
+type GameScreen = 'sudoku' | 'cards' | 'colors' | 'equations' | 'geometry';
 type Screen = 'home' | 'settings' | GameScreen | `${GameScreen}-mode` | 'sudoku-search';
 
-const GAME_SCREENS: readonly Screen[] = ['sudoku', 'sudoku-search', 'cards', 'colors', 'equations'];
+const GAME_SCREENS: readonly Screen[] = ['sudoku', 'sudoku-search', 'cards', 'colors', 'equations', 'geometry'];
 /** Столько судоку подбирается сразу по нажатию; дольше — на экране подбора. */
 const QUICK_SEARCH_MS = 150;
 
@@ -86,6 +89,7 @@ export function App() {
 
   const colors = useColors(settings, changeSettings);
   const equations = useEquations(settings);
+  const geometry = useGeometry(settings);
 
   const { sudokuLevel } = settings;
   const savedSudoku = sudokuGames[sudokuLevel] ?? null;
@@ -298,6 +302,33 @@ export function App() {
     );
   }
 
+  if (screen === 'geometry') {
+    return (
+      <GeometryScreen
+        s={s}
+        soundOn={settings.sound}
+        options={settings}
+        timed={settings.geometryTimer}
+        onSolved={geometry.solved}
+        onBack={() => setScreen('geometry-mode')}
+        onMenu={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'geometry-mode') {
+    return (
+      <GeometryModeScreen
+        s={s}
+        settings={settings}
+        summary={geometry.summary}
+        onSettingsChange={changeSettings}
+        onStart={() => setScreen('geometry')}
+        onBack={() => setScreen('home')}
+      />
+    );
+  }
+
   return (
     <HomeScreen
       s={s}
@@ -311,6 +342,7 @@ export function App() {
       onOpenCards={() => setScreen('cards-mode')}
       onOpenColors={() => setScreen('colors-mode')}
       onOpenEquations={() => setScreen('equations-mode')}
+      onOpenGeometry={() => setScreen('geometry-mode')}
     />
   );
 }

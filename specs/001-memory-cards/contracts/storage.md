@@ -34,6 +34,9 @@
   С фичи 015 ещё `"modulus" | "rational" | "system"`: в сохранённом раньше списке их нет — они не отмечены.
 - `equationSeries` (фича 015): `true | false` — серия из 10 задач. Нет поля или неверное значение — `false`.
 - `equationTimer` (фича 015): `true | false` — показывать и запоминать время. Нет поля или неверное значение — `false`.
+- `geometryLevel`, `geometrySeries`, `geometryTimer` (фича 018) — как `equationLevel`, `equationSeries`, `equationTimer`, для «Геометрии».
+- `planeTopics` (фича 018): массив из `"angles" | "triangles" | "similarity" | "circle" | "area" | "trigonometry"` — отмеченные темы
+  школьной геометрии. Неизвестные отбрасываются; нет поля, не массив или пусто — все.
 - `sudokuLevel` (фича 009): `"easy" | "medium" | "hard" | "extreme" | "insane" | "impossible"` (два последних — фича 010) —
   сложность «Судоку». Нет поля или неверное значение — `"easy"`.
 - `sudokuHints` (фича 014): `true | false` — есть ли в «Судоку» кнопка «Подсказка». Нет поля или неверное значение — `true`.
@@ -96,6 +99,10 @@
 
 - Ключ — `<тип>-<сложность>`. `counts` — у скольких задач показан ответ, целое ≥ 1; `times` — время решения в секундах, формат — как у
   `cards-results`. Повреждённая запись пропускается.
+
+## `flip:v1:geometry-stats` (фича 018)
+
+Формат — как у `equations-stats`; ключ — `<тема>-<сложность>`: `"circle-hard"`.
 
 ## `flip:v1:sudoku-games` (фича 009)
 

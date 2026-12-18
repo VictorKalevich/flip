@@ -3,22 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { CARD_SETS } from '../../domain/cardSets';
 import { type CardsField, type FieldOptions, newField } from '../../domain/cardsField';
 import { MEMORIZE_MS, check, newRound, placeColor, tapSlot, tick } from '../../domain/colorMemory';
+import { type EquationGame, equationSource } from '../../domain/equationGame';
 import {
-  type EquationGame,
-  isLast,
-  newEquationGame,
-  nextEquation,
-  previousEquation,
-  seriesViews,
-  toggleAnswer,
-} from '../../domain/equationGame';
-import type { LevelSummary } from '../../domain/equationStats';
-import { EQUATION_EXAMPLES, EQUATION_LEVELS, EQUATION_TYPES, type Equation, generateEquation } from '../../domain/equations';
+  EQUATION_EXAMPLES,
+  EQUATION_LEVELS,
+  EQUATION_TYPES,
+  type Equation,
+  type EquationType,
+  generateEquation,
+} from '../../domain/equations';
 import { X, log, num, plus, pow, ratio, root, times, tokens } from '../../domain/mathExpr';
 import { flip, newGame } from '../../domain/memoryGame';
 import { NO_RESULTS, addResult as addTo } from '../../domain/results';
 import { mulberry32 } from '../../domain/rng';
-import type { Settings } from '../../domain/settings';
+import { type Settings, defaultSettings } from '../../domain/settings';
+import type { LevelSummary } from '../../domain/solvedStats';
 import {
   type SudokuGame,
   addTime,
@@ -39,10 +38,12 @@ import { CELLS, parseDigits } from '../../domain/sudokuGrid';
 import { type Hint, type HintStep, findHint } from '../../domain/sudokuHints';
 import { TECHNIQUES } from '../../domain/sudokuLogic';
 import { addPlayed, addResult, emptyStats } from '../../domain/sudokuStats';
+import { isLast, newTaskGame, nextTask, previousTask, seriesViews, toggleAnswer } from '../../domain/taskGame';
 import { en, ru } from '../../i18n/strings';
 import { CardsResult } from '../components/CardsResult';
 import { Celebration } from '../components/Celebration';
 import { ColorsResultHead, type RoundOutcome } from '../components/ColorsResultHead';
+import { EquationRow } from '../components/EquationRow';
 import { EquationSteps } from '../components/EquationSteps';
 import { MathView } from '../components/MathView';
 import { MemoryCard } from '../components/MemoryCard';
@@ -66,6 +67,7 @@ import { SudokuSearchScreen } from './SudokuSearchScreen';
 const noop = () => undefined;
 
 const SETTINGS: Settings = {
+  ...defaultSettings('ru'),
   lang: 'ru',
   theme: 'system',
   sound: true,
@@ -111,6 +113,7 @@ describe('HomeScreen (004 FR-001)', () => {
         onOpenCards={noop}
         onOpenColors={noop}
         onOpenEquations={noop}
+        onOpenGeometry={noop}
       />,
     );
 
@@ -138,7 +141,7 @@ describe('HomeScreen (004 FR-001)', () => {
 
   it('плитки режимов с уровнем и временем запоминания (004 FR-008)', () => {
     const html = render(3);
-    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(4);
+    expect(html.match(/class="panel mode-tile"/g)).toHaveLength(5);
     expect(html).toContain('Уровень 3 · 24 карточки');
     expect(html).toContain('Показ 30 с · ответ 1 мин');
     expect(render(3, ru, { recallSeconds: 30 })).toContain('Показ 30 с · ответ 30 с');
@@ -599,7 +602,7 @@ describe('ColorsResultHead (013 US2, US4, US6)', () => {
 });
 
 describe('EquationsModeScreen (007 FR-002, FR-003)', () => {
-  const EMPTY: LevelSummary = { total: 0, best: null, average: null, types: [] };
+  const EMPTY: LevelSummary<EquationType> = { total: 0, best: null, average: null, types: [] };
   const render = (patch: Partial<Settings> = {}, s = ru, summary = EMPTY) =>
     renderToStaticMarkup(
       <EquationsModeScreen
@@ -638,14 +641,14 @@ describe('EquationsModeScreen (007 FR-002, FR-003)', () => {
     const html = render();
     expect(html).toContain('aria-pressed="true">Без конца<');
     expect(html).toContain('aria-pressed="false">10 задач<');
-    expect(html).toMatch(/aria-checked="false" aria-labelledby="equation-timer-label"/);
+    expect(html).toMatch(/aria-checked="false" aria-labelledby="task-timer-label"/);
     const on = render({ equationSeries: true, equationTimer: true });
     expect(on).toContain('aria-pressed="true">10 задач<');
-    expect(on).toMatch(/aria-checked="true" aria-labelledby="equation-timer-label"/);
+    expect(on).toMatch(/aria-checked="true" aria-labelledby="task-timer-label"/);
   });
 
   it('сколько разобрано — всего и по типам (015 US5)', () => {
-    const summary: LevelSummary = {
+    const summary: LevelSummary<EquationType> = {
       total: 14,
       best: 8,
       average: 24.6,
@@ -674,7 +677,8 @@ describe('EquationsModeScreen (007 FR-002, FR-003)', () => {
 });
 
 describe('EquationsScreen (007)', () => {
-  const game: EquationGame = { ...newEquationGame(SETTINGS, mulberry32(1)), equation: EQUATION_EXAMPLES.quadratic, number: 5 };
+  const source = equationSource(SETTINGS);
+  const game: EquationGame = { ...newTaskGame(source, mulberry32(1)), task: EQUATION_EXAMPLES.quadratic, number: 5 };
   const render = (g = game, s = ru, timed = false) =>
     renderToStaticMarkup(
       <EquationsScreen
@@ -722,14 +726,14 @@ describe('EquationsScreen (007)', () => {
     const badge = 'class="badge badge--action equation-card__previous">Предыдущая задача<';
     expect(render(toggleAnswer(game))).not.toContain('Предыдущая задача');
 
-    const second = nextEquation(toggleAnswer(game), SETTINGS, mulberry32(2));
+    const second = nextTask(toggleAnswer(game), source, mulberry32(2));
     expect(render(second)).toContain(badge);
     expect(render(second)).not.toContain('Скрыть ответ');
     expect(render(toggleAnswer(second))).toContain(badge);
     expect(render(toggleAnswer(second))).toContain('Скрыть ответ');
     expect(render(second, en)).toContain('>Previous problem<');
 
-    const back = render(previousEquation(second));
+    const back = render(previousTask(second));
     expect(back).toContain('Средние · № 5');
     expect(back).toContain('икс 2 равно 3');
     expect(back).not.toContain('Предыдущая задача');
@@ -745,7 +749,7 @@ describe('EquationsScreen (007)', () => {
 
   it('длина уравнения задаёт размер текста', () => {
     const equation: Equation = { ...EQUATION_EXAMPLES.power, left: X, right: num(1234) };
-    expect(render({ ...game, equation })).toContain('style="--len:8"');
+    expect(render({ ...game, task: equation })).toContain('style="--len:8"');
   });
 
   it('время — в шапке, только если включено (015 US4)', () => {
@@ -755,7 +759,7 @@ describe('EquationsScreen (007)', () => {
   });
 
   it('система — два уравнения со скобкой, ответ — x и y (015 US2)', () => {
-    const html = render(toggleAnswer({ ...game, equation: EQUATION_EXAMPLES.system }));
+    const html = render(toggleAnswer({ ...game, task: EQUATION_EXAMPLES.system }));
     expect(html).toContain('class="equation equation--system"');
     expect(html).toContain('equation__brace');
     expect(html).toContain('>Система:<');
@@ -812,11 +816,21 @@ describe('EquationSteps — разбор (015 US1)', () => {
 
 describe('SeriesSummary — итог серии (015 US3)', () => {
   const rng = mulberry32(4);
-  let series = newEquationGame({ ...SETTINGS, equationSeries: true }, rng);
-  while (!isLast(series)) series = nextEquation(toggleAnswer({ ...series, elapsedMs: 6000 }), SETTINGS, rng);
+  const source = equationSource({ ...SETTINGS, equationSeries: true });
+  let series = newTaskGame(source, rng);
+  while (!isLast(series)) series = nextTask(toggleAnswer({ ...series, elapsedMs: 6000 }), source, rng);
   series = toggleAnswer({ ...series, elapsedMs: 16_000 });
   const render = (timed: boolean) =>
-    renderToStaticMarkup(<SeriesSummary views={seriesViews(series)} timed={timed} s={ru} onAgain={noop} onMenu={noop} />);
+    renderToStaticMarkup(
+      <SeriesSummary
+        views={seriesViews(series)}
+        timed={timed}
+        renderRow={(equation) => <EquationRow equation={equation} s={ru} />}
+        s={ru}
+        onAgain={noop}
+        onMenu={noop}
+      />,
+    );
 
   it('все задачи с ответами; «В меню» и «Ещё 10»', () => {
     const html = render(false);

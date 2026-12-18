@@ -1,21 +1,21 @@
-import { EQUATION_TYPES, type EquationLevel, type EquationType } from './equations';
 import { type ResultsBook, addToBook, parseBookData, resultsOf } from './results';
+import type { TaskLevel } from './taskGame';
 
-// Сколько задач «Уравнений» разобрано — по типам и сложности (specs/015-equations-more). Решил ли игрок сам, не
-// спрашиваем: задача считается, когда показан её ответ.
+// Сколько задач разобрано — по типам («Геометрия» — по темам) и сложности (specs/015-equations-more). Решил ли игрок сам,
+// не спрашиваем: задача считается, когда показан её ответ.
 
-export interface EquationStats {
+export interface SolvedStats {
   /** Ключ — «тип-сложность». */
   counts: Readonly<Record<string, number>>;
   /** Секунды на задачу — только у решённых на время. */
   times: ResultsBook;
 }
 
-export const NO_STATS: EquationStats = { counts: {}, times: {} };
+export const NO_STATS: SolvedStats = { counts: {}, times: {} };
 
-const keyOf = (type: EquationType, level: EquationLevel) => `${type}-${level}`;
+const keyOf = (type: string, level: TaskLevel) => `${type}-${level}`;
 
-export function addSolved(stats: EquationStats, type: EquationType, level: EquationLevel, seconds: number | null): EquationStats {
+export function addSolved(stats: SolvedStats, type: string, level: TaskLevel, seconds: number | null): SolvedStats {
   const key = keyOf(type, level);
   return {
     counts: { ...stats.counts, [key]: (stats.counts[key] ?? 0) + 1 },
@@ -23,17 +23,17 @@ export function addSolved(stats: EquationStats, type: EquationType, level: Equat
   };
 }
 
-export interface LevelSummary {
+export interface LevelSummary<T extends string> {
   total: number;
   best: number | null;
   average: number | null;
   /** Типы, в которых задачи уже были. */
-  types: ReadonlyArray<{ type: EquationType; count: number }>;
+  types: ReadonlyArray<{ type: T; count: number }>;
 }
 
-export function levelSummary({ counts, times }: EquationStats, level: EquationLevel): LevelSummary {
-  const types = EQUATION_TYPES.map((type) => ({ type, count: counts[keyOf(type, level)] ?? 0 })).filter(({ count }) => count > 0);
-  const timed = EQUATION_TYPES.map((type) => resultsOf(times, keyOf(type, level))).filter(({ count }) => count > 0);
+export function levelSummary<T extends string>({ counts, times }: SolvedStats, all: readonly T[], level: TaskLevel): LevelSummary<T> {
+  const types = all.map((type) => ({ type, count: counts[keyOf(type, level)] ?? 0 })).filter(({ count }) => count > 0);
+  const timed = all.map((type) => resultsOf(times, keyOf(type, level))).filter(({ count }) => count > 0);
   const solved = timed.reduce((n, { count }) => n + count, 0);
   return {
     total: types.reduce((n, { count }) => n + count, 0),
@@ -47,7 +47,7 @@ const isRecord = (data: unknown): data is Record<string, unknown> =>
   typeof data === 'object' && data !== null && !Array.isArray(data);
 
 /** Повреждённая запись пропускается (contracts/storage.md). */
-export function parseEquationStats(raw: string | null): EquationStats {
+export function parseSolvedStats(raw: string | null): SolvedStats {
   let data: unknown;
   try {
     data = JSON.parse(raw ?? '');
